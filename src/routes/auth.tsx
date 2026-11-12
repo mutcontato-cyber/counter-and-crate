@@ -43,9 +43,10 @@ function AuthPage() {
   }
   async function signUp(e: React.FormEvent) {
     e.preventDefault(); setBusy(true);
-    const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + "/painel" } });
+    const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + "/painel" } });
     setBusy(false);
     if (error) return toast.error(errMsg(error));
+    if (data.session) return navigate({ to: "/onboarding", replace: true });
     setSent(true);
   }
   async function google() {

@@ -17,6 +17,7 @@ import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAppAuditoriaRouteImport } from './routes/_authenticated/_app/auditoria'
 import { Route as AuthenticatedAppAutorizacoesRouteImport } from './routes/_authenticated/_app/autorizacoes'
 import { Route as AuthenticatedAppConfiguracoesRouteImport } from './routes/_authenticated/_app/configuracoes'
+import { Route as AuthenticatedAppEstoqueRouteImport } from './routes/_authenticated/_app/estoque'
 import { Route as AuthenticatedAppFornecedoresRouteImport } from './routes/_authenticated/_app/fornecedores'
 import { Route as AuthenticatedAppFuncionariosRouteImport } from './routes/_authenticated/_app/funcionarios'
 import { Route as AuthenticatedAppLojasRouteImport } from './routes/_authenticated/_app/lojas'
@@ -65,6 +66,11 @@ const AuthenticatedAppConfiguracoesRoute =
     path: '/configuracoes',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppEstoqueRoute = AuthenticatedAppEstoqueRouteImport.update({
+  id: '/estoque',
+  path: '/estoque',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
 const AuthenticatedAppFornecedoresRoute =
   AuthenticatedAppFornecedoresRouteImport.update({
     id: '/fornecedores',
@@ -107,6 +113,7 @@ export interface FileRoutesByFullPath {
   '/auditoria': typeof AuthenticatedAppAuditoriaRoute
   '/autorizacoes': typeof AuthenticatedAppAutorizacoesRoute
   '/configuracoes': typeof AuthenticatedAppConfiguracoesRoute
+  '/estoque': typeof AuthenticatedAppEstoqueRoute
   '/fornecedores': typeof AuthenticatedAppFornecedoresRoute
   '/funcionarios': typeof AuthenticatedAppFuncionariosRoute
   '/lojas': typeof AuthenticatedAppLojasRoute
@@ -121,6 +128,7 @@ export interface FileRoutesByTo {
   '/auditoria': typeof AuthenticatedAppAuditoriaRoute
   '/autorizacoes': typeof AuthenticatedAppAutorizacoesRoute
   '/configuracoes': typeof AuthenticatedAppConfiguracoesRoute
+  '/estoque': typeof AuthenticatedAppEstoqueRoute
   '/fornecedores': typeof AuthenticatedAppFornecedoresRoute
   '/funcionarios': typeof AuthenticatedAppFuncionariosRoute
   '/lojas': typeof AuthenticatedAppLojasRoute
@@ -138,6 +146,7 @@ export interface FileRoutesById {
   '/_authenticated/_app/auditoria': typeof AuthenticatedAppAuditoriaRoute
   '/_authenticated/_app/autorizacoes': typeof AuthenticatedAppAutorizacoesRoute
   '/_authenticated/_app/configuracoes': typeof AuthenticatedAppConfiguracoesRoute
+  '/_authenticated/_app/estoque': typeof AuthenticatedAppEstoqueRoute
   '/_authenticated/_app/fornecedores': typeof AuthenticatedAppFornecedoresRoute
   '/_authenticated/_app/funcionarios': typeof AuthenticatedAppFuncionariosRoute
   '/_authenticated/_app/lojas': typeof AuthenticatedAppLojasRoute
@@ -154,6 +163,7 @@ export interface FileRouteTypes {
     | '/auditoria'
     | '/autorizacoes'
     | '/configuracoes'
+    | '/estoque'
     | '/fornecedores'
     | '/funcionarios'
     | '/lojas'
@@ -168,6 +178,7 @@ export interface FileRouteTypes {
     | '/auditoria'
     | '/autorizacoes'
     | '/configuracoes'
+    | '/estoque'
     | '/fornecedores'
     | '/funcionarios'
     | '/lojas'
@@ -184,6 +195,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/auditoria'
     | '/_authenticated/_app/autorizacoes'
     | '/_authenticated/_app/configuracoes'
+    | '/_authenticated/_app/estoque'
     | '/_authenticated/_app/fornecedores'
     | '/_authenticated/_app/funcionarios'
     | '/_authenticated/_app/lojas'
@@ -256,6 +268,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppConfiguracoesRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/_app/estoque': {
+      id: '/_authenticated/_app/estoque'
+      path: '/estoque'
+      fullPath: '/estoque'
+      preLoaderRoute: typeof AuthenticatedAppEstoqueRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/_app/fornecedores': {
       id: '/_authenticated/_app/fornecedores'
       path: '/fornecedores'
@@ -305,6 +324,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppAuditoriaRoute: typeof AuthenticatedAppAuditoriaRoute
   AuthenticatedAppAutorizacoesRoute: typeof AuthenticatedAppAutorizacoesRoute
   AuthenticatedAppConfiguracoesRoute: typeof AuthenticatedAppConfiguracoesRoute
+  AuthenticatedAppEstoqueRoute: typeof AuthenticatedAppEstoqueRoute
   AuthenticatedAppFornecedoresRoute: typeof AuthenticatedAppFornecedoresRoute
   AuthenticatedAppFuncionariosRoute: typeof AuthenticatedAppFuncionariosRoute
   AuthenticatedAppLojasRoute: typeof AuthenticatedAppLojasRoute
@@ -317,6 +337,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppAuditoriaRoute: AuthenticatedAppAuditoriaRoute,
   AuthenticatedAppAutorizacoesRoute: AuthenticatedAppAutorizacoesRoute,
   AuthenticatedAppConfiguracoesRoute: AuthenticatedAppConfiguracoesRoute,
+  AuthenticatedAppEstoqueRoute: AuthenticatedAppEstoqueRoute,
   AuthenticatedAppFornecedoresRoute: AuthenticatedAppFornecedoresRoute,
   AuthenticatedAppFuncionariosRoute: AuthenticatedAppFuncionariosRoute,
   AuthenticatedAppLojasRoute: AuthenticatedAppLojasRoute,
