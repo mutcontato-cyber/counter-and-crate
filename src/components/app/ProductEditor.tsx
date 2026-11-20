@@ -145,8 +145,6 @@ export function ProductEditor({ product, categories, suppliers, cost }: { produc
           <F label="Unidade de compra"><Input value={form.purchase_unit} onChange={set("purchase_unit")} /></F>
           <F label="Unidade de venda"><Input value={form.sale_unit} onChange={set("sale_unit")} /></F>
           <F label="Fator de conversão"><Input type="number" step="0.0001" min="0.0001" value={form.conversion_factor} onChange={set("conversion_factor")} /></F>
-          <F label="Custo (R$)"><Input type="number" step="0.0001" min="0" value={form.cost} onChange={set("cost")} /></F>
-          <F label="Preço de venda (R$) *"><Input required type="number" step="0.01" min="0" value={form.sale_price} onChange={set("sale_price")} /></F>
           <F label="Estoque mínimo"><Input type="number" step="0.001" min="0" value={form.min_stock} onChange={set("min_stock")} /></F>
           <div className="flex flex-wrap items-center gap-6">
             <label className="flex items-center gap-2 text-sm"><Switch checked={form.sold_by_weight} onCheckedChange={(v) => setForm({ ...form, sold_by_weight: v })} /> Vendido por peso</label>
@@ -169,7 +167,7 @@ export function ProductEditor({ product, categories, suppliers, cost }: { produc
           </div>
         </section>
       </fieldset>
-      <fieldset disabled={busy}><ProductProfit productId={product?.id} margin={form.target_margin_percent} onMargin={(v) => setForm((f) => ({ ...f, target_margin_percent: v }))} cost={form.cost} price={form.sale_price} active={form.active} units={form.expected_monthly_units} tax={form.pricing_tax_percent} usesDefaultTax={form.uses_default_tax} onUsesDefaultTax={(v) => setForm((f) => ({ ...f, uses_default_tax: v }))} onUnits={(v) => setForm((f) => ({ ...f, expected_monthly_units: v }))} onTax={(v) => setForm((f) => ({ ...f, pricing_tax_percent: v }))} /></fieldset>
+      <fieldset disabled={busy}><ProductProfit productId={product?.id} margin={form.target_margin_percent} onMargin={(v) => setForm((f) => ({ ...f, target_margin_percent: v }))} cost={form.cost} onCost={(v: string) => setForm((f) => ({ ...f, cost: v }))} price={form.sale_price} onPrice={(v: string) => setForm((f) => ({ ...f, sale_price: v }))} active={form.active} units={form.expected_monthly_units} tax={form.pricing_tax_percent} usesDefaultTax={form.uses_default_tax} onUsesDefaultTax={(v) => setForm((f) => ({ ...f, uses_default_tax: v }))} onUnits={(v) => setForm((f) => ({ ...f, expected_monthly_units: v }))} onTax={(v) => setForm((f) => ({ ...f, pricing_tax_percent: v }))} /></fieldset>
       <fieldset disabled={busy} className="min-w-0">
         <h2 className="mb-5 border-b pb-3 text-lg font-semibold">Dados fiscais</h2>
         <div className="grid gap-4 sm:grid-cols-2">

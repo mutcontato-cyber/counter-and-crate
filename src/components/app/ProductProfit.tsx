@@ -8,8 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
-type Props = { productId?: string | undefined; margin: string; onMargin: (v: string) => void; cost: string; price: string; active: boolean; units: string; tax: string; usesDefaultTax: boolean; onUnits: (v: string) => void; onTax: (v: string) => void; onUsesDefaultTax: (v: boolean) => void };
-export function ProductProfit({ productId, margin, onMargin, cost, price, active, units, tax, usesDefaultTax, onUnits, onTax, onUsesDefaultTax }: Props) {
+type Props = { productId?: string | undefined; margin: string; onMargin: (v: string) => void; cost: string; onCost: (v: string) => void; price: string; onPrice: (v: string) => void; active: boolean; units: string; tax: string; usesDefaultTax: boolean; onUnits: (v: string) => void; onTax: (v: string) => void; onUsesDefaultTax: (v: boolean) => void };
+export function ProductProfit({ productId, margin, onMargin, cost, onCost, price, onPrice, active, units, tax, usesDefaultTax, onUnits, onTax, onUsesDefaultTax }: Props) {
   const company = useCompany();
   const expenses = useQuery(expensesQuery(company.company_id));
   const base = useQuery(allocationBaseQuery(company.company_id));
@@ -22,8 +22,10 @@ export function ProductProfit({ productId, margin, onMargin, cost, price, active
   const result = calculateProductProfit({ monthlyExpenses: total, totalWeight: others + allocationWeight(active, c, u), active, units: u, purchaseCost: c, taxPercent, salePrice: Number(price), targetMarginPercent: margin.trim() ? Number(margin.replace(',', '.')) : null });
   const ready = expenses.isSuccess && base.isSuccess && settings.isSuccess;
   const loss = result.profit != null && result.profit < 0;
-  return <section className="min-w-0 border-t pt-6"><div className="mb-5 flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Custo e lucro estimado</h2><Button asChild type="button" variant="outline"><Link to="/financeiro">Imposto padrão e despesas</Link></Button></div>
+  return <section className="min-w-0 border-t pt-6"><div className="mb-5 flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Custo, preço e lucro</h2><Button asChild type="button" variant="outline"><Link to="/financeiro">Imposto padrão e despesas</Link></Button></div>
     <div className="grid gap-4 sm:grid-cols-2">
+      <div className="space-y-2"><Label htmlFor="product-cost">Custo de compra (R$)</Label><Input id="product-cost" type="number" min="0" step="0.0001" value={cost} onChange={e => onCost(e.target.value)} /></div>
+      <div className="space-y-2"><Label htmlFor="sale-price">Preço de venda (R$) *</Label><Input id="sale-price" required type="number" min="0" step="0.01" value={price} onChange={e => onPrice(e.target.value)} /></div>
       <div className="space-y-2"><Label htmlFor="target-margin">Margem de lucro desejada (%)</Label><Input id="target-margin" type="number" min="0" max="99.99" step="0.01" value={margin} onChange={e => onMargin(e.target.value)} /></div>
       <div className="space-y-2"><div className="flex items-center justify-between gap-2"><Label htmlFor="pricing-tax">Imposto sobre venda (%)</Label><label className="flex items-center gap-2 text-sm text-muted-foreground"><Switch checked={!usesDefaultTax} onCheckedChange={v => { onUsesDefaultTax(!v); if (v) onTax(String(settings.data?.defaultTax ?? 0)); }} aria-label="Usar imposto próprio" />Imposto próprio</label></div>
         <Input id="pricing-tax" type="number" min="0" max="100" step="0.0001" disabled={usesDefaultTax} value={usesDefaultTax ? String(settings.data?.defaultTax ?? 0) : tax} onChange={e => onTax(e.target.value)} />
