@@ -35,3 +35,4 @@ use the editor.
 - Keep Brazilian document and phone masks in shared pure functions so all entry points use consistent formatting.
 - Resolve NCM suggestions through a read-only server function using the official Siscomex catalog with bounded caching; keep classification search pure and never infer CEST or CBS/IBS/IS from NCM alone because taxation depends on the operation.
 - Store shared CBS/IBS CST and cClassTrib separately from individual tax rates; use the official SVRS classification catalog without treating reductions as rates, and preserve legacy text without reinterpretation.
+- Share a pure profit calculator between product forms and listing: divide recurring expenses equally across active products, then by each product's forecast units; apply the pricing tax percentage to sale revenue and label results as estimates.

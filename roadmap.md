@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Calculadora: despesas mensais, rateio por produtos ativos e quantidade prevista, imposto, custo total, preço mínimo e lucro nas páginas e lista de produtos
 - [ ] Primeira entrega (12 itens do plano)
 - [ ] Proprietário com acesso total; cadastro sem confirmação de e-mail
 

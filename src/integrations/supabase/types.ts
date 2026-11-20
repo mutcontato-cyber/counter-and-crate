@@ -543,6 +543,7 @@ export type Database = {
           conversion_factor: number
           created_at: string
           description: string
+          expected_monthly_units: number | null
           ibs: string | null
           ibs_cbs_classification: string | null
           ibs_cbs_cst: string | null
@@ -558,6 +559,7 @@ export type Database = {
           nac_profile: string | null
           ncm: string | null
           photo_path: string | null
+          pricing_tax_percent: number
           purchase_unit: string
           sale_price: number
           sale_unit: string
@@ -577,6 +579,7 @@ export type Database = {
           conversion_factor?: number
           created_at?: string
           description: string
+          expected_monthly_units?: number | null
           ibs?: string | null
           ibs_cbs_classification?: string | null
           ibs_cbs_cst?: string | null
@@ -592,6 +595,7 @@ export type Database = {
           nac_profile?: string | null
           ncm?: string | null
           photo_path?: string | null
+          pricing_tax_percent?: number
           purchase_unit?: string
           sale_price?: number
           sale_unit?: string
@@ -611,6 +615,7 @@ export type Database = {
           conversion_factor?: number
           created_at?: string
           description?: string
+          expected_monthly_units?: number | null
           ibs?: string | null
           ibs_cbs_classification?: string | null
           ibs_cbs_cst?: string | null
@@ -626,6 +631,7 @@ export type Database = {
           nac_profile?: string | null
           ncm?: string | null
           photo_path?: string | null
+          pricing_tax_percent?: number
           purchase_unit?: string
           sale_price?: number
           sale_unit?: string
@@ -653,6 +659,41 @@ export type Database = {
             columns: ["supplier_id"]
             isOneToOne: false
             referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recurring_expenses: {
+        Row: {
+          active: boolean
+          company_id: string
+          created_at: string
+          id: string
+          monthly_amount: number
+          name: string
+        }
+        Insert: {
+          active?: boolean
+          company_id: string
+          created_at?: string
+          id?: string
+          monthly_amount: number
+          name: string
+        }
+        Update: {
+          active?: boolean
+          company_id?: string
+          created_at?: string
+          id?: string
+          monthly_amount?: number
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recurring_expenses_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
             referencedColumns: ["id"]
           },
         ]

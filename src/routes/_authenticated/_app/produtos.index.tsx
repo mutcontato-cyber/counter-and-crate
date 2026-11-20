@@ -7,6 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
 import { categoriesQuery, productsQuery } from "@/lib/queries";
 import { can } from "@/lib/roles";
+import { expensesQuery, activeProductCountQuery } from "@/lib/expense-queries";
+import { calculateProductProfit } from "@/lib/product-profit";
 import { brl, errMsg, qty } from "@/lib/format";
 import { PageHeader, Panel } from "@/components/app/AppShell";
 import { ProductPhoto } from "@/components/app/ProductPhoto";
@@ -27,10 +29,14 @@ function Produtos() {
   const isOwner = can(ctx.roles, "manage_master");
   const products = useQuery(productsQuery(ctx.company_id));
   const cats = useQuery(categoriesQuery(ctx.company_id));
+  const expenses = useQuery({ ...expensesQuery(ctx.company_id), enabled: isOwner });
+  const activeCount = useQuery({ ...activeProductCountQuery(ctx.company_id), enabled: isOwner });
+  const monthlyExpenses = (expenses.data ?? []).filter(e => e.active).reduce((s,e) => s + Number(e.monthly_amount), 0);
   const costs = useQuery({
     queryKey: ["costs", ctx.company_id], enabled: isOwner,
     queryFn: async () => {
-      const { data } = await supabase.from("product_costs").select("product_id, cost").eq("company_id", ctx.company_id).range(0, 4999);
+      const { data, error } = await supabase.from("product_costs").select("product_id, cost").eq("company_id", ctx.company_id).range(0, 4999);
+      if (error) throw error;
       return new Map((data ?? []).map((c) => [c.product_id, Number(c.cost)]));
     },
   });
@@ -77,6 +83,7 @@ function Produtos() {
     <>
       <PageHeader title="Produtos" description={`${products.data?.length ?? 0} produtos cadastrados`}
         actions={isOwner && <>
+          <Button asChild variant="outline"><Link to="/custos">Despesas mensais</Link></Button>
           {!products.data?.length && <Button variant="outline" onClick={loadDemo} disabled={busy}><Sparkles /> Carregar produtos de exemplo</Button>}
           <Button asChild><Link to="/produtos/novo"><Plus /> Novo produto</Link></Button>
         </>} />
@@ -94,13 +101,15 @@ function Produtos() {
             <TableHeader><TableRow>
               <TableHead>Código</TableHead><TableHead>Descrição</TableHead><TableHead className="hidden md:table-cell">Categoria</TableHead>
               <TableHead className="text-right">Preço</TableHead>
-              {isOwner && <><TableHead className="text-right">Custo</TableHead><TableHead className="text-right">Margem</TableHead></>}
+              {isOwner && <><TableHead className="text-right">Custo compra</TableHead><TableHead className="text-right">Rateio/mês</TableHead><TableHead className="text-right">Custo total/un.</TableHead><TableHead className="text-right">Imposto</TableHead><TableHead className="text-right">Lucro/un.</TableHead><TableHead className="text-right">Preço mínimo</TableHead><TableHead className="text-right">Margem</TableHead></>}
               <TableHead className="text-right">Mín.</TableHead><TableHead />
             </TableRow></TableHeader>
             <TableBody>
               {rows.map((p) => {
                 const cost = costs.data?.get(p.id);
-                const margin = cost != null && p.sale_price > 0 ? ((p.sale_price - cost) / p.sale_price) * 100 : null;
+                const result = calculateProductProfit({ monthlyExpenses, activeProducts: activeCount.data ?? 0, active: p.active, units: p.expected_monthly_units, purchaseCost: cost ?? null, taxPercent: p.pricing_tax_percent, salePrice: p.sale_price });
+                const ready = expenses.isSuccess && activeCount.isSuccess && costs.isSuccess;
+                const margin = ready ? result.margin : null;
                 return (
                   <TableRow key={p.id} className={p.active ? "" : "opacity-50"}>
                     <TableCell className="tabular text-xs">{p.internal_code}<div className="text-muted-foreground">{p.barcode}</div></TableCell>
@@ -109,13 +118,18 @@ function Produtos() {
                     <TableCell className="hidden md:table-cell">{p.categories?.name ?? "—"}</TableCell>
                     <TableCell className="tabular text-right">{brl(p.sale_price)}</TableCell>
                     {isOwner && <><TableCell className="tabular text-right">{cost != null ? brl(cost) : "—"}</TableCell>
+                      <TableCell className="tabular text-right">{ready ? brl(result.monthlyShare) : '—'}</TableCell>
+                      <TableCell className="tabular text-right">{ready && result.totalCost != null ? brl(result.totalCost) : '—'}</TableCell>
+                      <TableCell className="tabular text-right">{p.pricing_tax_percent}%</TableCell>
+                      <TableCell className={`tabular text-right ${result.profit != null && result.profit < 0 ? 'text-destructive' : ''}`}>{ready && result.profit != null ? brl(result.profit) : '—'}</TableCell>
+                      <TableCell className="tabular text-right">{ready && result.breakEven != null ? brl(result.breakEven) : '—'}</TableCell>
                       <TableCell className={`tabular text-right ${margin != null && margin < 10 ? "text-destructive" : ""}`}>{margin != null ? `${margin.toFixed(1)}%` : "—"}</TableCell></>}
                     <TableCell className="tabular text-right">{qty(p.min_stock)}</TableCell>
                     <TableCell>{isOwner && <Button asChild size="icon" variant="ghost"><Link to="/produtos/$id" params={{ id: p.id }} aria-label={`Editar ${p.description}`}><Pencil /></Link></Button>}</TableCell>
                   </TableRow>
                 );
               })}
-              {!rows.length && <TableRow><TableCell colSpan={8} className="py-10 text-center text-muted-foreground">Nenhum produto encontrado.</TableCell></TableRow>}
+              {!rows.length && <TableRow><TableCell colSpan={13} className="py-10 text-center text-muted-foreground">Nenhum produto encontrado.</TableCell></TableRow>}
             </TableBody>
           </Table>
         </div>

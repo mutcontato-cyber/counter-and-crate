@@ -13,6 +13,7 @@ export const MODULES: ModuleDef[] = [
   { label: "Funcionários", icon: Users, to: "/funcionarios", cap: "manage_employees" },
   { label: "Autorizações", icon: ShieldCheck, to: "/autorizacoes" },
   { label: "Produtos", icon: Package, to: "/produtos" },
+  { label: "Custos mensais", icon: Wallet, to: "/custos", cap: "manage_master" },
   { label: "Estoque", icon: Boxes, to: "/estoque" },
   { label: "Inventários", icon: ClipboardList, to: "/inventarios", cap: "count_inventory" },
   { label: "Prevenção de perdas", icon: ShieldAlert, slug: "prevencao-perdas", stage: 2 },
