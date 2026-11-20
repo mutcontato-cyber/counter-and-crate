@@ -536,14 +536,21 @@ export type Database = {
           barcode: string | null
           brand: string | null
           category_id: string | null
+          cbs: string | null
+          cest: string | null
           company_id: string
           conversion_factor: number
           created_at: string
           description: string
+          ibs: string | null
           id: string
           internal_code: string
           is_demo: boolean
+          is_tax: string | null
           min_stock: number
+          nac_profile: string | null
+          ncm: string | null
+          photo_path: string | null
           purchase_unit: string
           sale_price: number
           sale_unit: string
@@ -556,14 +563,21 @@ export type Database = {
           barcode?: string | null
           brand?: string | null
           category_id?: string | null
+          cbs?: string | null
+          cest?: string | null
           company_id: string
           conversion_factor?: number
           created_at?: string
           description: string
+          ibs?: string | null
           id?: string
           internal_code: string
           is_demo?: boolean
+          is_tax?: string | null
           min_stock?: number
+          nac_profile?: string | null
+          ncm?: string | null
+          photo_path?: string | null
           purchase_unit?: string
           sale_price?: number
           sale_unit?: string
@@ -576,14 +590,21 @@ export type Database = {
           barcode?: string | null
           brand?: string | null
           category_id?: string | null
+          cbs?: string | null
+          cest?: string | null
           company_id?: string
           conversion_factor?: number
           created_at?: string
           description?: string
+          ibs?: string | null
           id?: string
           internal_code?: string
           is_demo?: boolean
+          is_tax?: string | null
           min_stock?: number
+          nac_profile?: string | null
+          ncm?: string | null
+          photo_path?: string | null
           purchase_unit?: string
           sale_price?: number
           sale_unit?: string

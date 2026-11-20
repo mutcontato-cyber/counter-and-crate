@@ -1,0 +1,3 @@
+ALTER POLICY "company members read product photos" ON storage.objects USING (bucket_id = 'product-photos' AND EXISTS (SELECT 1 FROM public.companies c WHERE c.id::text = (storage.foldername(storage.objects.name))[1] AND public.is_member(c.id)));
+ALTER POLICY "owners upload product photos" ON storage.objects WITH CHECK (bucket_id = 'product-photos' AND EXISTS (SELECT 1 FROM public.companies c WHERE c.id::text = (storage.foldername(storage.objects.name))[1] AND public.is_owner(c.id)));
+ALTER POLICY "owners delete product photos" ON storage.objects USING (bucket_id = 'product-photos' AND EXISTS (SELECT 1 FROM public.companies c WHERE c.id::text = (storage.foldername(storage.objects.name))[1] AND public.is_owner(c.id)));

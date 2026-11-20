@@ -8,7 +8,8 @@ export function StoreSelect({ value, onChange }: { value: string; onChange: (v: 
   const ctx = useCompany();
   const { data } = useQuery(storesQuery(ctx.company_id));
   useEffect(() => {
-    if (!value && data?.length) onChange(ctx.employee?.store_id ?? data[0].id);
+    const firstStore = data?.[0];
+    if (!value && firstStore) onChange(ctx.employee?.store_id ?? firstStore.id);
   }, [value, data, ctx.employee?.store_id, onChange]);
   return (
     <Select value={value} onValueChange={onChange}>

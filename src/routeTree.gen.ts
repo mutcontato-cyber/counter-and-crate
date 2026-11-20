@@ -22,8 +22,10 @@ import { Route as AuthenticatedAppFornecedoresRouteImport } from './routes/_auth
 import { Route as AuthenticatedAppFuncionariosRouteImport } from './routes/_authenticated/_app/funcionarios'
 import { Route as AuthenticatedAppLojasRouteImport } from './routes/_authenticated/_app/lojas'
 import { Route as AuthenticatedAppPainelRouteImport } from './routes/_authenticated/_app/painel'
-import { Route as AuthenticatedAppProdutosRouteImport } from './routes/_authenticated/_app/produtos'
 import { Route as AuthenticatedAppModuloSlugRouteImport } from './routes/_authenticated/_app/modulo.$slug'
+import { Route as AuthenticatedAppProdutosIndexRouteImport } from './routes/_authenticated/_app/produtos.index'
+import { Route as AuthenticatedAppProdutosIdRouteImport } from './routes/_authenticated/_app/produtos.$id'
+import { Route as AuthenticatedAppProdutosNovoRouteImport } from './routes/_authenticated/_app/produtos.novo'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -93,16 +95,28 @@ const AuthenticatedAppPainelRoute = AuthenticatedAppPainelRouteImport.update({
   path: '/painel',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
-const AuthenticatedAppProdutosRoute =
-  AuthenticatedAppProdutosRouteImport.update({
-    id: '/produtos',
-    path: '/produtos',
-    getParentRoute: () => AuthenticatedAppRoute,
-  } as any)
 const AuthenticatedAppModuloSlugRoute =
   AuthenticatedAppModuloSlugRouteImport.update({
     id: '/modulo/$slug',
     path: '/modulo/$slug',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppProdutosIndexRoute =
+  AuthenticatedAppProdutosIndexRouteImport.update({
+    id: '/produtos/',
+    path: '/produtos/',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppProdutosIdRoute =
+  AuthenticatedAppProdutosIdRouteImport.update({
+    id: '/produtos/$id',
+    path: '/produtos/$id',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppProdutosNovoRoute =
+  AuthenticatedAppProdutosNovoRouteImport.update({
+    id: '/produtos/novo',
+    path: '/produtos/novo',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
 
@@ -118,8 +132,10 @@ export interface FileRoutesByFullPath {
   '/funcionarios': typeof AuthenticatedAppFuncionariosRoute
   '/lojas': typeof AuthenticatedAppLojasRoute
   '/painel': typeof AuthenticatedAppPainelRoute
-  '/produtos': typeof AuthenticatedAppProdutosRoute
   '/modulo/$slug': typeof AuthenticatedAppModuloSlugRoute
+  '/produtos/$id': typeof AuthenticatedAppProdutosIdRoute
+  '/produtos/novo': typeof AuthenticatedAppProdutosNovoRoute
+  '/produtos/': typeof AuthenticatedAppProdutosIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -133,8 +149,10 @@ export interface FileRoutesByTo {
   '/funcionarios': typeof AuthenticatedAppFuncionariosRoute
   '/lojas': typeof AuthenticatedAppLojasRoute
   '/painel': typeof AuthenticatedAppPainelRoute
-  '/produtos': typeof AuthenticatedAppProdutosRoute
   '/modulo/$slug': typeof AuthenticatedAppModuloSlugRoute
+  '/produtos/$id': typeof AuthenticatedAppProdutosIdRoute
+  '/produtos/novo': typeof AuthenticatedAppProdutosNovoRoute
+  '/produtos': typeof AuthenticatedAppProdutosIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -151,8 +169,10 @@ export interface FileRoutesById {
   '/_authenticated/_app/funcionarios': typeof AuthenticatedAppFuncionariosRoute
   '/_authenticated/_app/lojas': typeof AuthenticatedAppLojasRoute
   '/_authenticated/_app/painel': typeof AuthenticatedAppPainelRoute
-  '/_authenticated/_app/produtos': typeof AuthenticatedAppProdutosRoute
   '/_authenticated/_app/modulo/$slug': typeof AuthenticatedAppModuloSlugRoute
+  '/_authenticated/_app/produtos/$id': typeof AuthenticatedAppProdutosIdRoute
+  '/_authenticated/_app/produtos/novo': typeof AuthenticatedAppProdutosNovoRoute
+  '/_authenticated/_app/produtos/': typeof AuthenticatedAppProdutosIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -168,8 +188,10 @@ export interface FileRouteTypes {
     | '/funcionarios'
     | '/lojas'
     | '/painel'
-    | '/produtos'
     | '/modulo/$slug'
+    | '/produtos/$id'
+    | '/produtos/novo'
+    | '/produtos/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -183,8 +205,10 @@ export interface FileRouteTypes {
     | '/funcionarios'
     | '/lojas'
     | '/painel'
-    | '/produtos'
     | '/modulo/$slug'
+    | '/produtos/$id'
+    | '/produtos/novo'
+    | '/produtos'
   id:
     | '__root__'
     | '/'
@@ -200,8 +224,10 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/funcionarios'
     | '/_authenticated/_app/lojas'
     | '/_authenticated/_app/painel'
-    | '/_authenticated/_app/produtos'
     | '/_authenticated/_app/modulo/$slug'
+    | '/_authenticated/_app/produtos/$id'
+    | '/_authenticated/_app/produtos/novo'
+    | '/_authenticated/_app/produtos/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -303,18 +329,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppPainelRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
-    '/_authenticated/_app/produtos': {
-      id: '/_authenticated/_app/produtos'
-      path: '/produtos'
-      fullPath: '/produtos'
-      preLoaderRoute: typeof AuthenticatedAppProdutosRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
     '/_authenticated/_app/modulo/$slug': {
       id: '/_authenticated/_app/modulo/$slug'
       path: '/modulo/$slug'
       fullPath: '/modulo/$slug'
       preLoaderRoute: typeof AuthenticatedAppModuloSlugRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/_app/produtos/': {
+      id: '/_authenticated/_app/produtos/'
+      path: '/produtos'
+      fullPath: '/produtos/'
+      preLoaderRoute: typeof AuthenticatedAppProdutosIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/_app/produtos/$id': {
+      id: '/_authenticated/_app/produtos/$id'
+      path: '/produtos/$id'
+      fullPath: '/produtos/$id'
+      preLoaderRoute: typeof AuthenticatedAppProdutosIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/_app/produtos/novo': {
+      id: '/_authenticated/_app/produtos/novo'
+      path: '/produtos/novo'
+      fullPath: '/produtos/novo'
+      preLoaderRoute: typeof AuthenticatedAppProdutosNovoRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
   }
@@ -329,8 +369,10 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppFuncionariosRoute: typeof AuthenticatedAppFuncionariosRoute
   AuthenticatedAppLojasRoute: typeof AuthenticatedAppLojasRoute
   AuthenticatedAppPainelRoute: typeof AuthenticatedAppPainelRoute
-  AuthenticatedAppProdutosRoute: typeof AuthenticatedAppProdutosRoute
   AuthenticatedAppModuloSlugRoute: typeof AuthenticatedAppModuloSlugRoute
+  AuthenticatedAppProdutosIdRoute: typeof AuthenticatedAppProdutosIdRoute
+  AuthenticatedAppProdutosNovoRoute: typeof AuthenticatedAppProdutosNovoRoute
+  AuthenticatedAppProdutosIndexRoute: typeof AuthenticatedAppProdutosIndexRoute
 }
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
@@ -342,8 +384,10 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppFuncionariosRoute: AuthenticatedAppFuncionariosRoute,
   AuthenticatedAppLojasRoute: AuthenticatedAppLojasRoute,
   AuthenticatedAppPainelRoute: AuthenticatedAppPainelRoute,
-  AuthenticatedAppProdutosRoute: AuthenticatedAppProdutosRoute,
   AuthenticatedAppModuloSlugRoute: AuthenticatedAppModuloSlugRoute,
+  AuthenticatedAppProdutosIdRoute: AuthenticatedAppProdutosIdRoute,
+  AuthenticatedAppProdutosNovoRoute: AuthenticatedAppProdutosNovoRoute,
+  AuthenticatedAppProdutosIndexRoute: AuthenticatedAppProdutosIndexRoute,
 }
 
 const AuthenticatedAppRouteWithChildren =

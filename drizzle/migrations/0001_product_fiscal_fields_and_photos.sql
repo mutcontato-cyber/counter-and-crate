@@ -1,0 +1,4 @@
+ALTER TABLE public.products ADD COLUMN ncm text, ADD COLUMN cest text, ADD COLUMN nac_profile text, ADD COLUMN cbs text, ADD COLUMN ibs text, ADD COLUMN is_tax text, ADD COLUMN photo_path text;
+CREATE POLICY "company members read product photos" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'product-photos' AND EXISTS (SELECT 1 FROM public.companies c WHERE c.id::text = (storage.foldername(name))[1] AND public.is_member(c.id)));
+CREATE POLICY "owners upload product photos" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'product-photos' AND EXISTS (SELECT 1 FROM public.companies c WHERE c.id::text = (storage.foldername(name))[1] AND public.is_owner(c.id)));
+CREATE POLICY "owners delete product photos" ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'product-photos' AND EXISTS (SELECT 1 FROM public.companies c WHERE c.id::text = (storage.foldername(name))[1] AND public.is_owner(c.id)));

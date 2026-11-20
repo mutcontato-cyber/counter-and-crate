@@ -7,10 +7,11 @@ import { companyQuery } from "@/hooks/use-company";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { maskCnpj } from "@/lib/input-masks";
 import { errMsg } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/onboarding")({
-  head: () => ({ meta: [{ title: "Cadastro da empresa — Gôndola" }, { name: "description", content: "Cadastre sua empresa e primeira loja." }] }),
+  head: () => ({ meta: [{ title: "Cadastro da empresa — Gôndola" }, { name: "description", content: "Cadastre sua empresa e primeira loja." }, { property: "og:title", content: "Cadastro da empresa — Gôndola" }, { property: "og:description", content: "Cadastre sua empresa e primeira loja." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Onboarding,
 });
 
@@ -36,7 +37,7 @@ function Onboarding() {
     toast.success("Empresa cadastrada. Você é o proprietário.");
     navigate({ to: "/painel", replace: true });
   }
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: k === "cnpj" ? maskCnpj(e.target.value) : e.target.value });
 
   return (
     <Center>
@@ -46,7 +47,7 @@ function Onboarding() {
       <form onSubmit={submit} className="mt-8 space-y-4">
         <Field label="Seu nome"><Input required value={f.owner} onChange={set("owner")} /></Field>
         <Field label="Razão social / nome da empresa"><Input required minLength={2} value={f.name} onChange={set("name")} /></Field>
-        <Field label="CNPJ"><Input value={f.cnpj} onChange={set("cnpj")} placeholder="00.000.000/0000-00" /></Field>
+        <Field label="CNPJ"><Input inputMode="numeric" value={maskCnpj(f.cnpj)} onChange={set("cnpj")} placeholder="00.000.000/0000-00" /></Field>
         <Field label="Nome da primeira loja"><Input required minLength={2} value={f.store} onChange={set("store")} /></Field>
         <Button type="submit" className="w-full" size="lg" disabled={busy}>Cadastrar empresa</Button>
       </form>

@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
 import { productsQuery, suppliersQuery } from "@/lib/queries";
 import { can } from "@/lib/roles";
+import { maskDocument, maskPhone, digitsOnly } from "@/lib/input-masks";
 import { errMsg } from "@/lib/format";
 import { PageHeader, Panel } from "@/components/app/AppShell";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/_app/fornecedores")({
-  head: () => ({ meta: [{ title: "Fornecedores — Gôndola" }, { name: "description", content: "Cadastro de fornecedores." }] }),
+  head: () => ({ meta: [{ title: "Fornecedores — Gôndola" }, { name: "description", content: "Cadastro de fornecedores." }, { property: "og:title", content: "Fornecedores — Gôndola" }, { property: "og:description", content: "Cadastro de fornecedores." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Fornecedores,
 });
 
@@ -42,22 +43,22 @@ function Fornecedores() {
     if (error) { toast.error(errMsg(error)); return; }
     toast.success("Fornecedor salvo"); setForm(null); qc.invalidateQueries({ queryKey: ["suppliers"] });
   }
-  const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => f && { ...f, [k]: e.target.value });
-  const rows = (sups.data ?? []).filter((s) => !q || s.name.toLowerCase().includes(q.toLowerCase()) || s.cnpj?.includes(q));
+  const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => f && { ...f, [k]: k === "cnpj" ? maskDocument(e.target.value) : k === "phone" ? maskPhone(e.target.value) : e.target.value });
+  const rows = (sups.data ?? []).filter((s) => !q || s.name.toLowerCase().includes(q.toLowerCase()) || (digitsOnly(q) && digitsOnly(s.cnpj ?? "").includes(digitsOnly(q))));
   const count = (id: string) => products.data?.filter((p) => p.supplier_id === id).length ?? 0;
 
   return (
     <>
       <PageHeader title="Fornecedores" actions={canCreate && <Button onClick={() => setForm({ ...empty })}><Plus /> Novo fornecedor</Button>} />
       <Panel>
-        <Input placeholder="Buscar por nome ou CNPJ" value={q} onChange={(e) => setQ(e.target.value)} className="mb-4 max-w-sm" />
+        <Input placeholder="Buscar por nome, CNPJ ou CPF" value={q} onChange={(e) => setQ(e.target.value)} className="mb-4 max-w-sm" />
         <div className="overflow-x-auto"><Table>
-          <TableHeader><TableRow><TableHead>Nome</TableHead><TableHead>CNPJ</TableHead><TableHead className="hidden md:table-cell">Contato</TableHead><TableHead>Prazo</TableHead><TableHead>Produtos</TableHead><TableHead /></TableRow></TableHeader>
+          <TableHeader><TableRow><TableHead>Nome</TableHead><TableHead>CNPJ / CPF</TableHead><TableHead className="hidden md:table-cell">Contato</TableHead><TableHead>Prazo</TableHead><TableHead>Produtos</TableHead><TableHead /></TableRow></TableHeader>
           <TableBody>
             {rows.map((s) => (
               <TableRow key={s.id} className={s.active ? "" : "opacity-50"}>
-                <TableCell className="font-medium">{s.name}</TableCell><TableCell className="tabular text-xs">{s.cnpj ?? "—"}</TableCell>
-                <TableCell className="hidden md:table-cell text-sm">{s.contact_name}<div className="text-xs text-muted-foreground">{s.phone} {s.email}</div></TableCell>
+                <TableCell className="font-medium">{s.name}</TableCell><TableCell className="tabular text-xs">{s.cnpj ? maskDocument(s.cnpj) : "—"}</TableCell>
+                <TableCell className="hidden md:table-cell text-sm">{s.contact_name}<div className="text-xs text-muted-foreground">{s.phone ? maskPhone(s.phone) : ""} {s.email}</div></TableCell>
                 <TableCell>{s.payment_terms_days} dias</TableCell><TableCell>{count(s.id)}</TableCell>
                 <TableCell>{canEdit && <Button size="icon" variant="ghost" aria-label="Editar" onClick={() => setForm({ id: s.id, name: s.name, cnpj: s.cnpj ?? "", contact_name: s.contact_name ?? "", phone: s.phone ?? "", email: s.email ?? "", payment_terms_days: String(s.payment_terms_days), active: s.active })}><Pencil /></Button>}</TableCell>
               </TableRow>
@@ -71,10 +72,10 @@ function Fornecedores() {
           <DialogHeader><DialogTitle>{form?.id ? "Editar fornecedor" : "Novo fornecedor"}</DialogTitle></DialogHeader>
           {form && <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5 sm:col-span-2"><Label>Nome *</Label><Input required value={form.name} onChange={set("name")} /></div>
-            <div className="space-y-1.5"><Label>CNPJ</Label><Input value={form.cnpj} onChange={set("cnpj")} /></div>
+            <div className="space-y-1.5"><Label>CNPJ / CPF</Label><Input inputMode="numeric" value={maskDocument(form.cnpj)} onChange={set("cnpj")} /></div>
             <div className="space-y-1.5"><Label>Prazo de pagamento (dias)</Label><Input type="number" min="0" value={form.payment_terms_days} onChange={set("payment_terms_days")} /></div>
             <div className="space-y-1.5"><Label>Contato</Label><Input value={form.contact_name} onChange={set("contact_name")} /></div>
-            <div className="space-y-1.5"><Label>Telefone</Label><Input value={form.phone} onChange={set("phone")} /></div>
+            <div className="space-y-1.5"><Label>Telefone</Label><Input type="tel" value={maskPhone(form.phone)} onChange={set("phone")} /></div>
             <div className="space-y-1.5 sm:col-span-2"><Label>E-mail</Label><Input type="email" value={form.email} onChange={set("email")} /></div>
             {form.id && <label className="flex items-center gap-2 text-sm"><Switch checked={form.active} onCheckedChange={(v) => setForm({ ...form, active: v })} /> Ativo</label>}
             <div className="flex justify-end gap-2 sm:col-span-2"><Button type="button" variant="outline" onClick={() => setForm(null)}>Cancelar</Button><Button type="submit">Salvar</Button></div>

@@ -5,7 +5,7 @@ import { Panel } from "@/components/app/AppShell";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/_app/modulo/$slug")({
-  head: () => ({ meta: [{ title: "Módulo em desenvolvimento — Gôndola" }, { name: "description", content: "Este módulo ainda não está disponível." }] }),
+  head: () => ({ meta: [{ title: "Módulo em desenvolvimento — Gôndola" }, { name: "description", content: "Este módulo ainda não está disponível." }, { property: "og:title", content: "Módulo em desenvolvimento — Gôndola" }, { property: "og:description", content: "Este módulo ainda não está disponível." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Modulo,
 });
 

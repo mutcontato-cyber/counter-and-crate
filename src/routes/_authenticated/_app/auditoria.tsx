@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/_app/auditoria")({
-  head: () => ({ meta: [{ title: "Auditoria — Gôndola" }, { name: "description", content: "Histórico de ações no sistema." }] }),
+  head: () => ({ meta: [{ title: "Auditoria — Gôndola" }, { name: "description", content: "Histórico de ações no sistema." }, { property: "og:title", content: "Auditoria — Gôndola" }, { property: "og:description", content: "Histórico de ações no sistema." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Auditoria,
 });
 

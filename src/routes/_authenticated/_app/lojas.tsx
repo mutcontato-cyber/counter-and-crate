@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 
 export const Route = createFileRoute("/_authenticated/_app/lojas")({
-  head: () => ({ meta: [{ title: "Lojas — Gôndola" }, { name: "description", content: "Lojas e caixas da empresa." }] }),
+  head: () => ({ meta: [{ title: "Lojas — Gôndola" }, { name: "description", content: "Lojas e caixas da empresa." }, { property: "og:title", content: "Lojas — Gôndola" }, { property: "og:description", content: "Lojas e caixas da empresa." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Lojas,
 });
 

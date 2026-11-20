@@ -18,7 +18,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_authenticated/_app/autorizacoes")({
-  head: () => ({ meta: [{ title: "Autorizações — Gôndola" }, { name: "description", content: "Central de autorizações do proprietário." }] }),
+  head: () => ({ meta: [{ title: "Autorizações — Gôndola" }, { name: "description", content: "Central de autorizações do proprietário." }, { property: "og:title", content: "Autorizações — Gôndola" }, { property: "og:description", content: "Central de autorizações do proprietário." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Autorizacoes,
 });
 

@@ -21,7 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/_app/funcionarios")({
-  head: () => ({ meta: [{ title: "Funcionários — Gôndola" }, { name: "description", content: "Cadastro de funcionários e permissões." }] }),
+  head: () => ({ meta: [{ title: "Funcionários — Gôndola" }, { name: "description", content: "Cadastro de funcionários e permissões." }, { property: "og:title", content: "Funcionários — Gôndola" }, { property: "og:description", content: "Cadastro de funcionários e permissões." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Funcionarios,
 });
 
@@ -43,13 +43,18 @@ function Funcionarios() {
 
   const history = useQuery({
     queryKey: ["emp_hist", hist?.id], enabled: !!hist,
-    queryFn: async () => (await supabase.from("audit_log").select("*").eq("company_id", ctx.company_id).eq("user_id", hist!.id).order("created_at", { ascending: false }).limit(100)).data ?? [],
+    queryFn: async () => {
+      if (!hist) return [];
+      return (await supabase.from("audit_log").select("*").eq("company_id", ctx.company_id).eq("user_id", hist.id).order("created_at", { ascending: false }).limit(100)).data ?? [];
+    },
   });
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setBusy(true);
     try {
-      await create({ data: { companyId: ctx.company_id, ...f, role: f.role as Exclude<AppRole, "proprietario">, storeId: f.storeId || stores.data![0].id } });
+      const storeId = f.storeId || stores.data?.[0]?.id;
+      if (!storeId) throw new Error("Selecione uma loja");
+      await create({ data: { companyId: ctx.company_id, ...f, role: f.role as Exclude<AppRole, "proprietario">, storeId } });
       toast.success(`Acesso criado. Entregue o e-mail e a senha a ${f.name}.`);
       setOpen(false); setF({ name: "", email: "", password: "", role: "operador_caixa", storeId: "", internalCode: "", jobTitle: "" });
       qc.invalidateQueries({ queryKey: ["employees"] }); qc.invalidateQueries({ queryKey: ["roles"] });
@@ -83,7 +88,7 @@ function Funcionarios() {
                 <TableCell><div className="font-medium">{e.name}</div><div className="text-xs text-muted-foreground">{e.email} · {e.job_title}</div></TableCell>
                 <TableCell className="tabular text-xs">{e.internal_code ?? "—"}</TableCell>
                 <TableCell>{owner ? <Badge>Proprietário</Badge> : (
-                  <Select value={role} onValueChange={(v) => onRole(e.user_id, v as AppRole)}>
+                  <Select value={role ?? ""} onValueChange={(v) => onRole(e.user_id, v as AppRole)}>
                     <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
                     <SelectContent>{STAFF_ROLES.map((r) => <SelectItem key={r} value={r}>{ROLE_LABELS[r]}</SelectItem>)}</SelectContent>
                   </Select>)}</TableCell>
@@ -110,7 +115,7 @@ function Funcionarios() {
               <Select value={f.role} onValueChange={(v) => setF({ ...f, role: v as AppRole })}><SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>{STAFF_ROLES.map((r) => <SelectItem key={r} value={r}>{ROLE_LABELS[r]}</SelectItem>)}</SelectContent></Select></div>
             <div className="space-y-1.5"><Label>Loja</Label>
-              <Select value={f.storeId || stores.data?.[0]?.id} onValueChange={(v) => setF({ ...f, storeId: v })}><SelectTrigger><SelectValue /></SelectTrigger>
+              <Select value={f.storeId || stores.data?.[0]?.id || ""} onValueChange={(v) => setF({ ...f, storeId: v })}><SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>{stores.data?.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent></Select></div>
             <div className="space-y-1.5"><Label>Identificação interna</Label><Input value={f.internalCode} onChange={(e) => setF({ ...f, internalCode: e.target.value })} /></div>
             <div className="space-y-1.5"><Label>Cargo</Label><Input value={f.jobTitle} onChange={(e) => setF({ ...f, jobTitle: e.target.value })} /></div>

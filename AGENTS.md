@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application structure
+- Product listing is an index route with sibling create/edit routes; reuse ProductEditor so product forms can expand without modals.
+- Store product photos in a private bucket using company/product folders and signed read URLs; existing company roles control access.
+- Keep Brazilian document and phone masks in shared pure functions so all entry points use consistent formatting.

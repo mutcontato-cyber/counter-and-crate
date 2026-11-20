@@ -8,7 +8,7 @@ import { PageHeader, Panel } from "@/components/app/AppShell";
 import { brl, dt, qty } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/_app/painel")({
-  head: () => ({ meta: [{ title: "Dashboard — Gôndola" }, { name: "description", content: "Visão geral da operação." }] }),
+  head: () => ({ meta: [{ title: "Dashboard — Gôndola" }, { name: "description", content: "Visão geral da operação." }, { property: "og:title", content: "Dashboard — Gôndola" }, { property: "og:description", content: "Visão geral da operação." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Painel,
 });
 
@@ -102,7 +102,7 @@ function Painel() {
   );
 }
 
-function Kpi({ icon: Icon, label, value, hint, tone }: { icon: typeof Wallet; label: string; value: string; hint?: string; tone?: "warn" }) {
+function Kpi({ icon: Icon, label, value, hint, tone }: { icon: typeof Wallet; label: string; value: string; hint?: string; tone?: "warn" | undefined }) {
   return (
     <Panel className={tone === "warn" ? "border-warning" : ""}>
       <div className="flex items-center gap-2 text-sm text-muted-foreground"><Icon className="size-4" /> {label}</div>
