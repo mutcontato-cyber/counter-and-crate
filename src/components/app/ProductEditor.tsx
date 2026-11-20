@@ -28,12 +28,12 @@ type Form = {
   ncm: string; cest: string; cbs: string; ibs: string; is_tax: string;
   ibs_cbs_cst: string; ibs_cbs_classification: string; is_cst: string; is_classification: string;
   cbs_rate: string; ibs_rate: string; is_rate: string;
-  pricing_tax_percent: string; expected_monthly_units: string;
+  pricing_tax_percent: string; expected_monthly_units: string; target_margin_percent: string;
 };
 const empty: Form = { internal_code: "", barcode: "", description: "", brand: "", category_id: "", subcategory: "", supplier_id: "",
   purchase_unit: "UN", sale_unit: "UN", conversion_factor: "1", sale_price: "0", min_stock: "0", sold_by_weight: false, active: true,
   cost: "", newCategory: "", ncm: "", cest: "", cbs: "", ibs: "", is_tax: "",
-  ibs_cbs_cst: "", ibs_cbs_classification: "", is_cst: "", is_classification: "", cbs_rate: "", ibs_rate: "", is_rate: "", pricing_tax_percent: "0", expected_monthly_units: "" };
+  ibs_cbs_cst: "", ibs_cbs_classification: "", is_cst: "", is_classification: "", cbs_rate: "", ibs_rate: "", is_rate: "", pricing_tax_percent: "0", expected_monthly_units: "", target_margin_percent: "" };
 
 export function ProductEditor({ product, categories, suppliers, cost }: { product?: Tables<"products">; categories: Tables<"categories">[]; suppliers: Tables<"suppliers">[]; cost?: number | undefined }) {
   const ctx = useCompany();
@@ -49,7 +49,7 @@ export function ProductEditor({ product, categories, suppliers, cost }: { produc
     cost: cost == null ? "" : String(cost), ncm: product.ncm ?? "", cest: product.cest ?? "", cbs: product.cbs ?? "", ibs: product.ibs ?? "", is_tax: product.is_tax ?? "",
     ibs_cbs_cst: product.ibs_cbs_cst ?? "", ibs_cbs_classification: product.ibs_cbs_classification ?? "", is_cst: product.is_cst ?? "", is_classification: product.is_classification ?? "",
     cbs_rate: product.cbs_rate == null ? "" : String(product.cbs_rate), ibs_rate: product.ibs_rate == null ? "" : String(product.ibs_rate), is_rate: product.is_rate == null ? "" : String(product.is_rate),
-    pricing_tax_percent: String(product.pricing_tax_percent), expected_monthly_units: product.expected_monthly_units == null ? "" : String(product.expected_monthly_units),
+    pricing_tax_percent: String(product.pricing_tax_percent), expected_monthly_units: product.expected_monthly_units == null ? "" : String(product.expected_monthly_units), target_margin_percent: product.target_margin_percent == null ? "" : String(product.target_margin_percent),
   } : { ...empty });
   const [busy, setBusy] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -93,7 +93,7 @@ export function ProductEditor({ product, categories, suppliers, cost }: { produc
         ibs_cbs_cst: form.ibs_cbs_cst || null, ibs_cbs_classification: form.ibs_cbs_classification || null,
         is_cst: form.is_cst || null, is_classification: form.is_classification.trim() || null,
         cbs_rate: parseTaxRate(form.cbs_rate), ibs_rate: parseTaxRate(form.ibs_rate), is_rate: parseTaxRate(form.is_rate),
-        pricing_tax_percent: parseTaxRate(form.pricing_tax_percent) ?? 0, expected_monthly_units: form.expected_monthly_units ? Number(form.expected_monthly_units) : null,
+        pricing_tax_percent: parseTaxRate(form.pricing_tax_percent) ?? 0, expected_monthly_units: form.expected_monthly_units ? Number(form.expected_monthly_units) : null, target_margin_percent: form.target_margin_percent.trim() ? parseTaxRate(form.target_margin_percent) : null,
       };
       const { error } = product ? await supabase.from("products").update(row).eq("id", id).eq("company_id", ctx.company_id) : await supabase.from("products").insert({ ...row, id });
       if (error) throw error;
@@ -109,7 +109,7 @@ export function ProductEditor({ product, categories, suppliers, cost }: { produc
         }
       }
       if (product?.photo_path && product.photo_path !== photo_path) await supabase.storage.from("product-photos").remove([product.photo_path]);
-      await Promise.all([qc.invalidateQueries({ queryKey: ["products"] }), qc.invalidateQueries({ queryKey: ["active-product-count"] }), qc.invalidateQueries({ queryKey: ["product", id] }), qc.invalidateQueries({ queryKey: ["costs"] }), qc.invalidateQueries({ queryKey: ["product-cost", id] }), qc.invalidateQueries({ queryKey: ["categories"] })]);
+      await Promise.all([qc.invalidateQueries({ queryKey: ["products"] }), qc.invalidateQueries({ queryKey: ["active-product-count"] }), qc.invalidateQueries({ queryKey: ["allocation-base"] }), qc.invalidateQueries({ queryKey: ["product", id] }), qc.invalidateQueries({ queryKey: ["costs"] }), qc.invalidateQueries({ queryKey: ["product-cost", id] }), qc.invalidateQueries({ queryKey: ["categories"] })]);
       toast.success("Produto salvo");
       navigate({ to: "/produtos" });
     } catch (error) {
@@ -169,7 +169,7 @@ export function ProductEditor({ product, categories, suppliers, cost }: { produc
           </div>
         </section>
       </fieldset>
-      <fieldset disabled={busy}><ProductProfit cost={form.cost} price={form.sale_price} active={form.active} savedActive={product?.active ?? false} units={form.expected_monthly_units} tax={form.pricing_tax_percent} onUnits={(v) => setForm((f) => ({ ...f, expected_monthly_units: v }))} onTax={(v) => setForm((f) => ({ ...f, pricing_tax_percent: v }))} /></fieldset>
+      <fieldset disabled={busy}><ProductProfit productId={product?.id} margin={form.target_margin_percent} onMargin={(v) => setForm((f) => ({ ...f, target_margin_percent: v }))} cost={form.cost} price={form.sale_price} active={form.active} savedActive={product?.active ?? false} units={form.expected_monthly_units} tax={form.pricing_tax_percent} onUnits={(v) => setForm((f) => ({ ...f, expected_monthly_units: v }))} onTax={(v) => setForm((f) => ({ ...f, pricing_tax_percent: v }))} /></fieldset>
       <fieldset disabled={busy} className="min-w-0">
         <h2 className="mb-5 border-b pb-3 text-lg font-semibold">Dados fiscais</h2>
         <div className="grid gap-4 sm:grid-cols-2">

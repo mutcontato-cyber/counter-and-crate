@@ -1,0 +1,1 @@
+ALTER TABLE public.products ADD COLUMN target_margin_percent numeric CHECK (target_margin_percent IS NULL OR (target_margin_percent >= 0 AND target_margin_percent < 100));

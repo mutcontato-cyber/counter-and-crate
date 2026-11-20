@@ -566,6 +566,7 @@ export type Database = {
           sold_by_weight: boolean
           subcategory: string | null
           supplier_id: string | null
+          target_margin_percent: number | null
         }
         Insert: {
           active?: boolean
@@ -602,6 +603,7 @@ export type Database = {
           sold_by_weight?: boolean
           subcategory?: string | null
           supplier_id?: string | null
+          target_margin_percent?: number | null
         }
         Update: {
           active?: boolean
@@ -638,6 +640,7 @@ export type Database = {
           sold_by_weight?: boolean
           subcategory?: string | null
           supplier_id?: string | null
+          target_margin_percent?: number | null
         }
         Relationships: [
           {
