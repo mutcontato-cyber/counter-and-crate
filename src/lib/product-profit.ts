@@ -14,3 +14,10 @@ export function calculateProductProfit(input: { monthlyExpenses: number; totalWe
   const m = input.targetMarginPercent;
   return { sharePercent, monthlyShare, overhead, tax, totalCost, profit, breakEven: priceFor(0), suggestedPrice: m == null ? null : priceFor(m), margin: profit == null || input.salePrice <= 0 ? null : profit / input.salePrice * 100 };
 }
+/** Sales forecast = full stock on hand; manual forecast only when there is no stock. */
+export function effectiveUnits(stock: number | null | undefined, manual: number | null | undefined) {
+  return stock != null && stock > 0 ? stock : manual != null && manual > 0 ? manual : null;
+}
+export function effectiveTax(usesDefault: boolean, defaultTax: number, productTax: number) {
+  return usesDefault ? defaultTax : productTax;
+}

@@ -43,6 +43,13 @@
       "when": 1795137729451,
       "tag": "0005_product_target_margin",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795138172052,
+      "tag": "0006_company_default_tax",
+      "breakpoints": true
     }
   ]
 }

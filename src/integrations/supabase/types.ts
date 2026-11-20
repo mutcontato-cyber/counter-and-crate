@@ -327,6 +327,32 @@ export type Database = {
         }
         Relationships: []
       }
+      company_finance_settings: {
+        Row: {
+          company_id: string
+          default_tax_percent: number
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          default_tax_percent?: number
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          default_tax_percent?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_finance_settings_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       employees: {
         Row: {
           active: boolean
@@ -567,6 +593,7 @@ export type Database = {
           subcategory: string | null
           supplier_id: string | null
           target_margin_percent: number | null
+          uses_default_tax: boolean
         }
         Insert: {
           active?: boolean
@@ -604,6 +631,7 @@ export type Database = {
           subcategory?: string | null
           supplier_id?: string | null
           target_margin_percent?: number | null
+          uses_default_tax?: boolean
         }
         Update: {
           active?: boolean
@@ -641,6 +669,7 @@ export type Database = {
           subcategory?: string | null
           supplier_id?: string | null
           target_margin_percent?: number | null
+          uses_default_tax?: boolean
         }
         Relationships: [
           {

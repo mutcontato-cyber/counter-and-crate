@@ -7,8 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
 import { categoriesQuery, productsQuery } from "@/lib/queries";
 import { can } from "@/lib/roles";
-import { expensesQuery, allocationBaseQuery } from "@/lib/expense-queries";
-import { calculateProductProfit } from "@/lib/product-profit";
+import { expensesQuery, allocationBaseQuery, financeSettingsQuery } from "@/lib/expense-queries";
+import { calculateProductProfit, effectiveUnits, effectiveTax } from "@/lib/product-profit";
 import { brl, errMsg, qty } from "@/lib/format";
 import { PageHeader, Panel } from "@/components/app/AppShell";
 import { ProductPhoto } from "@/components/app/ProductPhoto";
@@ -31,6 +31,7 @@ function Produtos() {
   const cats = useQuery(categoriesQuery(ctx.company_id));
   const expenses = useQuery({ ...expensesQuery(ctx.company_id), enabled: isOwner });
   const allocation = useQuery({ ...allocationBaseQuery(ctx.company_id), enabled: isOwner });
+  const settings = useQuery({ ...financeSettingsQuery(ctx.company_id), enabled: isOwner });
   const monthlyExpenses = (expenses.data ?? []).filter(e => e.active).reduce((s,e) => s + Number(e.monthly_amount), 0);
   const costs = useQuery({
     queryKey: ["costs", ctx.company_id], enabled: isOwner,
@@ -107,8 +108,8 @@ function Produtos() {
             <TableBody>
               {rows.map((p) => {
                 const cost = costs.data?.get(p.id);
-                const result = calculateProductProfit({ monthlyExpenses, totalWeight: allocation.data?.total ?? 0, active: p.active, units: p.expected_monthly_units, purchaseCost: cost ?? null, taxPercent: p.pricing_tax_percent, salePrice: p.sale_price, targetMarginPercent: p.target_margin_percent });
-                const ready = expenses.isSuccess && allocation.isSuccess && costs.isSuccess;
+                const result = calculateProductProfit({ monthlyExpenses, totalWeight: allocation.data?.total ?? 0, active: p.active, units: effectiveUnits(allocation.data?.stock.get(p.id), p.expected_monthly_units), purchaseCost: cost ?? null, taxPercent: effectiveTax(p.uses_default_tax, settings.data?.defaultTax ?? 0, p.pricing_tax_percent), salePrice: p.sale_price, targetMarginPercent: p.target_margin_percent });
+                const ready = expenses.isSuccess && allocation.isSuccess && settings.isSuccess && costs.isSuccess;
                 const margin = ready ? result.margin : null;
                 return (
                   <TableRow key={p.id} className={p.active ? "" : "opacity-50"}>
@@ -120,7 +121,7 @@ function Produtos() {
                     {isOwner && <><TableCell className="tabular text-right">{cost != null ? brl(cost) : "—"}</TableCell>
                       <TableCell className="tabular text-right">{ready ? <>{brl(result.monthlyShare)}<div className="text-xs text-muted-foreground">{result.sharePercent.toFixed(1)}%</div></> : '—'}</TableCell>
                       <TableCell className="tabular text-right">{ready && result.totalCost != null ? brl(result.totalCost) : '—'}</TableCell>
-                      <TableCell className="tabular text-right">{p.pricing_tax_percent}%</TableCell>
+                      <TableCell className="tabular text-right">{effectiveTax(p.uses_default_tax, settings.data?.defaultTax ?? 0, p.pricing_tax_percent)}%</TableCell>
                       <TableCell className={`tabular text-right ${result.profit != null && result.profit < 0 ? 'text-destructive' : ''}`}>{ready && result.profit != null ? brl(result.profit) : '—'}</TableCell>
                       <TableCell className="tabular text-right">{ready && result.breakEven != null ? brl(result.breakEven) : '—'}</TableCell>
                       <TableCell className="tabular text-right">{ready && result.suggestedPrice != null ? <>{brl(result.suggestedPrice)}<div className="text-xs text-muted-foreground">{p.target_margin_percent}%</div></> : '—'}</TableCell>
