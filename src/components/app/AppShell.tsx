@@ -1,7 +1,7 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
-import { Bell, ChevronDown, LogOut, Menu, X } from "lucide-react";
+import { Bell, ChevronDown, LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
@@ -15,9 +15,19 @@ export function AppShell({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const pathname = useRouterState({ select: state => state.location.pathname });
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const isOwner = can(ctx.roles, "approve");
+
+  const SIDEBAR_KEY = "gondola:sidebar-hidden";
+  useEffect(() => {
+    try { setHidden(localStorage.getItem(SIDEBAR_KEY) === "1"); } catch { /* storage indisponível */ }
+  }, []);
+  const setSidebarHidden = (value: boolean) => {
+    setHidden(value);
+    try { localStorage.setItem(SIDEBAR_KEY, value ? "1" : "0"); } catch { /* storage indisponível */ }
+  };
 
   const pending = useQuery({
     queryKey: ["pending_count", ctx.company_id],
@@ -69,7 +79,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         );
   };
   const nav = (
-    <nav aria-label="Menu principal" className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 pb-4">
+    <nav aria-label="Menu principal" className="no-scrollbar flex flex-1 flex-col gap-1 overflow-y-auto px-3 pb-4">
       {visible.filter(m => m.label === "Dashboard").map(renderLink)}
       {NAV_GROUPS.map(group => {
         const items = visible.filter(m => group.labels.includes(m.label));
@@ -90,24 +100,46 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen">
+      {(!hidden || open) && (
       <aside className={cn("fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-sidebar transition-transform md:sticky md:top-0 md:h-screen md:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
         <div className="flex items-center justify-between px-5 py-5">
           <Link to="/painel" className="flex items-center gap-2 font-display text-lg font-semibold text-sidebar-foreground">
             <img src="/favicon.png" alt="" width={28} height={28} className="rounded-md" /> Gôndola
           </Link>
-          <button className="text-sidebar-foreground md:hidden" onClick={() => setOpen(false)} aria-label="Fechar menu"><X className="size-5" /></button>
+          <div className="flex items-center gap-1">
+            <Button type="button" variant="ghost" size="icon" onClick={() => setSidebarHidden(true)} aria-label="Ocultar menu lateral" className="hidden text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground md:inline-flex">
+              <PanelLeftClose className="size-5" />
+            </Button>
+            <button className="text-sidebar-foreground md:hidden" onClick={() => setOpen(false)} aria-label="Fechar menu"><X className="size-5" /></button>
+          </div>
         </div>
         <div className="mx-3 mb-3 rounded-lg bg-sidebar-accent px-3 py-2 text-xs text-sidebar-foreground">
           <div className="truncate font-semibold">{ctx.company_name}</div>
           <div className="truncate opacity-70">{ctx.employee?.name} · {ctx.roles.map((r) => ROLE_LABELS[r]).join(", ")}</div>
         </div>
         {nav}
-        <button onClick={signOut} className="m-3 flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent">
-          <LogOut className="size-4" /> Sair
-        </button>
+        <div className="m-3 flex items-center justify-between gap-2">
+          <button onClick={() => setSidebarHidden(true)} className="hidden items-center gap-2 rounded-lg px-3 py-2 text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent md:flex">
+            <PanelLeftClose className="size-4" /> Ocultar menu
+          </button>
+          <button onClick={signOut} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent">
+            <LogOut className="size-4" /> Sair
+          </button>
+        </div>
       </aside>
+      )}
       {open && <div className="fixed inset-0 z-30 bg-foreground/40 md:hidden" onClick={() => setOpen(false)} />}
       <div className="flex min-w-0 flex-1 flex-col">
+        {hidden && (
+          <div className="sticky top-0 z-20 hidden h-14 items-center gap-3 border-b bg-background/90 px-4 backdrop-blur md:flex">
+            <Button type="button" variant="outline" size="sm" onClick={() => setSidebarHidden(false)} aria-label="Mostrar menu lateral">
+              <PanelLeftOpen className="size-4" /> Mostrar menu
+            </Button>
+            <Link to="/painel" className="flex items-center gap-2 font-display text-sm font-semibold">
+              <img src="/favicon.png" alt="" width={22} height={22} className="rounded-md" /> Gôndola
+            </Link>
+          </div>
+        )}
         <header className="sticky top-0 z-20 flex items-center justify-between border-b bg-background/90 px-4 py-3 backdrop-blur md:hidden">
           <button onClick={() => setOpen(true)} aria-label="Abrir menu"><Menu className="size-5" /></button>
           <span className="font-display font-semibold">Gôndola</span>
