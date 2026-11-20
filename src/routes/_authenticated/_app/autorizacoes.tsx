@@ -55,14 +55,14 @@ function Autorizacoes() {
   async function decide(r: Req, approve: boolean) {
     if (approve && !(await confirm())) return;
     const { data, error } = await supabase.rpc("decide_authorization", { p_id: r.id, p_approve: approve, p_note: note[r.id] ?? "" });
-    if (error) return toast.error(errMsg(error));
+    if (error) { toast.error(errMsg(error)); return; }
     toast.success(data === "utilizada" ? "Aprovado e executado" : approve ? "Aprovado — o funcionário pode concluir a operação" : "Recusado");
     qc.invalidateQueries({ queryKey: ["authorizations"] }); qc.invalidateQueries({ queryKey: ["pending_count"] });
     qc.invalidateQueries({ queryKey: ["stock"] }); qc.invalidateQueries({ queryKey: ["dashboard"] });
   }
   async function cancelMine(id: string) {
     const { error } = await supabase.rpc("cancel_my_request", { p_id: id });
-    if (error) return toast.error(errMsg(error)); qc.invalidateQueries({ queryKey: ["authorizations"] });
+    if (error) { toast.error(errMsg(error)); return; } qc.invalidateQueries({ queryKey: ["authorizations"] });
   }
 
   return (
@@ -73,7 +73,7 @@ function Autorizacoes() {
       </Tabs>
       <div className="grid gap-4 lg:grid-cols-2">
         {list.data?.map((r) => {
-          const p = prod(r.payload.product_id);
+          const p = prod(r.payload["product_id"]);
           return (
             <Panel key={r.id} className={r.status === "pendente" ? "border-warning" : ""}>
               <div className="flex items-start justify-between gap-2">
@@ -85,17 +85,17 @@ function Autorizacoes() {
                 {p && <><dt className="text-muted-foreground">Produto</dt><dd>{p.description}</dd>
                   <dt className="text-muted-foreground">Preço original</dt><dd className="tabular">{brl(p.sale_price)}</dd></>}
                 {r.type === "desconto" && <><dt className="text-muted-foreground">Desconto solicitado</dt><dd className="tabular font-semibold">{brl(r.amount)}</dd>
-                  {r.payload.subtotal != null && <><dt className="text-muted-foreground">Subtotal da venda</dt><dd className="tabular">{brl(Number(r.payload.subtotal))}</dd>
-                    <dt className="text-muted-foreground">Valor final</dt><dd className="tabular">{brl(Number(r.payload.subtotal) - Number(r.amount))}</dd></>}</>}
+                  {r.payload["subtotal"] != null && <><dt className="text-muted-foreground">Subtotal da venda</dt><dd className="tabular">{brl(Number(r.payload["subtotal"]))}</dd>
+                    <dt className="text-muted-foreground">Valor final</dt><dd className="tabular">{brl(Number(r.payload["subtotal"]) - Number(r.amount))}</dd></>}</>}
                 {r.type === "cancelamento_venda" && <><dt className="text-muted-foreground">Valor da venda</dt><dd className="tabular font-semibold">{brl(r.amount)}</dd></>}
                 {(r.type === "ajuste_estoque" || r.type === "baixa_mercadoria") && <><dt className="text-muted-foreground">Quantidade</dt><dd className="tabular font-semibold">{qty(r.amount)}</dd></>}
                 {r.type === "alteracao_preco" && <><dt className="text-muted-foreground">Preço solicitado</dt><dd className="tabular font-semibold">{brl(r.amount)}</dd></>}
-                {r.type === "divergencia_inventario" && <><dt className="text-muted-foreground">Inventário</dt><dd>{String(r.payload.name)} ({String(r.payload.items)} itens)</dd></>}
+                {r.type === "divergencia_inventario" && <><dt className="text-muted-foreground">Inventário</dt><dd>{String(r.payload["name"])} ({String(r.payload["items"])} itens)</dd></>}
                 <dt className="text-muted-foreground">Motivo</dt><dd>{r.reason}</dd>
                 {r.decided_by && <><dt className="text-muted-foreground">Decidido por</dt><dd>{name(r.decided_by)} · {dt(r.decided_at)}</dd></>}
                 {r.decision_note && <><dt className="text-muted-foreground">Observação</dt><dd>{r.decision_note}</dd></>}
               </dl>
-              {r.type === "divergencia_inventario" && isOwner && <Button className="mt-3" size="sm" variant="outline" onClick={() => setInv(String(r.payload.count_id))}>Ver divergências</Button>}
+              {r.type === "divergencia_inventario" && isOwner && <Button className="mt-3" size="sm" variant="outline" onClick={() => setInv(String(r.payload["count_id"]))}>Ver divergências</Button>}
               {r.type === "alteracao_preco" && r.status === "aprovada" && isOwner && <p className="mt-2 text-xs text-muted-foreground">Altere o preço em Produtos.</p>}
               {r.status === "pendente" && isOwner && (
                 <div className="mt-4 space-y-2">

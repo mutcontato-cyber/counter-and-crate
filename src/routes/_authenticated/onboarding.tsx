@@ -31,7 +31,7 @@ function Onboarding() {
     e.preventDefault(); setBusy(true);
     const { error } = await supabase.rpc("create_company", { p_name: f.name, p_cnpj: f.cnpj, p_store_name: f.store, p_owner_name: f.owner });
     setBusy(false);
-    if (error) return toast.error(errMsg(error));
+    if (error) { toast.error(errMsg(error)); return; }
     await qc.invalidateQueries({ queryKey: companyQuery.queryKey });
     toast.success("Empresa cadastrada. Você é o proprietário.");
     navigate({ to: "/painel", replace: true });

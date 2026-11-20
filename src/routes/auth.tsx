@@ -38,20 +38,20 @@ function AuthPage() {
     e.preventDefault(); setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setBusy(false);
-    if (error) return toast.error(error.message === "Invalid login credentials" ? "E-mail ou senha incorretos" : error.message);
+    if (error) { toast.error(error.message === "Invalid login credentials" ? "E-mail ou senha incorretos" : error.message); return; }
     navigate({ to: "/painel", replace: true });
   }
   async function signUp(e: React.FormEvent) {
     e.preventDefault(); setBusy(true);
     const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + "/painel" } });
     setBusy(false);
-    if (error) return toast.error(errMsg(error));
+    if (error) { toast.error(errMsg(error)); return; }
     if (data.session) return navigate({ to: "/onboarding", replace: true });
     setSent(true);
   }
   async function google() {
     const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/auth" });
-    if (r.error) return toast.error(errMsg(r.error));
+    if (r.error) { toast.error(errMsg(r.error)); return; }
     if (r.redirected) return;
     navigate({ to: "/painel", replace: true });
   }

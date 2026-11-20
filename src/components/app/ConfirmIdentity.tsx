@@ -26,11 +26,11 @@ export function useConfirmIdentity() {
     if (mode === "password") {
       const { error } = await supabase.auth.signInWithPassword({ email: data.user!.email!, password: pwd });
       setBusy(false);
-      if (error) return toast.error("Senha incorreta");
+      if (error) { toast.error("Senha incorreta"); return; }
     } else {
       const last = data.user?.last_sign_in_at ? new Date(data.user.last_sign_in_at).getTime() : 0;
       setBusy(false);
-      if (Date.now() - last > 12 * 3600_000) return toast.error("Sessão antiga. Saia e entre novamente para aprovar.");
+      if (Date.now() - last > 12 * 3600_000) { toast.error("Sessão antiga. Saia e entre novamente para aprovar."); return; }
     }
     pending?.resolve(true); setPending(null);
   }

@@ -39,7 +39,7 @@ function Fornecedores() {
     const row = { company_id: ctx.company_id, name: form.name.trim(), cnpj: form.cnpj.trim() || null, contact_name: form.contact_name.trim() || null,
       phone: form.phone.trim() || null, email: form.email.trim() || null, payment_terms_days: Number(form.payment_terms_days) || 0, active: form.active };
     const { error } = form.id ? await supabase.from("suppliers").update(row).eq("id", form.id) : await supabase.from("suppliers").insert(row);
-    if (error) return toast.error(errMsg(error));
+    if (error) { toast.error(errMsg(error)); return; }
     toast.success("Fornecedor salvo"); setForm(null); qc.invalidateQueries({ queryKey: ["suppliers"] });
   }
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => f && { ...f, [k]: e.target.value });

@@ -57,11 +57,11 @@ function Funcionarios() {
   }
   async function setActive(id: string, active: boolean) {
     const { error } = await supabase.from("employees").update({ active }).eq("id", id);
-    if (error) return toast.error(errMsg(error)); qc.invalidateQueries({ queryKey: ["employees"] });
+    if (error) { toast.error(errMsg(error)); return; } qc.invalidateQueries({ queryKey: ["employees"] });
   }
   async function setStore(id: string, store_id: string) {
     const { error } = await supabase.from("employees").update({ store_id }).eq("id", id);
-    if (error) return toast.error(errMsg(error)); qc.invalidateQueries({ queryKey: ["employees"] });
+    if (error) { toast.error(errMsg(error)); return; } qc.invalidateQueries({ queryKey: ["employees"] });
   }
   async function onRole(userId: string, role: AppRole) {
     try { await changeRole({ data: { companyId: ctx.company_id, userId, role: role as Exclude<AppRole, "proprietario"> } }); toast.success("Perfil alterado"); qc.invalidateQueries({ queryKey: ["roles"] }); }

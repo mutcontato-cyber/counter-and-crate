@@ -30,18 +30,18 @@ function Lojas() {
   async function add(e: React.FormEvent) {
     e.preventDefault();
     const { error } = await supabase.from("stores").insert({ company_id: ctx.company_id, name: n.name.trim(), code: n.code.trim() || null, address: n.address.trim() || null });
-    if (error) return toast.error(errMsg(error));
+    if (error) { toast.error(errMsg(error)); return; }
     setN({ name: "", code: "", address: "" }); toast.success("Loja criada com o Caixa 01");
     qc.invalidateQueries({ queryKey: ["stores"] }); qc.invalidateQueries({ queryKey: ["registers"] });
   }
   async function toggle(id: string, active: boolean) {
     const { error } = await supabase.from("stores").update({ active }).eq("id", id);
-    if (error) return toast.error(errMsg(error)); qc.invalidateQueries({ queryKey: ["stores"] });
+    if (error) { toast.error(errMsg(error)); return; } qc.invalidateQueries({ queryKey: ["stores"] });
   }
   async function addRegister(storeId: string) {
     const count = regs.data?.filter((r) => r.store_id === storeId).length ?? 0;
     const { error } = await supabase.from("cash_registers").insert({ company_id: ctx.company_id, store_id: storeId, name: `Caixa ${String(count + 1).padStart(2, "0")}` });
-    if (error) return toast.error(errMsg(error)); qc.invalidateQueries({ queryKey: ["registers"] });
+    if (error) { toast.error(errMsg(error)); return; } qc.invalidateQueries({ queryKey: ["registers"] });
   }
 
   return (

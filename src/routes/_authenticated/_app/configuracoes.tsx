@@ -24,7 +24,7 @@ function Config() {
   async function save(e: React.FormEvent) {
     e.preventDefault();
     const { error } = await supabase.from("companies").update({ name: f.name.trim(), cnpj: f.cnpj.trim() || null }).eq("id", ctx.company_id);
-    if (error) return toast.error(errMsg(error));
+    if (error) { toast.error(errMsg(error)); return; }
     toast.success("Dados atualizados"); qc.invalidateQueries();
   }
   return (

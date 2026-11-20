@@ -62,7 +62,7 @@ function Estoque() {
       ({ error } = await supabase.rpc("request_authorization", { p_store: store, p_type: f.type === "perda" ? "baixa_mercadoria" : "ajuste_estoque",
         p_payload: { product_id: dlg.productId, quantity: signed, movement_type: f.type }, p_amount: signed, p_reason: f.reason }));
     }
-    if (error) return toast.error(errMsg(error));
+    if (error) { toast.error(errMsg(error)); return; }
     toast.success(dlg.mode === "entrada" || isOwner ? "Movimentação registrada" : "Solicitação enviada ao proprietário");
     setDlg(null); setF({ qty: "", reason: "", type: "perda" });
     qc.invalidateQueries({ queryKey: ["stock"] }); qc.invalidateQueries({ queryKey: ["stock_moves"] });
