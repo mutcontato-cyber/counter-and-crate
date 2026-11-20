@@ -7,7 +7,7 @@ import { brl } from '@/lib/format';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-export function ProductProfit({ productId, margin, onMargin, cost, price, active, units, tax, onUnits, onTax }: { productId?: string; margin: string; onMargin: (v: string) => void; cost: string; price: string; active: boolean; savedActive: boolean; units: string; tax: string; onUnits: (v: string) => void; onTax: (v: string) => void }) {
+export function ProductProfit({ productId, margin, onMargin, cost, price, active, units, tax, onUnits, onTax }: { productId?: string | undefined; margin: string; onMargin: (v: string) => void; cost: string; price: string; active: boolean; savedActive: boolean; units: string; tax: string; onUnits: (v: string) => void; onTax: (v: string) => void }) {
   const company = useCompany();
   const expenses = useQuery(expensesQuery(company.company_id));
   const count = useQuery(allocationBaseQuery(company.company_id));
