@@ -11,6 +11,7 @@ import { errMsg } from "@/lib/format";
 import { digitsOnly } from "@/lib/input-masks";
 import { PageHeader } from "@/components/app/AppShell";
 import { ProductPhoto } from "@/components/app/ProductPhoto";
+import { NcmAutocomplete } from "@/components/app/NcmAutocomplete";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -157,7 +158,7 @@ export function ProductEditor({ product, categories, suppliers, cost }: { produc
       <fieldset disabled={busy} className="min-w-0">
         <h2 className="mb-5 border-b pb-3 text-lg font-semibold">Dados fiscais</h2>
         <div className="grid gap-4 sm:grid-cols-2">
-          <F label="NCM"><Input inputMode="numeric" maxLength={8} value={form.ncm} onChange={(e) => setForm({ ...form, ncm: digitsOnly(e.target.value, 8) })} /></F>
+          <F label="NCM"><NcmAutocomplete value={form.ncm} onChange={(ncm) => setForm((current) => ({ ...current, ncm }))} /></F>
           <F label="CEST"><Input inputMode="numeric" maxLength={7} value={form.cest} onChange={(e) => setForm({ ...form, cest: digitsOnly(e.target.value, 7) })} /></F>
         </div>
         <h3 className="mb-4 mt-6 font-medium">Perfil NAc.</h3>

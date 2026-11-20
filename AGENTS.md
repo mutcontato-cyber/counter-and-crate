@@ -33,3 +33,4 @@ use the editor.
 - Product listing is an index route with sibling create/edit routes; reuse ProductEditor so product forms can expand without modals.
 - Store product photos in a private bucket using company/product folders and signed read URLs; existing company roles control access.
 - Keep Brazilian document and phone masks in shared pure functions so all entry points use consistent formatting.
+- Resolve NCM suggestions through a read-only server function using the official Siscomex catalog with bounded caching; keep classification search pure and never infer CEST or CBS/IBS/IS from NCM alone because taxation depends on the operation.
