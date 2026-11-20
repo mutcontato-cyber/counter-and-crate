@@ -20,7 +20,7 @@ export const MODULES: ModuleDef[] = [
   { label: "Compras", icon: ShoppingCart, slug: "compras", stage: 2 },
   { label: "Fornecedores", icon: Truck, to: "/fornecedores" },
   { label: "Notas fiscais", icon: FileText, slug: "notas-fiscais", stage: 4 },
-  { label: "Financeiro", icon: Wallet, slug: "financeiro", stage: 3 },
+  { label: "Financeiro", icon: Wallet, to: "/financeiro" },
   { label: "Cartões e Pix", icon: CreditCard, slug: "cartoes-pix", stage: 4 },
   { label: "Auditoria de taxas", icon: Percent, slug: "auditoria-taxas", stage: 4 },
   { label: "Precificação", icon: Tags, slug: "precificacao", stage: 3 },
@@ -33,4 +33,15 @@ export const MODULES: ModuleDef[] = [
   { label: "Lojas", icon: Store, to: "/lojas", cap: "manage_master" },
   { label: "Configurações", icon: Settings, to: "/configuracoes", cap: "manage_master" },
   { label: "Auditoria e segurança", icon: History, to: "/auditoria", cap: "see_audit" },
+];
+
+export type NavigationGroup = { label: string; icon: LucideIcon; labels: string[]; to?: string };
+export const NAV_GROUPS: NavigationGroup[] = [
+  { label: "Operação", icon: ScanBarcode, labels: ["Frente de caixa", "Autorizações"] },
+  { label: "Produtos e estoque", icon: Package, labels: ["Produtos", "Estoque", "Inventários", "Prevenção de perdas"] },
+  { label: "Compras", icon: ShoppingCart, labels: ["Compras", "Fornecedores"] },
+  { label: "Financeiro", icon: Wallet, to: "/financeiro", labels: ["Custos mensais", "Cartões e Pix", "Auditoria de taxas", "Notas fiscais"] },
+  { label: "Comercial", icon: Tags, labels: ["Precificação", "Promoções", "Clientes"] },
+  { label: "Análises", icon: LineChart, labels: ["Inteligência comercial", "Metas", "Relatórios", "Assistente de IA"] },
+  { label: "Administração", icon: Settings, labels: ["Funcionários", "Lojas", "Configurações", "Auditoria e segurança"] },
 ];

@@ -1,19 +1,22 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
-import { Bell, LogOut, Menu, X } from "lucide-react";
+import { Bell, ChevronDown, LogOut, Menu, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
 import { can, ROLE_LABELS } from "@/lib/roles";
-import { MODULES } from "./modules";
+import { MODULES, NAV_GROUPS, type ModuleDef } from "./modules";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const ctx = useCompany();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const pathname = useRouterState({ select: state => state.location.pathname });
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const isOwner = can(ctx.roles, "approve");
 
   const pending = useQuery({
@@ -44,9 +47,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     navigate({ to: "/auth", replace: true });
   }
 
-  const nav = (
-    <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 pb-4">
-      {MODULES.filter((m) => !m.cap || can(ctx.roles, m.cap)).map((m) => {
+  const visible = MODULES.filter(m => !m.cap || can(ctx.roles, m.cap));
+  const matches = (m: ModuleDef) => m.to ? pathname === m.to || pathname.startsWith(`${m.to}/`) : pathname === `/modulo/${m.slug}`;
+  const renderLink = (m: ModuleDef) => {
         const inner = (
           <>
             <m.icon className="size-4 shrink-0" />
@@ -57,13 +60,30 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
           </>
         );
-        const cls = "flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground";
+        const cls = "flex items-center gap-3 rounded-md px-3 py-2 text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground";
         const active = "bg-sidebar-accent text-sidebar-accent-foreground font-semibold";
         return m.to ? (
           <Link key={m.label} to={m.to} onClick={() => setOpen(false)} className={cls} activeProps={{ className: active }}>{inner}</Link>
         ) : (
-          <Link key={m.label} to="/modulo/$slug" params={{ slug: m.slug! }} onClick={() => setOpen(false)} className={cn(cls, "opacity-60")} activeProps={{ className: active }}>{inner}</Link>
+          <Link key={m.label} to="/modulo/$slug" params={{ slug: m.slug ?? "" }} onClick={() => setOpen(false)} className={cn(cls, "opacity-60", matches(m) && active)}>{inner}</Link>
         );
+  };
+  const nav = (
+    <nav aria-label="Menu principal" className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 pb-4">
+      {visible.filter(m => m.label === "Dashboard").map(renderLink)}
+      {NAV_GROUPS.map(group => {
+        const items = visible.filter(m => group.labels.includes(m.label));
+        if (!items.length && !group.to) return null;
+        const active = items.some(matches) || pathname === group.to;
+        const isExpanded = expanded[group.label] ?? active;
+        const toggle = () => setExpanded(e => ({ ...e, [group.label]: !isExpanded }));
+        return <div key={group.label}>
+          <div className={cn("flex min-h-10 items-center rounded-md text-sidebar-foreground", active && "bg-sidebar-accent")}>
+            {group.to ? <Link to={group.to} onClick={() => setOpen(false)} className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2 text-sm font-medium"><group.icon className="size-4 shrink-0"/><span>{group.label}</span></Link> : <Button type="button" variant="ghost" onClick={toggle} aria-expanded={isExpanded} aria-controls={`nav-${group.label}`} className="h-10 min-w-0 flex-1 justify-start gap-3 px-3 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"><group.icon className="size-4 shrink-0"/><span className="flex-1 text-left">{group.label}</span><ChevronDown className={cn("size-4 transition-transform", isExpanded && "rotate-180")} /></Button>}
+            {group.to && <Button type="button" variant="ghost" size="icon" aria-label={`Expandir ${group.label}`} aria-expanded={isExpanded} aria-controls={`nav-${group.label}`} onClick={toggle} className="size-9 shrink-0 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"><ChevronDown className={cn("size-4 transition-transform", isExpanded && "rotate-180")} /></Button>}
+          </div>
+          {isExpanded && <div id={`nav-${group.label}`} className="ml-5 mt-1 space-y-0.5 border-l border-sidebar-border pl-2">{items.map(renderLink)}</div>}
+        </div>;
       })}
     </nav>
   );
