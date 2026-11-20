@@ -1,0 +1,4 @@
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS ibs_cbs_cst text, ADD COLUMN IF NOT EXISTS ibs_cbs_classification text, ADD COLUMN IF NOT EXISTS is_cst text, ADD COLUMN IF NOT EXISTS is_classification text, ADD COLUMN IF NOT EXISTS cbs_rate numeric(9,4), ADD COLUMN IF NOT EXISTS ibs_rate numeric(9,4), ADD COLUMN IF NOT EXISTS is_rate numeric(9,4);
+COMMENT ON COLUMN public.products.cbs IS 'Legacy fiscal text preserved; use ibs_cbs_cst, ibs_cbs_classification and cbs_rate for structured values';
+COMMENT ON COLUMN public.products.ibs IS 'Legacy fiscal text preserved; use ibs_cbs_cst, ibs_cbs_classification and ibs_rate for structured values';
+COMMENT ON COLUMN public.products.is_tax IS 'Legacy fiscal text preserved; use is_cst, is_classification and is_rate for structured values';

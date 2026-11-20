@@ -34,3 +34,4 @@ use the editor.
 - Store product photos in a private bucket using company/product folders and signed read URLs; existing company roles control access.
 - Keep Brazilian document and phone masks in shared pure functions so all entry points use consistent formatting.
 - Resolve NCM suggestions through a read-only server function using the official Siscomex catalog with bounded caching; keep classification search pure and never infer CEST or CBS/IBS/IS from NCM alone because taxation depends on the operation.
+- Store shared CBS/IBS CST and cClassTrib separately from individual tax rates; use the official SVRS classification catalog without treating reductions as rates, and preserve legacy text without reinterpretation.

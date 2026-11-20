@@ -4,4 +4,6 @@
 
 - [x] Máscaras de documentos/telefone e página de produto com dados fiscais e foto
 - [x] Sugestões de NCM por código ou descrição com fonte oficial Siscomex
-- [ ] Sugestões de CEST e perfil CBS/IBS/IS — depende de fonte CEST acessível e definição do perfil tributário
+- [ ] Sugestões de CEST — depende de fonte oficial acessível
+- [x] Classificação CBS/IBS oficial e alíquotas separadas para CBS, IBS e IS; classificação IS manual
+- [ ] Sugestões oficiais de classificação IS — fonte específica ainda não verificada

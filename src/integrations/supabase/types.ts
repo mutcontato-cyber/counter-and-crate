@@ -537,15 +537,22 @@ export type Database = {
           brand: string | null
           category_id: string | null
           cbs: string | null
+          cbs_rate: number | null
           cest: string | null
           company_id: string
           conversion_factor: number
           created_at: string
           description: string
           ibs: string | null
+          ibs_cbs_classification: string | null
+          ibs_cbs_cst: string | null
+          ibs_rate: number | null
           id: string
           internal_code: string
+          is_classification: string | null
+          is_cst: string | null
           is_demo: boolean
+          is_rate: number | null
           is_tax: string | null
           min_stock: number
           nac_profile: string | null
@@ -564,15 +571,22 @@ export type Database = {
           brand?: string | null
           category_id?: string | null
           cbs?: string | null
+          cbs_rate?: number | null
           cest?: string | null
           company_id: string
           conversion_factor?: number
           created_at?: string
           description: string
           ibs?: string | null
+          ibs_cbs_classification?: string | null
+          ibs_cbs_cst?: string | null
+          ibs_rate?: number | null
           id?: string
           internal_code: string
+          is_classification?: string | null
+          is_cst?: string | null
           is_demo?: boolean
+          is_rate?: number | null
           is_tax?: string | null
           min_stock?: number
           nac_profile?: string | null
@@ -591,15 +605,22 @@ export type Database = {
           brand?: string | null
           category_id?: string | null
           cbs?: string | null
+          cbs_rate?: number | null
           cest?: string | null
           company_id?: string
           conversion_factor?: number
           created_at?: string
           description?: string
           ibs?: string | null
+          ibs_cbs_classification?: string | null
+          ibs_cbs_cst?: string | null
+          ibs_rate?: number | null
           id?: string
           internal_code?: string
+          is_classification?: string | null
+          is_cst?: string | null
           is_demo?: boolean
+          is_rate?: number | null
           is_tax?: string | null
           min_stock?: number
           nac_profile?: string | null

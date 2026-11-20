@@ -22,6 +22,13 @@
       "when": 1795135096685,
       "tag": "0002_qualify_product_photo_storage_path",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795135904815,
+      "tag": "0003_product_tax_classification_and_rates",
+      "breakpoints": true
     }
   ]
 }

@@ -12,6 +12,8 @@ import { digitsOnly } from "@/lib/input-masks";
 import { PageHeader } from "@/components/app/AppShell";
 import { ProductPhoto } from "@/components/app/ProductPhoto";
 import { NcmAutocomplete } from "@/components/app/NcmAutocomplete";
+import { TaxClassificationPicker } from "@/components/app/TaxClassificationPicker";
+import { parseTaxRate } from "@/lib/tax-classification";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,10 +25,13 @@ type Form = {
   subcategory: string; supplier_id: string; purchase_unit: string; sale_unit: string; conversion_factor: string;
   sale_price: string; min_stock: string; sold_by_weight: boolean; active: boolean; cost: string; newCategory: string;
   ncm: string; cest: string; cbs: string; ibs: string; is_tax: string;
+  ibs_cbs_cst: string; ibs_cbs_classification: string; is_cst: string; is_classification: string;
+  cbs_rate: string; ibs_rate: string; is_rate: string;
 };
 const empty: Form = { internal_code: "", barcode: "", description: "", brand: "", category_id: "", subcategory: "", supplier_id: "",
   purchase_unit: "UN", sale_unit: "UN", conversion_factor: "1", sale_price: "0", min_stock: "0", sold_by_weight: false, active: true,
-  cost: "", newCategory: "", ncm: "", cest: "", cbs: "", ibs: "", is_tax: "" };
+  cost: "", newCategory: "", ncm: "", cest: "", cbs: "", ibs: "", is_tax: "",
+  ibs_cbs_cst: "", ibs_cbs_classification: "", is_cst: "", is_classification: "", cbs_rate: "", ibs_rate: "", is_rate: "" };
 
 export function ProductEditor({ product, categories, suppliers, cost }: { product?: Tables<"products">; categories: Tables<"categories">[]; suppliers: Tables<"suppliers">[]; cost?: number | undefined }) {
   const ctx = useCompany();
@@ -40,6 +45,8 @@ export function ProductEditor({ product, categories, suppliers, cost }: { produc
     purchase_unit: product.purchase_unit, sale_unit: product.sale_unit, conversion_factor: String(product.conversion_factor),
     sale_price: String(product.sale_price), min_stock: String(product.min_stock), sold_by_weight: product.sold_by_weight, active: product.active,
     cost: cost == null ? "" : String(cost), ncm: product.ncm ?? "", cest: product.cest ?? "", cbs: product.cbs ?? "", ibs: product.ibs ?? "", is_tax: product.is_tax ?? "",
+    ibs_cbs_cst: product.ibs_cbs_cst ?? "", ibs_cbs_classification: product.ibs_cbs_classification ?? "", is_cst: product.is_cst ?? "", is_classification: product.is_classification ?? "",
+    cbs_rate: product.cbs_rate == null ? "" : String(product.cbs_rate), ibs_rate: product.ibs_rate == null ? "" : String(product.ibs_rate), is_rate: product.is_rate == null ? "" : String(product.is_rate),
   } : { ...empty });
   const [busy, setBusy] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -80,6 +87,9 @@ export function ProductEditor({ product, categories, suppliers, cost }: { produc
         conversion_factor: Number(form.conversion_factor), sale_price: Number(form.sale_price.replace(",", ".")),
         min_stock: Number(form.min_stock.replace(",", ".")), sold_by_weight: form.sold_by_weight, active: form.active,
         ncm: form.ncm || null, cest: form.cest || null, cbs: form.cbs.trim() || null, ibs: form.ibs.trim() || null, is_tax: form.is_tax.trim() || null, photo_path,
+        ibs_cbs_cst: form.ibs_cbs_cst || null, ibs_cbs_classification: form.ibs_cbs_classification || null,
+        is_cst: form.is_cst || null, is_classification: form.is_classification.trim() || null,
+        cbs_rate: parseTaxRate(form.cbs_rate), ibs_rate: parseTaxRate(form.ibs_rate), is_rate: parseTaxRate(form.is_rate),
       };
       const { error } = product ? await supabase.from("products").update(row).eq("id", id).eq("company_id", ctx.company_id) : await supabase.from("products").insert({ ...row, id });
       if (error) throw error;
@@ -161,12 +171,20 @@ export function ProductEditor({ product, categories, suppliers, cost }: { produc
           <F label="NCM"><NcmAutocomplete value={form.ncm} onChange={(ncm) => setForm((current) => ({ ...current, ncm }))} /></F>
           <F label="CEST"><Input inputMode="numeric" maxLength={7} value={form.cest} onChange={(e) => setForm({ ...form, cest: digitsOnly(e.target.value, 7) })} /></F>
         </div>
-        <h3 className="mb-4 mt-6 font-medium">Perfil NAc.</h3>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <F label="CBS"><Input value={form.cbs} onChange={set("cbs")} /></F>
-          <F label="IBS"><Input value={form.ibs} onChange={set("ibs")} /></F>
-          <F label="IS"><Input value={form.is_tax} onChange={set("is_tax")} /></F>
+        <h3 className="mb-4 mt-6 font-medium">CBS e IBS</h3>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <F label="Classificação tributária (cClassTrib)"><TaxClassificationPicker value={form.ibs_cbs_classification} onChange={(code, cst) => setForm((current) => ({ ...current, ibs_cbs_classification: code, ibs_cbs_cst: cst }))} /></F>
+          <F label="CST CBS/IBS"><Input aria-label="CST CBS/IBS" readOnly value={form.ibs_cbs_cst} /></F>
+          <F label="Alíquota CBS (%)"><Input aria-label="Alíquota CBS (%)" type="number" min="0" max="100" step="0.0001" value={form.cbs_rate} onChange={set("cbs_rate")} /></F>
+          <F label="Alíquota IBS (%)"><Input aria-label="Alíquota IBS (%)" type="number" min="0" max="100" step="0.0001" value={form.ibs_rate} onChange={set("ibs_rate")} /></F>
         </div>
+        <h3 className="mb-4 mt-6 font-medium">Imposto Seletivo (IS)</h3>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <F label="CST IS"><Input aria-label="CST IS" inputMode="numeric" maxLength={3} value={form.is_cst} onChange={(e) => setForm((current) => ({ ...current, is_cst: digitsOnly(e.target.value, 3) }))} /></F>
+          <F label="Classificação IS"><Input aria-label="Classificação IS" value={form.is_classification} onChange={set("is_classification")} /></F>
+          <F label="Alíquota IS (%)"><Input aria-label="Alíquota IS (%)" type="number" min="0" max="100" step="0.0001" value={form.is_rate} onChange={set("is_rate")} /></F>
+        </div>
+        {(form.cbs || form.ibs || form.is_tax) && <div className="mt-6 border-t pt-4"><h3 className="mb-3 text-sm font-medium">Dados fiscais anteriores</h3><div className="grid gap-4 sm:grid-cols-3"><F label="CBS anterior"><Input value={form.cbs} onChange={set("cbs")} /></F><F label="IBS anterior"><Input value={form.ibs} onChange={set("ibs")} /></F><F label="IS anterior"><Input value={form.is_tax} onChange={set("is_tax")} /></F></div></div>}
       </fieldset>
       <div className="flex justify-end gap-2 border-t pt-5">
         <Button type="button" variant="outline" disabled={busy} onClick={() => navigate({ to: "/produtos" })}>Cancelar</Button>
