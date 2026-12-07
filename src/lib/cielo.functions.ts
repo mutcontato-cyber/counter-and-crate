@@ -33,6 +33,7 @@ export const connectCielo = createServerFn({ method: "POST" })
     try {
       const r = await fetch(`${CIELO_BASE[data.environment]}/orders?page=0&pageSize=1`, { headers: { "Client-Id": data.clientId, "Access-Token": token, "Merchant-Id": data.merchantCode, Accept: "application/json" } });
       code = r.status;
+      if (!r.ok) console.error("cielo test rejected", data.environment, code, (await r.text()).slice(0, 300));
     } catch (e) { console.error("cielo test failed", e); }
     const result = code ? cieloStatusFromHttp(code) : { status: "erro" as const, detail: "Não foi possível falar com a Cielo agora." };
     await db.from("payment_credentials").upsert({ account_id: accountId, company_id: data.companyId, client_id: data.clientId, access_token: token, merchant_code: data.merchantCode, updated_at: new Date().toISOString() });
