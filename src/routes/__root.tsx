@@ -83,10 +83,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Gôndola — Gestão para supermercados" },
+      { title: "MutPDV — Gestão para supermercados" },
       { name: "description", content: "PDV, estoque, inventário pelo celular e central de autorizações para supermercados e atacarejos." },
-      { name: "theme-color", content: "#1f3b30" },
-      { property: "og:title", content: "Gôndola — Gestão para supermercados" },
+      { name: "theme-color", content: "#111111" },
+      { property: "og:title", content: "MutPDV — Gestão para supermercados" },
       { property: "og:description", content: "PDV, estoque, inventário pelo celular e central de autorizações." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

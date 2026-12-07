@@ -18,7 +18,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/_app/fornecedores")({
-  head: () => ({ meta: [{ title: "Fornecedores — Gôndola" }, { name: "description", content: "Cadastro de fornecedores." }, { property: "og:title", content: "Fornecedores — Gôndola" }, { property: "og:description", content: "Cadastro de fornecedores." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: "Fornecedores — MutPDV" }, { name: "description", content: "Cadastro de fornecedores." }, { property: "og:title", content: "Fornecedores — MutPDV" }, { property: "og:description", content: "Cadastro de fornecedores." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Fornecedores,
 });
 

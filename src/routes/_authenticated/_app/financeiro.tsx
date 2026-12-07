@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { ArrowRight } from 'lucide-react';
 
 export const Route = createFileRoute('/_authenticated/_app/financeiro')({
-  head: () => ({ meta: [{ title: 'Financeiro — Gôndola' }, { name: 'description', content: 'Relatório de despesas mensais e distribuição de custos entre produtos.' }, { property: 'og:title', content: 'Financeiro — Gôndola' }, { property: 'og:description', content: 'Resumo financeiro das despesas recorrentes cadastradas.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }] }),
+  head: () => ({ meta: [{ title: 'Financeiro — MutPDV' }, { name: 'description', content: 'Relatório de despesas mensais e distribuição de custos entre produtos.' }, { property: 'og:title', content: 'Financeiro — MutPDV' }, { property: 'og:description', content: 'Resumo financeiro das despesas recorrentes cadastradas.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }] }),
   loader: async ({ context }) => { const c = await context.queryClient.ensureQueryData(companyQuery); if (!c.company_id || !can(c.roles, 'manage_master')) return; await Promise.all([context.queryClient.ensureQueryData(expensesQuery(c.company_id)), context.queryClient.ensureQueryData(activeProductCountQuery(c.company_id)), context.queryClient.ensureQueryData(financeSettingsQuery(c.company_id))]); },
   component: FinanceGate,
 });

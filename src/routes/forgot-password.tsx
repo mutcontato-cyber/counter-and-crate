@@ -7,10 +7,10 @@ import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/forgot-password")({
   head: () => ({ meta: [
-    { title: "Recuperar senha — Gôndola" },
-    { name: "description", content: "Recupere com segurança o acesso à sua conta Gôndola." },
-    { property: "og:title", content: "Recuperar senha — Gôndola" },
-    { property: "og:description", content: "Recupere com segurança o acesso à sua conta Gôndola." },
+    { title: "Recuperar senha — MutPDV" },
+    { name: "description", content: "Recupere com segurança o acesso à sua conta MutPDV." },
+    { property: "og:title", content: "Recuperar senha — MutPDV" },
+    { property: "og:description", content: "Recupere com segurança o acesso à sua conta MutPDV." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),

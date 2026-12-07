@@ -11,7 +11,7 @@ import { maskCnpj } from "@/lib/input-masks";
 import { errMsg } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/onboarding")({
-  head: () => ({ meta: [{ title: "Cadastro da empresa — Gôndola" }, { name: "description", content: "Cadastre sua empresa e primeira loja." }, { property: "og:title", content: "Cadastro da empresa — Gôndola" }, { property: "og:description", content: "Cadastre sua empresa e primeira loja." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: "Cadastro da empresa — MutPDV" }, { name: "description", content: "Cadastre sua empresa e primeira loja." }, { property: "og:title", content: "Cadastro da empresa — MutPDV" }, { property: "og:description", content: "Cadastre sua empresa e primeira loja." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Onboarding,
 });
 

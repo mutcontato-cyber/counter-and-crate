@@ -12,9 +12,9 @@ import { errMsg } from "@/lib/format";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Entrar — Gôndola" },
+      { title: "Entrar — MutPDV" },
       { name: "description", content: "Acesse o sistema de gestão do seu supermercado." },
-      { property: "og:title", content: "Entrar — Gôndola" },
+      { property: "og:title", content: "Entrar — MutPDV" },
       { property: "og:description", content: "Acesse o sistema de gestão do seu supermercado." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -59,7 +59,7 @@ function AuthPage() {
   return (
     <div className="grid min-h-screen md:grid-cols-2">
       <div className="hidden bg-hero p-12 text-primary-foreground md:flex md:flex-col md:justify-between">
-        <div className="flex items-center gap-2 font-display text-xl font-semibold"><img src="/favicon.png" alt="" width={32} height={32} className="rounded-lg" /> Gôndola</div>
+        <div className="flex items-center gap-2 font-display text-xl font-semibold"><img src="/favicon.png" alt="" width={32} height={32} className="rounded-lg" /> MutPDV</div>
         <p className="max-w-sm font-display text-3xl leading-tight">Cada centavo do caixa, cada item da gôndola — registrado.</p>
         <p className="text-sm opacity-60">Funcionários entram com o acesso criado pelo proprietário.</p>
       </div>

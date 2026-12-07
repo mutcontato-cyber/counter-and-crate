@@ -19,7 +19,7 @@ const costQuery = (companyId: string, id: string, owner: boolean) => queryOption
   return data?.cost ?? null;
 } });
 export const Route = createFileRoute("/_authenticated/_app/produtos/$id")({
-  head: () => ({ meta: [{ title: "Editar produto — Gôndola" }, { name: "description", content: "Atualize dados, preço, classificação fiscal e foto do produto." }, { property: "og:title", content: "Editar produto — Gôndola" }, { property: "og:description", content: "Edição de cadastro e dados fiscais do produto." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: "Editar produto — MutPDV" }, { name: "description", content: "Atualize dados, preço, classificação fiscal e foto do produto." }, { property: "og:title", content: "Editar produto — MutPDV" }, { property: "og:description", content: "Edição de cadastro e dados fiscais do produto." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   loader: async ({ context, params }) => {
     const company = await context.queryClient.ensureQueryData(companyQuery);
     if (!company.company_id) return;

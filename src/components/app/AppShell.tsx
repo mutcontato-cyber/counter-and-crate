@@ -20,7 +20,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const isOwner = can(ctx.roles, "approve");
 
-  const SIDEBAR_KEY = "gondola:sidebar-hidden";
+  const SIDEBAR_KEY = "mutpdv:sidebar-hidden";
   useEffect(() => {
     try { setHidden(localStorage.getItem(SIDEBAR_KEY) === "1"); } catch { /* storage indisponível */ }
   }, []);
@@ -104,7 +104,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <aside className={cn("fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-sidebar transition-transform md:sticky md:top-0 md:h-screen md:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
         <div className="flex items-center justify-between px-5 py-5">
           <Link to="/painel" className="flex items-center gap-2 font-display text-lg font-semibold text-sidebar-foreground">
-            <img src="/favicon.png" alt="" width={28} height={28} className="rounded-md" /> Gôndola
+            <img src="/favicon.png" alt="" width={28} height={28} className="rounded-md" /> MutPDV
           </Link>
           <div className="flex items-center gap-1">
             <Button type="button" variant="ghost" size="icon" onClick={() => setSidebarHidden(true)} aria-label="Ocultar menu lateral" className="hidden text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground md:inline-flex">
@@ -136,13 +136,13 @@ export function AppShell({ children }: { children: ReactNode }) {
               <PanelLeftOpen className="size-4" /> Mostrar menu
             </Button>
             <Link to="/painel" className="flex items-center gap-2 font-display text-sm font-semibold">
-              <img src="/favicon.png" alt="" width={22} height={22} className="rounded-md" /> Gôndola
+              <img src="/favicon.png" alt="" width={22} height={22} className="rounded-md" /> MutPDV
             </Link>
           </div>
         )}
         <header className="sticky top-0 z-20 flex items-center justify-between border-b bg-background/90 px-4 py-3 backdrop-blur md:hidden">
           <button onClick={() => setOpen(true)} aria-label="Abrir menu"><Menu className="size-5" /></button>
-          <span className="font-display font-semibold">Gôndola</span>
+          <span className="font-display font-semibold">MutPDV</span>
           <Link to="/autorizacoes" className="relative" aria-label="Autorizações">
             <Bell className="size-5" />
             {isOwner && (pending.data ?? 0) > 0 && <span className="absolute -right-1 -top-1 size-2.5 rounded-full bg-destructive" />}

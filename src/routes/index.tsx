@@ -5,9 +5,9 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Gôndola — Gestão inteligente para supermercados" },
+      { title: "MutPDV — Gestão inteligente para supermercados" },
       { name: "description", content: "PDV, estoque com histórico, inventário pelo celular e autorizações do proprietário em tempo real." },
-      { property: "og:title", content: "Gôndola — Gestão inteligente para supermercados" },
+      { property: "og:title", content: "MutPDV — Gestão inteligente para supermercados" },
       { property: "og:description", content: "Controle o supermercado inteiro de qualquer lugar pelo celular." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -28,7 +28,7 @@ function Landing() {
     <div className="min-h-screen bg-hero text-primary-foreground">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
         <div className="flex items-center gap-2 font-display text-xl font-semibold">
-          <img src="/favicon.png" alt="" width={32} height={32} className="rounded-lg" /> Gôndola
+          <img src="/favicon.png" alt="" width={32} height={32} className="rounded-lg" /> MutPDV
         </div>
         <Button asChild variant="accent"><Link to="/auth">Entrar</Link></Button>
       </header>

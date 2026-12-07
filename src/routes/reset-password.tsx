@@ -9,10 +9,10 @@ import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({ meta: [
-    { title: "Nova senha — Gôndola" },
-    { name: "description", content: "Defina uma nova senha para sua conta Gôndola." },
-    { property: "og:title", content: "Nova senha — Gôndola" },
-    { property: "og:description", content: "Defina uma nova senha para sua conta Gôndola." },
+    { title: "Nova senha — MutPDV" },
+    { name: "description", content: "Defina uma nova senha para sua conta MutPDV." },
+    { property: "og:title", content: "Nova senha — MutPDV" },
+    { property: "og:description", content: "Defina uma nova senha para sua conta MutPDV." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),

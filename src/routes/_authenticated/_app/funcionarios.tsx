@@ -21,7 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/_app/funcionarios")({
-  head: () => ({ meta: [{ title: "Funcionários — Gôndola" }, { name: "description", content: "Cadastro de funcionários e permissões." }, { property: "og:title", content: "Funcionários — Gôndola" }, { property: "og:description", content: "Cadastro de funcionários e permissões." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: "Funcionários — MutPDV" }, { name: "description", content: "Cadastro de funcionários e permissões." }, { property: "og:title", content: "Funcionários — MutPDV" }, { property: "og:description", content: "Cadastro de funcionários e permissões." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Funcionarios,
 });
 

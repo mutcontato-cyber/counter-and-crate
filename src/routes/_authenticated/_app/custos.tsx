@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 export const Route = createFileRoute('/_authenticated/_app/custos')({
-  head: () => ({ meta: [{ title: 'Custos mensais — Gôndola' }, { name: 'description', content: 'Despesas recorrentes e rateio mensal dos produtos.' }, { property: 'og:title', content: 'Custos mensais — Gôndola' }, { property: 'og:description', content: 'Controle custos recorrentes e rentabilidade estimada.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }] }),
+  head: () => ({ meta: [{ title: 'Custos mensais — MutPDV' }, { name: 'description', content: 'Despesas recorrentes e rateio mensal dos produtos.' }, { property: 'og:title', content: 'Custos mensais — MutPDV' }, { property: 'og:description', content: 'Controle custos recorrentes e rentabilidade estimada.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }] }),
   loader: async ({ context }) => { const c = await context.queryClient.ensureQueryData(companyQuery); if (!c.company_id || !can(c.roles, 'manage_master')) return; await Promise.all([context.queryClient.ensureQueryData(expensesQuery(c.company_id)), context.queryClient.ensureQueryData(activeProductCountQuery(c.company_id))]); },
   component: CostsGate,
 });

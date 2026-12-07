@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/_authenticated/_app/configuracoes")({
-  head: () => ({ meta: [{ title: "Configurações — Gôndola" }, { name: "description", content: "Dados da empresa." }, { property: "og:title", content: "Configurações — Gôndola" }, { property: "og:description", content: "Dados da empresa." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: "Configurações — MutPDV" }, { name: "description", content: "Dados da empresa." }, { property: "og:title", content: "Configurações — MutPDV" }, { property: "og:description", content: "Dados da empresa." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Config,
 });
 

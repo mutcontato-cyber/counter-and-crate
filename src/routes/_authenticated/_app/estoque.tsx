@@ -20,7 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/_app/estoque")({
-  head: () => ({ meta: [{ title: "Estoque — Gôndola" }, { name: "description", content: "Saldos e movimentações de estoque." }, { property: "og:title", content: "Estoque — Gôndola" }, { property: "og:description", content: "Saldos e movimentações de estoque." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: "Estoque — MutPDV" }, { name: "description", content: "Saldos e movimentações de estoque." }, { property: "og:title", content: "Estoque — MutPDV" }, { property: "og:description", content: "Saldos e movimentações de estoque." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Estoque,
 });
 

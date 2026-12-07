@@ -5,7 +5,7 @@ import { categoriesQuery, suppliersQuery } from "@/lib/queries";
 import { ProductEditor } from "@/components/app/ProductEditor";
 
 export const Route = createFileRoute("/_authenticated/_app/produtos/novo")({
-  head: () => ({ meta: [{ title: "Novo produto — Gôndola" }, { name: "description", content: "Cadastre um produto com preço, dados fiscais e foto." }, { property: "og:title", content: "Novo produto — Gôndola" }, { property: "og:description", content: "Cadastro de produto, classificação fiscal e foto." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: "Novo produto — MutPDV" }, { name: "description", content: "Cadastre um produto com preço, dados fiscais e foto." }, { property: "og:title", content: "Novo produto — MutPDV" }, { property: "og:description", content: "Cadastro de produto, classificação fiscal e foto." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   loader: async ({ context }) => {
     const company = await context.queryClient.ensureQueryData(companyQuery);
     if (!company.company_id) return;

@@ -8,7 +8,7 @@ import { PageHeader, Panel } from "@/components/app/AppShell";
 import { brl, dt, qty } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/_app/painel")({
-  head: () => ({ meta: [{ title: "Dashboard — Gôndola" }, { name: "description", content: "Visão geral da operação." }, { property: "og:title", content: "Dashboard — Gôndola" }, { property: "og:description", content: "Visão geral da operação." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
+  head: () => ({ meta: [{ title: "Dashboard — MutPDV" }, { name: "description", content: "Visão geral da operação." }, { property: "og:title", content: "Dashboard — MutPDV" }, { property: "og:description", content: "Visão geral da operação." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
   component: Painel,
 });
 
