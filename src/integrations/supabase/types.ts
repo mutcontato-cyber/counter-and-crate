@@ -25,6 +25,7 @@ export type Database = {
           id: number
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           company_id?: string | null
@@ -55,7 +56,7 @@ export type Database = {
           decided_by: string | null
           decision_note: string | null
           id: string
-          payload: Json
+          payload: NonNullable<Json>
           reason: string
           requested_at: string
           requested_by: string
@@ -64,6 +65,7 @@ export type Database = {
           type: Database["public"]["Enums"]["auth_type"]
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           amount?: number | null
           company_id: string
@@ -71,7 +73,7 @@ export type Database = {
           decided_by?: string | null
           decision_note?: string | null
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           reason: string
           requested_at?: string
           requested_by: string
@@ -87,7 +89,7 @@ export type Database = {
           decided_by?: string | null
           decision_note?: string | null
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           reason?: string
           requested_at?: string
           requested_by?: string
@@ -124,6 +126,7 @@ export type Database = {
           session_id: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           company_id: string
@@ -169,6 +172,7 @@ export type Database = {
           name: string
           store_id: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           company_id: string
@@ -215,6 +219,7 @@ export type Database = {
           status: string
           store_id: string
         }
+        ComputedFields: never
         Insert: {
           closed_at?: string | null
           company_id: string
@@ -274,6 +279,7 @@ export type Database = {
           name: string
           parent_id: string | null
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           id?: string
@@ -311,6 +317,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           cnpj?: string | null
           created_at?: string
@@ -333,6 +340,7 @@ export type Database = {
           default_tax_percent: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           default_tax_percent?: number
@@ -366,6 +374,7 @@ export type Database = {
           store_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           company_id: string
@@ -418,6 +427,7 @@ export type Database = {
           id: string
           product_id: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           count_id: string
@@ -474,6 +484,7 @@ export type Database = {
           store_id: string
           submitted_at: string | null
         }
+        ComputedFields: never
         Insert: {
           authorization_id?: string | null
           company_id: string
@@ -527,6 +538,7 @@ export type Database = {
           product_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           cost?: number
@@ -595,6 +607,7 @@ export type Database = {
           target_margin_percent: number | null
           uses_default_tax: boolean
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           barcode?: string | null
@@ -704,6 +717,7 @@ export type Database = {
           monthly_amount: number
           name: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           company_id: string
@@ -741,6 +755,7 @@ export type Database = {
           total: number
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           description: string
@@ -794,6 +809,7 @@ export type Database = {
           method: string
           sale_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           change_amount?: number
@@ -844,6 +860,7 @@ export type Database = {
           subtotal: number
           total: number
         }
+        ComputedFields: never
         Insert: {
           cancelled_at?: string | null
           company_id: string
@@ -915,6 +932,7 @@ export type Database = {
           store_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           product_id: string
@@ -969,6 +987,7 @@ export type Database = {
           store_id: string
           type: Database["public"]["Enums"]["movement_type"]
         }
+        ComputedFields: never
         Insert: {
           authorization_id?: string | null
           balance_after: number
@@ -1040,6 +1059,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           address?: string | null
@@ -1082,6 +1102,7 @@ export type Database = {
           payment_terms_days: number
           phone: string | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           cnpj?: string | null
@@ -1125,6 +1146,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           id?: string
@@ -1241,7 +1263,7 @@ export type Database = {
       }
       is_member: { Args: { _company: string }; Returns: boolean }
       is_owner: { Args: { _company: string }; Returns: boolean }
-      my_context: { Args: never; Returns: Json }
+      my_context: { Args: Record<PropertyKey, never>; Returns: Json }
       open_cash_session: {
         Args: { p_opening: number; p_register: string }
         Returns: string
