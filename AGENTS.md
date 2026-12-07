@@ -56,3 +56,4 @@ use the editor.
 - Review POS requests through pdv_review with transactional locks; item adjustments use line-total amounts and exact cart revision, while finalized-sale cancellation binds the immutable sale ID.
 - Store provider credentials only in payment_credentials (service_role only, no client policies); connect/test runs in server functions and only a provider 2xx marks an account connected.
 - Card charges sent to Cielo enter a cart only with a transaction_id that a DB trigger on pdv_carts verifies (confirmed by the provider, same session, sale token, amount and modality, unused); the server confirms only PAID orders, so the client can never mark a card payment approved.
+- Employees can sign in with a phone number: it maps to <digits>@tel.mutpdv.app via src/lib/login-id.ts; no SMS is involved.

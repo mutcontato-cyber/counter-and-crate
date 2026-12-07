@@ -1,3 +1,4 @@
+import { toLoginEmail } from "./login-id";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -5,8 +6,8 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 const schema = z.object({
   companyId: z.string().uuid(),
   name: z.string().trim().min(2).max(120),
-  email: z.string().trim().email().max(255),
-  password: z.string().min(8).max(72),
+  email: z.string().trim().min(8).max(255).transform(toLoginEmail).pipe(z.string().email()),
+  password: z.string().min(6).max(72),
   role: z.enum(["gerente_geral", "operador_caixa", "estoquista", "conferente", "comprador", "financeiro", "contador", "fiscal"]),
   storeId: z.string().uuid(),
   internalCode: z.string().trim().max(30).optional(),
@@ -25,7 +26,7 @@ export const createEmployee = createServerFn({ method: "POST" })
     const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
       email: data.email, password: data.password, email_confirm: true, user_metadata: { name: data.name },
     });
-    if (error || !created.user) throw new Error(error?.message?.includes("already") ? "E-mail já cadastrado" : (error?.message ?? "Falha ao criar usuário"));
+    if (error || !created.user) throw new Error(error?.message?.includes("already") ? "Telefone ou e-mail já cadastrado" : (error?.message ?? "Falha ao criar usuário"));
     const uid = created.user.id;
     const { error: e1 } = await supabaseAdmin.from("employees").insert({
       company_id: data.companyId, user_id: uid, store_id: data.storeId, name: data.name, email: data.email,

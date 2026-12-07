@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { toLoginEmail } from "@/lib/login-id";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -37,9 +38,9 @@ function AuthPage() {
 
   async function signIn(e: React.FormEvent) {
     e.preventDefault(); setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase.auth.signInWithPassword({ email: toLoginEmail(email), password });
     setBusy(false);
-    if (error) { toast.error(error.message === "Invalid login credentials" ? "E-mail ou senha incorretos" : error.message); return; }
+    if (error) { toast.error(error.message === "Invalid login credentials" ? "Login ou senha incorretos" : error.message); return; }
     navigate({ to: "/painel", replace: true });
   }
   async function signUp(e: React.FormEvent) {
@@ -81,10 +82,10 @@ function AuthPage() {
               {(["in", "up"] as const).map((mode) => (
                 <TabsContent key={mode} value={mode}>
                   <form onSubmit={mode === "in" ? signIn : signUp} className="space-y-4">
-                    <div className="space-y-1.5"><Label htmlFor={`e-${mode}`}>E-mail</Label>
-                      <Input id={`e-${mode}`} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+                    <div className="space-y-1.5"><Label htmlFor={`e-${mode}`}>{mode === "in" ? "E-mail ou telefone" : "E-mail"}</Label>
+                      <Input id={`e-${mode}`} type={mode === "in" ? "text" : "email"} required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
                     <div className="space-y-1.5"><Label htmlFor={`p-${mode}`}>Senha</Label>
-                      <Input id={`p-${mode}`} type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+                      <Input id={`p-${mode}`} type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
                     <Button type="submit" className="w-full" disabled={busy}>{mode === "in" ? "Entrar" : "Criar conta"}</Button>
                   </form>
                   {mode === "in" && <Link to="/forgot-password" className="mt-3 block text-center text-sm text-primary underline underline-offset-4">Esqueci minha senha</Link>}

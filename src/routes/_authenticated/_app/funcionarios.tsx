@@ -9,6 +9,7 @@ import { useCompany } from "@/hooks/use-company";
 import { employeesQuery, storesQuery } from "@/lib/queries";
 import { ROLE_LABELS, STAFF_ROLES, type AppRole } from "@/lib/roles";
 import { dt, errMsg } from "@/lib/format";
+import { displayLogin } from "@/lib/login-id";
 import { changeEmployeeRole, createEmployee } from "@/lib/employees.functions";
 import { PageHeader, Panel } from "@/components/app/AppShell";
 import { Button } from "@/components/ui/button";
@@ -85,7 +86,7 @@ function Funcionarios() {
             const role = roleOf(e.user_id); const owner = role === "proprietario";
             return (
               <TableRow key={e.id} className={e.active ? "" : "opacity-50"}>
-                <TableCell><div className="font-medium">{e.name}</div><div className="text-xs text-muted-foreground">{e.email} · {e.job_title}</div></TableCell>
+                <TableCell><div className="font-medium">{e.name}</div><div className="text-xs text-muted-foreground">{displayLogin(e.email)} · {e.job_title}</div></TableCell>
                 <TableCell className="tabular text-xs">{e.internal_code ?? "—"}</TableCell>
                 <TableCell>{owner ? <Badge>Proprietário</Badge> : (
                   <Select value={role ?? ""} onValueChange={(v) => onRole(e.user_id, v as AppRole)}>
@@ -109,8 +110,8 @@ function Funcionarios() {
           <DialogHeader><DialogTitle>Novo funcionário</DialogTitle></DialogHeader>
           <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5 sm:col-span-2"><Label>Nome *</Label><Input required minLength={2} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></div>
-            <div className="space-y-1.5"><Label>Login (e-mail) *</Label><Input required type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></div>
-            <div className="space-y-1.5"><Label>Senha inicial * (mín. 8)</Label><Input required minLength={8} type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></div>
+            <div className="space-y-1.5"><Label>Login (telefone ou e-mail) *</Label><Input required placeholder="(11) 99999-8888" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></div>
+            <div className="space-y-1.5"><Label>Senha inicial * (mín. 6)</Label><Input required minLength={6} type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></div>
             <div className="space-y-1.5"><Label>Perfil</Label>
               <Select value={f.role} onValueChange={(v) => setF({ ...f, role: v as AppRole })}><SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>{STAFF_ROLES.map((r) => <SelectItem key={r} value={r}>{ROLE_LABELS[r]}</SelectItem>)}</SelectContent></Select></div>
