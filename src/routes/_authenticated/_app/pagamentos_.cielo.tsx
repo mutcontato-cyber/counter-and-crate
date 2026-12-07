@@ -49,7 +49,7 @@ function CieloPage() {
     clientId: String(f.get("clientId")), ...(String(f.get("token") ?? "") ? { accessToken: String(f.get("token")) } : {}), merchantCode: String(f.get("ec")),
     methods: methods as ("debito" | "credito" | "credito_parcelado" | "pix")[] } }),
     onSuccess: r => { r.status === "conectado" ? toast.success("Cielo conectada!") : toast.error(r.detail); refresh(); }, onError: e => toast.error(errMsg(e)) });
-  const addTerm = useMutation({ mutationFn: async (f: FormData) => { const r = await supabase.from("payment_terminals").insert({ company_id: company, account_id: acc!.id, serial_number: String(f.get("serial")).trim(), label: String(f.get("label") ?? "").trim() || null, model: "L400" }); if (r.error) throw r.error; }, onSuccess: () => { toast.success("Maquininha adicionada"); refresh(); }, onError: e => toast.error(errMsg(e)) });
+  const addTerm = useMutation({ mutationFn: async (f: FormData) => { const r = await supabase.from("payment_terminals").insert({ company_id: company, account_id: acc!.id, serial_number: String(f.get("serial")).trim(), logical_number: String(f.get("logical") ?? "").trim() || null, label: String(f.get("label") ?? "").trim() || null, model: "L400" }); if (r.error) throw r.error; }, onSuccess: () => { toast.success("Maquininha adicionada"); refresh(); }, onError: e => toast.error(errMsg(e)) });
   const toggle = useMutation({ mutationFn: async (t: { id: string; active: boolean }) => { const r = await supabase.from("payment_terminals").update({ active: !t.active }).eq("id", t.id); if (r.error) throw r.error; }, onSuccess: refresh, onError: e => toast.error(errMsg(e)) });
   const remove = useMutation({ mutationFn: async (id: string) => { const r = await supabase.from("payment_terminals").delete().eq("id", id); if (r.error) throw r.error; }, onSuccess: refresh, onError: e => toast.error(errMsg(e)) });
   const connected = acc?.status === "conectado";
@@ -96,14 +96,15 @@ function CieloPage() {
 
     <Step n={3} title="Cadastre suas maquininhas" done={data.terminals.length > 0}>
       {!acc ? <p className="text-sm text-muted-foreground">Conclua o passo 2 para cadastrar as maquininhas.</p> : <>
-        <p className="mb-4 text-sm text-muted-foreground">Digite o número de série que fica na etiqueta atrás da maquininha (ex.: L400). A Cielo não envia essa lista automaticamente para esta integração.</p>
-        <form className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" onSubmit={e => { e.preventDefault(); const f = e.currentTarget; addTerm.mutate(new FormData(f), { onSuccess: () => f.reset() }); }}>
+        <p className="mb-4 text-sm text-muted-foreground">Digite o número de série que fica na etiqueta atrás da maquininha (ex.: L400). O <b>número lógico</b> (ex.: 1234567-8) aparece no comprovante ou em Configurações da L400 e serve para mandar a cobrança só para essa maquininha; sem ele, a cobrança aparece em todas as maquininhas da loja. A Cielo não envia essa lista automaticamente.</p>
+        <form className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end" onSubmit={e => { e.preventDefault(); const f = e.currentTarget; addTerm.mutate(new FormData(f), { onSuccess: () => f.reset() }); }}>
           <div><Label htmlFor="serial">Número de série</Label><Input id="serial" name="serial" required minLength={3} /></div>
+          <div><Label htmlFor="logical">Número lógico</Label><Input id="logical" name="logical" placeholder="1234567-8" /></div>
           <div><Label htmlFor="label">Apelido (opcional)</Label><Input id="label" name="label" placeholder="Caixa 1" /></div>
           <Button disabled={addTerm.isPending}>Adicionar</Button>
         </form>
         <ul className="mt-4 divide-y rounded-lg border">{data.terminals.map(t => <li key={t.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 sm:flex sm:justify-between">
-          <div className="min-w-0"><p className="truncate font-medium">{t.label || t.serial_number}</p><p className="text-xs text-muted-foreground">{t.model} · Série {t.serial_number} · {t.active ? "Ativa" : "Desativada"}</p></div>
+          <div className="min-w-0"><p className="truncate font-medium">{t.label || t.serial_number}</p><p className="text-xs text-muted-foreground">{t.model} · Série {t.serial_number} · {t.logical_number ? `Lógico ${t.logical_number}` : "Sem número lógico"} · {t.active ? "Ativa" : "Desativada"}</p></div>
           <div className="flex shrink-0 gap-2"><Button size="sm" variant="outline" onClick={() => toggle.mutate(t)}>{t.active ? "Desativar" : "Ativar"}</Button><Button size="sm" variant="ghost" onClick={() => remove.mutate(t.id)}>Remover</Button></div>
         </li>)}{!data.terminals.length && <li className="p-3 text-sm text-muted-foreground">Nenhuma maquininha cadastrada.</li>}</ul>
       </>}

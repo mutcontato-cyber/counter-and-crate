@@ -2,6 +2,7 @@ import { businessQuery, commercialQuery } from "@/lib/business-queries";
 import { ACTIVE_REQUEST_STATUSES, canAuthorize } from "@/lib/business";
 import { CommercialModules, CommercialContext } from "@/components/pdv/CommercialModules";
 import { AdjustmentForm } from "@/components/pdv/AdjustmentForm";
+import { CieloCharge } from "@/components/pdv/CieloCharge";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useMutation, useSuspenseQuery, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -1207,6 +1208,7 @@ function PdvPage() {
                   <Plus />
                 </Button>
               </form>
+              {(method === "debito_manual" || method === "credito_manual") && session && cart && <CieloCharge company={ctx.company_id} sessionId={session.id} saleToken={cart.sale_token} modality={method === "debito_manual" ? "debito" : "credito"} amount={Number(paymentAmount) > 0 ? Number(paymentAmount) : paySummary.missing} payments={cart.payments} userId={user.id} supervisor={supervisor} disabled={blocked || observing} onConfirmed={(payments) => command.mutate({ action: "payments", payload: { payments } })} />}
               {["pix_manual","debito_manual","credito_manual"].includes(method) && <PaymentInstitutions company={ctx.company_id} modality={method === "pix_manual" ? "pix" : method === "debito_manual" ? "debito" : "credito"} userId={user.id} supervisor={supervisor} />}
               {method === "fiado" && <div className="grid gap-3 sm:grid-cols-2">
                 <div><Label htmlFor="credit-customer">Cliente do fiado</Label><select id="credit-customer" required value={creditCustomer} onChange={e=>setCreditCustomer(e.target.value)} className="h-10 w-full rounded-md border bg-background px-3"><option value="">Selecione o cliente</option>{commercialRecords.filter(r=>r.kind==="customer"&&!['cancelado','inativo'].includes(r.status)).map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></div>
@@ -1218,7 +1220,7 @@ function PdvPage() {
                   key={i}
                   className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm"
                 >
-                  <span>{PAY_LABELS[p.method]}</span>
+                  <span>{PAY_LABELS[p.method]}{p.transaction_id ? " · confirmado pela Cielo" : ""}</span>
                   <span className="ml-auto mr-3 tabular">{brl(p.amount)}</span>
                   <Button
                     variant="ghost"

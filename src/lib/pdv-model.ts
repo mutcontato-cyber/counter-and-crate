@@ -11,7 +11,7 @@ export type PdvItem = {
   item_kind?: string;
   unit?: string;
 };
-export type PdvPayment = { method: SalePayMethod; amount: number; customer_id?: string; due_date?: string };
+export type PdvPayment = { method: SalePayMethod; amount: number; customer_id?: string; due_date?: string; transaction_id?: string };
 export type PdvCart = {
   session_id: string;
   company_id: string;

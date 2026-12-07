@@ -8,3 +8,11 @@ export function cieloStatusFromHttp(code: number): { status: "conectado" | "cred
   if (code === 403) return { status: "credenciais_invalidas", detail: "A Cielo reconheceu as credenciais, mas ainda não liberou este aplicativo para o código do estabelecimento (EC) em produção." };
   return { status: "erro", detail: `A Cielo respondeu com erro (${code}). Tente novamente em alguns minutos.` };
 }
+
+export type CieloOrder = { status?: string; payments?: { amount?: number }[] };
+/** Only a PAID order whose confirmed payments cover the charge counts as paid; nothing else approves a sale. */
+export function cieloOrderResult(order: CieloOrder, expectedCents: number): "confirmado" | "cancelado" | "aguardando" {
+  if (order.status === "CANCELED") return "cancelado";
+  const paid = (order.payments ?? []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+  return order.status === "PAID" && paid >= expectedCents ? "confirmado" : "aguardando";
+}

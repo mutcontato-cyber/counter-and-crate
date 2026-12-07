@@ -1135,6 +1135,7 @@ export type Database = {
           created_at: string
           id: string
           label: string | null
+          logical_number: string | null
           model: string | null
           serial_number: string
           source: string
@@ -1147,6 +1148,7 @@ export type Database = {
           created_at?: string
           id?: string
           label?: string | null
+          logical_number?: string | null
           model?: string | null
           serial_number: string
           source?: string
@@ -1158,6 +1160,7 @@ export type Database = {
           created_at?: string
           id?: string
           label?: string | null
+          logical_number?: string | null
           model?: string | null
           serial_number?: string
           source?: string
@@ -1812,6 +1815,7 @@ export type Database = {
           company_id: string
           id: string
           method: string
+          payment_transaction_id: string | null
           sale_id: string
         }
         ComputedFields: never
@@ -1821,6 +1825,7 @@ export type Database = {
           company_id: string
           id?: string
           method: string
+          payment_transaction_id?: string | null
           sale_id: string
         }
         Update: {
@@ -1829,6 +1834,7 @@ export type Database = {
           company_id?: string
           id?: string
           method?: string
+          payment_transaction_id?: string | null
           sale_id?: string
         }
         Relationships: [
@@ -1837,6 +1843,13 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_payments_payment_transaction_id_fkey"
+            columns: ["payment_transaction_id"]
+            isOneToOne: true
+            referencedRelation: "payment_transactions"
             referencedColumns: ["id"]
           },
           {

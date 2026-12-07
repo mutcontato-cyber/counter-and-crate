@@ -176,6 +176,13 @@
       "when": 1796684021531,
       "tag": "0024_payment_credentials_and_terminals",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796686346811,
+      "tag": "0025_pdv_provider_confirmed_payments",
+      "breakpoints": true
     }
   ]
 }
