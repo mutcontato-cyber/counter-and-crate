@@ -75,11 +75,24 @@ function CieloPage() {
         <div><Label htmlFor="token">Access-Token</Label><Input id="token" name="token" type="password" autoComplete="off" required={!info.data?.hasToken} placeholder={info.data?.hasToken ? "Já salvo — deixe em branco para manter" : ""} /></div>
         <div><Label htmlFor="ec">Código do estabelecimento (EC)</Label><Input id="ec" name="ec" required inputMode="numeric" defaultValue={info.data?.merchantCode ?? ""} key={info.data?.merchantCode ?? "e"} /></div>
         <div><Label htmlFor="env">Ambiente</Label><select id="env" name="env" defaultValue={acc?.environment ?? "teste"} className="h-9 w-full rounded-md border bg-background px-3 text-sm"><option value="teste">Testes (sandbox)</option><option value="producao">Produção (vendas reais)</option></select></div>
+        <p className="-mt-2 text-xs text-muted-foreground sm:col-span-2"><b>Testes:</b> use as credenciais do portal para experimentar, sem cobrar ninguém. <b>Produção:</b> use as credenciais de produção que a Cielo envia depois de liberar seu app — as de teste não funcionam aqui.</p>
         <fieldset className="sm:col-span-2"><legend className="mb-2 text-sm font-medium">Formas de pagamento</legend><div className="flex flex-wrap gap-2">{METHODS.map(([id, label]) => { const on = methods.includes(id); return <Button key={id} type="button" variant={on ? "default" : "outline"} aria-pressed={on} onClick={() => setMethods(m => on ? m.filter(x => x !== id) : [...m, id])}>{label}</Button>; })}</div></fieldset>
         <p className="text-xs text-muted-foreground sm:col-span-2">As credenciais ficam guardadas só no servidor e nunca aparecem de novo na tela.</p>
         <Button className="sm:col-span-2" disabled={save.isPending}>{save.isPending ? "Testando com a Cielo…" : "Salvar e testar conexão"}</Button>
       </form>
     </Step>
+
+    {acc?.environment === "teste" && <Panel>
+      <h2 className="mb-1 font-semibold">{connected ? "Teste aprovado! Agora vá para vendas reais" : "Como passar para vendas reais (produção)"}</h2>
+      <p className="mb-3 text-sm text-muted-foreground">O ambiente de testes não cobra ninguém. Para receber de verdade, a Cielo precisa liberar seu app e enviar credenciais novas:</p>
+      <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+        <li>No portal de desenvolvedores da Cielo, abra o seu app e peça a <b>liberação para produção</b> (homologação), informando o seu <b>EC</b>.</li>
+        <li>Se não houver o botão, peça ao seu gerente comercial da Cielo ou ao suporte de desenvolvedores: "liberar o Order Manager (Smart/LIO) em produção para o EC …".</li>
+        <li>A Cielo envia um <b>Client-Id</b> e um <b>Access-Token de produção</b> (diferentes dos de teste).</li>
+        <li>Volte aqui, troque o ambiente para <b>Produção</b>, cole as credenciais novas no passo 2 e clique em <b>Salvar e testar conexão</b>.</li>
+      </ol>
+      <p className="mt-3 text-xs text-muted-foreground">A liberação depende da Cielo e pode levar alguns dias. Se a Cielo recusar em produção, quase sempre é porque ainda estão sendo usadas as credenciais de teste.</p>
+    </Panel>}
 
     <Step n={3} title="Cadastre suas maquininhas" done={data.terminals.length > 0}>
       {!acc ? <p className="text-sm text-muted-foreground">Conclua o passo 2 para cadastrar as maquininhas.</p> : <>
