@@ -1,0 +1,6 @@
+{
+  "name": "mutpdv-desktop",
+  "productName": "MutPDV",
+  "version": "1.0.0",
+  "main": "main.cjs"
+}

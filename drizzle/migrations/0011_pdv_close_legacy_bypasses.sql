@@ -1,0 +1,10 @@
+REVOKE EXECUTE ON FUNCTION public.open_cash_session(uuid,numeric),public.close_cash_session(uuid,numeric),public.finalize_sale(uuid,jsonb,jsonb,uuid,boolean,text),public.cash_movement(uuid,text,numeric,text),public.resume_sale(uuid),public.cancel_sale(uuid,uuid),public.session_expected_cash(uuid),public._apply_stock(uuid,uuid,uuid,public.movement_type,numeric,text,uuid,uuid,text),public.write_audit(uuid,text,text,text,jsonb) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.open_cash_session(uuid,numeric),public.close_cash_session(uuid,numeric),public.finalize_sale(uuid,jsonb,jsonb,uuid,boolean,text),public.cash_movement(uuid,text,numeric,text),public.resume_sale(uuid),public.cancel_sale(uuid,uuid),public.session_expected_cash(uuid),public._apply_stock(uuid,uuid,uuid,public.movement_type,numeric,text,uuid,uuid,text),public.write_audit(uuid,text,text,text,jsonb) TO service_role;
+COMMENT ON FUNCTION public.finalize_sale(uuid,jsonb,jsonb,uuid,boolean,text) IS 'DEPRECATED: web PDV uses pdv_command, which validates the persisted cart and bound authorization.';
+CREATE INDEX IF NOT EXISTS pdv_sales_session_idx ON public.sales(session_id);
+CREATE INDEX IF NOT EXISTS pdv_sales_company_time_idx ON public.sales(company_id,created_at DESC);
+CREATE INDEX IF NOT EXISTS pdv_sale_items_sale_idx ON public.sale_items(sale_id);
+CREATE INDEX IF NOT EXISTS pdv_sale_payments_sale_idx ON public.sale_payments(sale_id);
+CREATE INDEX IF NOT EXISTS pdv_cash_movements_session_idx ON public.cash_movements(session_id);
+CREATE INDEX IF NOT EXISTS pdv_cash_sessions_company_idx ON public.cash_sessions(company_id);
+CREATE INDEX IF NOT EXISTS pdv_cash_registers_company_idx ON public.cash_registers(company_id);

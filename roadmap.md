@@ -1,12 +1,13 @@
-# Roadmap
-- [x] Recuperação de senha sem SMTP próprio: solicitação, link validado e nova senha (fluxo simulado verificado; entrega real de e-mail não testada)
-- [x] Menu agrupado por área, Financeiro com relatório e submenu Custos mensais
-- [x] Calculadora: despesas mensais, rateio por produtos ativos e quantidade prevista, imposto, custo total, preço mínimo e lucro nas páginas e lista de produtos
-- [ ] Primeira entrega (12 itens do plano)
-- [ ] Proprietário com acesso total; cadastro sem confirmação de e-mail
+# Trabalho atual
+- [x] Frente de Caixa /pdv: abertura, leitura, carrinho persistente, pagamentos, comprovante e fechamento.
+- [x] Supervisão ao vivo, autorizações vinculadas à operação, histórico e regras de acesso.
+- [x] Arquivos para aplicação Windows, instruções e pacote de preparação; não inclui executável compilado.
+- [x] Testes de cálculos, permissões, aprovações simultâneas e operação no navegador com contas isoladas.
 
-- [x] Máscaras de documentos/telefone e página de produto com dados fiscais e foto
-- [x] Sugestões de NCM por código ou descrição com fonte oficial Siscomex
-- [ ] Sugestões de CEST — depende de fonte oficial acessível
-- [x] Classificação CBS/IBS oficial e alíquotas separadas para CBS, IBS e IS; classificação IS manual
-- [ ] Sugestões oficiais de classificação IS — fonte específica ainda não verificada
+## Dependências de distribuição
+- [ ] Publicação do site — aguarda o proprietário; a aplicação Windows abre o /pdv publicado e requer internet.
+- [ ] Compilação e teste no Windows — arquivos e script prontos, sem ambiente Windows neste sandbox.
+
+## Pendências anteriores fora desta entrega
+- [ ] Sugestões de CEST — dependem de fonte oficial acessível.
+- [ ] Sugestões oficiais de classificação IS — dependem de fonte específica verificada.

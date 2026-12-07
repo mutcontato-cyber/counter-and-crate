@@ -1,0 +1,1287 @@
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { useMutation, useSuspenseQuery, useQueryClient, useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  Check,
+  CircleDollarSign,
+  CreditCard,
+  LockKeyhole,
+  Monitor,
+  Search,
+  ShieldCheck,
+  ShoppingBasket,
+  Wifi,
+  WifiOff,
+  X,
+  Printer,
+  LogOut,
+  Plus,
+  Settings,
+  History,
+} from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { companyQuery, useCompany } from "@/hooks/use-company";
+import { usePdvLive } from "@/hooks/use-pdv-live";
+import { pdvDataQuery, pdvHistoryQuery } from "@/lib/pdv-queries";
+import { productsQuery } from "@/lib/queries";
+import { brl, dt, errMsg, qty } from "@/lib/format";
+import { PAY_LABELS, type PayMethod } from "@/lib/pdv";
+import {
+  ACTION_LABELS,
+  STAGE_LABELS,
+  cartTotals,
+  paymentSummary,
+  validQuantity,
+  type PdvItem,
+  type PdvPayment,
+} from "@/lib/pdv-model";
+import { BrandLogo } from "@/components/app/BrandLogo";
+import { CartTable } from "@/components/pdv/CartTable";
+import { Receipt } from "@/components/pdv/Receipt";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { PdvSupervision } from "@/components/pdv/PdvSupervision";
+
+export const Route = createFileRoute("/_authenticated/pdv")({
+  validateSearch: (s) => ({
+    page: Math.max(0, Math.floor(Number(s["page"]) || 0)),
+    view: typeof s["view"] === "string" ? s["view"] : "venda",
+    caixa: typeof s["caixa"] === "string" ? s["caixa"] : "",
+    operator: typeof s["operator"] === "string" ? s["operator"] : "",
+    action: typeof s["action"] === "string" ? s["action"] : "",
+    status: typeof s["status"] === "string" ? s["status"] : "",
+    from: typeof s["from"] === "string" ? s["from"] : "",
+    to: typeof s["to"] === "string" ? s["to"] : "",
+  }),
+  beforeLoad: async ({ context }) => {
+    const c = await context.queryClient.ensureQueryData(companyQuery);
+    if (!c.company_id || !c.active) throw redirect({ to: "/onboarding" });
+    if (!c.roles?.some((r) => ["proprietario", "gerente_geral", "operador_caixa"].includes(r)))
+      throw redirect({ to: "/painel" });
+    return { pdvCompany: c.company_id };
+  },
+  loaderDeps: ({ search }) => search,
+  loader: async ({ context, deps }) => {
+    if (deps.view === "historico")
+      await context.queryClient.ensureQueryData(pdvHistoryQuery(context.pdvCompany, deps));
+    await Promise.all([
+      context.queryClient.ensureQueryData(pdvDataQuery(context.pdvCompany)),
+      context.queryClient.ensureQueryData(productsQuery(context.pdvCompany)),
+    ]);
+  },
+  errorComponent: ({ error, reset }) => (
+    <div className="p-8">
+      <h1 className="text-xl">Não foi possível abrir o Frente de Caixa</h1>
+      <p className="my-4">{errMsg(error)}</p>
+      <Button
+        onClick={() => {
+          window.location.reload();
+          reset();
+        }}
+      >
+        Tentar novamente
+      </Button>
+      <Link to="/painel" className="ml-4 underline">
+        Voltar ao sistema
+      </Link>
+    </div>
+  ),
+  notFoundComponent: () => <p className="p-8">Caixa não encontrado.</p>,
+  head: () => ({
+    meta: [
+      { title: "Frente de Caixa — MutPDV" },
+      {
+        name: "description",
+        content: "Atendimento, pagamentos divididos e supervisão dos caixas em tempo real.",
+      },
+      { property: "og:title", content: "Frente de Caixa — MutPDV" },
+      { property: "og:description", content: "Operação de caixa integrada ao MutPDV." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: PdvPage,
+});
+type Operation = { action: string; item?: PdvItem };
+function PdvPage() {
+  const ctx = useCompany();
+  const user = Route.useRouteContext().user;
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const qc = useQueryClient();
+  const { data } = useSuspenseQuery(pdvDataQuery(ctx.company_id));
+  const { data: products } = useSuspenseQuery(productsQuery(ctx.company_id));
+  const supervisor = ctx.roles.some((r) => r === "proprietario" || r === "gerente_geral");
+  const owner = ctx.roles.includes("proprietario");
+  const connected = usePdvLive(ctx.company_id);
+  const ownSession = data.sessions.find((s) => s.operator_id === user.id && s.status === "aberto");
+  const session =
+    supervisor && search.caixa ? data.sessions.find((s) => s.id === search.caixa) : ownSession;
+  const cart = data.carts.find((c) => c.session_id === session?.id);
+  const observing = !!session && session.operator_id !== user.id;
+  const pending = data.requests.find(
+    (r) => r.session_id === session?.id && r.status === "pendente",
+  );
+  const totals = cartTotals(cart?.items ?? [], cart?.discount ?? 0, cart?.surcharge ?? 0);
+  const paySummary = paymentSummary(totals.total, cart?.payments ?? []);
+  useEffect(() => {
+    if (!ownSession) return;
+    const beat = () => {
+      supabase.rpc("pdv_heartbeat", { p_session: ownSession.id }).then(({ error }) => {
+        if (error) qc.invalidateQueries({ queryKey: ["pdv", ctx.company_id] });
+      });
+    };
+    beat();
+    const timer = setInterval(beat, 30000);
+    return () => clearInterval(timer);
+  }, [ownSession?.id, ctx.company_id, qc]);
+  const [clock, setClock] = useState("");
+  const [scanner, setScanner] = useState("");
+  const scannerRef = useRef<HTMLInputElement>(null);
+  const [productSearch, setProductSearch] = useState("");
+  const [modal, setModal] = useState("");
+  const [op, setOp] = useState<Operation | null>(null);
+  const [amount, setAmount] = useState("");
+  const [reason, setReason] = useState("");
+  const [nextQty, setNextQty] = useState("1");
+  const [register, setRegister] = useState("");
+  const [opening, setOpening] = useState("0");
+  const [selectedOperator, setSelectedOperator] = useState(user.id);
+  const [method, setMethod] = useState<PayMethod>("dinheiro");
+  const [paymentAmount, setPaymentAmount] = useState("");
+  const [receiptId, setReceiptId] = useState("");
+  const [cfg, setCfg] = useState({
+    merge_items: true,
+    require_removal_approval: true,
+    operator_discount_percent: 0,
+    allow_price_change: true,
+  });
+  const focus = () => scannerRef.current?.focus();
+  const refresh = async () => {
+    await qc.invalidateQueries({ queryKey: ["pdv", ctx.company_id] });
+    qc.invalidateQueries({ queryKey: ["stock"] });
+    qc.invalidateQueries({ queryKey: ["dashboard"] });
+    qc.invalidateQueries({ queryKey: ["pdv-history"] });
+  };
+  const command = useMutation({
+    mutationFn: async ({
+      action,
+      payload = {},
+    }: {
+      action: string;
+      payload?: Record<string, unknown>;
+    }) => {
+      if (!session) throw new Error("Abra um caixa para continuar");
+      const { data: res, error } = await supabase.rpc("pdv_command", {
+        p_session: session.id,
+        p_action: action,
+        p_payload: payload as never,
+        p_revision: cart?.revision ?? 0,
+      });
+      if (error) throw error;
+      return res as Record<string, unknown>;
+    },
+    onSuccess: async (res, variables) => {
+      await refresh();
+      if (res["request_id"]) toast.info("Solicitação enviada à supervisão");
+      if (res["sale_id"]) {
+        setReceiptId(String(res["sale_id"]));
+        setModal("receipt");
+        toast.success("Venda finalizada. Caixa pronto para a próxima compra.");
+      } else if (variables.action === "close") {
+        setModal("");
+        toast.success("Caixa fechado");
+        await navigate({ search: (prev) => ({ ...prev, caixa: "" }) });
+      }
+      if (!res["sale_id"]) focus();
+    },
+    onError: async (e) => {
+      toast.error(errMsg(e));
+      await refresh();
+    },
+  });
+  const openMutation = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc("pdv_open", {
+        p_register: register,
+        p_opening: Number(opening),
+        p_operator: selectedOperator,
+      });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await refresh();
+      setModal("");
+      toast.success("Caixa aberto");
+      focus();
+    },
+    onError: (e) => toast.error(errMsg(e)),
+  });
+  const settingsMutation = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase
+        .from("pdv_settings")
+        .upsert({ ...cfg, company_id: ctx.company_id });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await refresh();
+      setModal("");
+      toast.success("Regras do caixa salvas");
+    },
+    onError: (e) => toast.error(errMsg(e)),
+  });
+  const busy = command.isPending || openMutation.isPending;
+  const blocked = busy || !!pending;
+  useEffect(() => {
+    if (!blocked && !modal && !observing && search.view === "venda") focus();
+  }, [blocked, modal, observing, search.view, cart?.revision]);
+  useEffect(() => {
+    const tick = () =>
+      setClock(new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "medium" }));
+    tick();
+    const t = setInterval(tick, 1000);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => {
+    focus();
+  }, [ownSession?.id]);
+  useEffect(() => {
+    if (session && !cart) command.mutate({ action: "sync" });
+  }, [session?.id, cart?.session_id]);
+  const seenDecisions = useRef(new Set<string>());
+  useEffect(() => {
+    data.requests
+      .filter((r) => r.requested_by === user.id && r.status !== "pendente")
+      .forEach((r) => {
+        if (seenDecisions.current.has(r.id)) return;
+        seenDecisions.current.add(r.id);
+        if (r.decided_at && Date.now() - new Date(r.decided_at).getTime() < 10000) {
+          if (r.status === "utilizada")
+            toast.success("Supervisão aprovou e aplicou sua solicitação");
+          else if (r.status === "recusada") toast.error("Sua solicitação foi recusada");
+        }
+      });
+  }, [data.requests, user.id]);
+  const showOperation = (action: string, item?: PdvItem) => {
+    setOp(item ? { action, item } : { action });
+    setAmount(
+      action === "quantity"
+        ? String(item?.quantity ?? 1)
+        : action === "price"
+          ? String(item?.unit_price ?? 0)
+          : "",
+    );
+    setReason("");
+    setModal("operation");
+  };
+  const startPayment = () => {
+    if (!cart?.items.length || blocked || observing) return;
+    setModal("payment");
+    setPaymentAmount(String(paySummary.missing || totals.total));
+    command.mutate({ action: "stage", payload: { stage: "pagamento" } });
+  };
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setModal("");
+        focus();
+        return;
+      }
+      if (modal) return;
+      if (["F1", "F2", "F3", "F4", "F5", "F6"].includes(e.key)) e.preventDefault();
+      if (e.key === "F1") {
+        setProductSearch("");
+        setModal("search");
+      }
+      if (e.key === "F2") navigate({ search: (p) => ({ ...p, view: "historico" }) });
+      if (e.key === "F3") {
+        scannerRef.current?.focus();
+        setModal("quantity");
+      }
+      if (e.key === "F4" && cart?.items.length && !blocked) showOperation("discount");
+      if (e.key === "F5") startPayment();
+      if (e.key === "F6")
+        toast.info("Cadastro de clientes não faz parte desta entrega do Frente de Caixa");
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [modal, cart, blocked, observing, totals.total]);
+  const addProduct = (product: (typeof products)[number]) => {
+    if (blocked || observing) return;
+    const quantity = Number(nextQty);
+    if (!validQuantity(quantity, product.sold_by_weight)) {
+      toast.error("Informe uma quantidade válida para este produto");
+      return;
+    }
+    command.mutate({ action: "add", payload: { product_id: product.id, quantity } });
+    setScanner("");
+    setNextQty("1");
+    setModal("");
+  };
+  const scan = (e: React.FormEvent) => {
+    e.preventDefault();
+    const value = scanner.trim();
+    const product = products.find(
+      (p) => p.active && (p.barcode === value || p.internal_code === value),
+    );
+    if (product) addProduct(product);
+    else {
+      setProductSearch(value);
+      setModal("search");
+    }
+  };
+  const productMatches = products
+    .filter(
+      (p) =>
+        p.active &&
+        `${p.description} ${p.barcode ?? ""} ${p.internal_code}`
+          .toLocaleLowerCase("pt-BR")
+          .includes(productSearch.toLocaleLowerCase("pt-BR")),
+    )
+    .slice(0, 60);
+  const operatorName = (id: string) =>
+    data.employees.find((e) => e.user_id === id)?.name ??
+    (id === user.id ? (ctx.employee?.name ?? "Proprietário") : "Operador");
+  const cashSales = data.sales.filter(
+    (s) => s.session_id === session?.id && s.status === "finalizada",
+  );
+  const movements = data.movements.filter((m) => m.session_id === session?.id);
+  const cashReceived = cashSales.reduce(
+    (n, s) =>
+      n +
+      s.sale_payments
+        .filter((p) => p.method === "dinheiro")
+        .reduce((sum, p) => sum + p.amount - p.change_amount, 0),
+    0,
+  );
+  const summary = useQuery({
+    queryKey: ["pdv-summary", session?.id, cart?.revision],
+    enabled: modal === "close" && !!session,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("pdv_session_summary", { p_session: session!.id });
+      if (error) throw error;
+      return data as {
+        payments: Record<string, number>;
+        sales_total: number;
+        expected: number;
+        opening: number;
+      };
+    },
+  });
+  const expected = summary.data?.expected ?? 0;
+  const receiptQuery = useQuery({
+    queryKey: ["pdv-receipt", receiptId],
+    enabled: modal === "receipt" && !!receiptId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("sales")
+        .select("*,sale_items(*),sale_payments(*)")
+        .eq("id", receiptId)
+        .eq("company_id", ctx.company_id)
+        .single();
+      if (error) throw error;
+      return data;
+    },
+  });
+  const receipt = receiptQuery.data ?? data.sales.find((s) => s.id === receiptId);
+  const view = ["venda", "monitoramento", "solicitacoes", "historico"].includes(search.view)
+    ? search.view
+    : "venda";
+  return (
+    <div className="min-h-screen bg-muted/40" data-testid="pdv-ready">
+      <header className="border-b bg-sidebar text-sidebar-foreground">
+        <div className="mx-auto flex max-w-[1920px] flex-wrap items-center justify-between gap-4 px-5 py-4">
+          <div className="flex items-center gap-5">
+            <Link to="/painel" aria-label="Voltar ao MutPDV">
+              <BrandLogo surface="dark" height={34} />
+            </Link>
+            <div className="hidden h-8 w-px bg-sidebar-border sm:block" />
+            <div>
+              <h1 className="text-sm font-semibold">Frente de Caixa</h1>
+              <p className="mt-1 text-xs text-sidebar-foreground/60">{ctx.company_name}</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-4 text-xs">
+            <div>
+              <span className="block font-semibold">
+                {session
+                  ? data.registers.find((r) => r.id === session.register_id)?.name
+                  : "Nenhum caixa aberto"}
+              </span>
+              <span className="text-sidebar-foreground/60">
+                {operatorName(session?.operator_id ?? user.id)}
+              </span>
+            </div>
+            <span
+              className={`flex items-center gap-1.5 ${connected ? "text-success" : "text-warning"}`}
+            >
+              {connected ? <Wifi className="size-4" /> : <WifiOff className="size-4" />}
+              {connected ? "Sincronizado" : "Conectando / sem conexão"}
+            </span>
+            <span className="hidden tabular md:block">{clock || "—"}</span>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-sidebar-foreground"
+              onClick={() => {
+                setAmount("");
+                setModal("close");
+              }}
+              disabled={!session || blocked || (!owner && observing)}
+            >
+              <LogOut /> Fechar caixa
+            </Button>
+          </div>
+        </div>
+      </header>
+      <div className="border-b bg-card">
+        <nav
+          aria-label="Áreas do Frente de Caixa"
+          className="mx-auto flex max-w-[1920px] items-center gap-1 overflow-x-auto px-4 py-2"
+        >
+          <Link
+            to="/painel"
+            className="mr-3 flex shrink-0 items-center gap-2 px-2 text-xs text-muted-foreground"
+          >
+            <ArrowLeft className="size-4" /> Sistema
+          </Link>
+          {[
+            { id: "venda", label: "Atendimento", icon: ShoppingBasket },
+            ...(supervisor
+              ? [
+                  { id: "monitoramento", label: "Monitoramento", icon: Monitor },
+                  {
+                    id: "solicitacoes",
+                    label: `Solicitações (${data.requests.filter((r) => r.status === "pendente").length})`,
+                    icon: ShieldCheck,
+                  },
+                ]
+              : []),
+            { id: "historico", label: "Histórico", icon: History },
+          ].map((tab) => (
+            <Link
+              key={tab.id}
+              from="/pdv"
+              to="/pdv"
+              search={(p) => ({
+                ...p,
+                view: tab.id,
+                caixa: tab.id === "venda" ? (p.caixa ?? "") : "",
+              })}
+              className={`flex shrink-0 items-center gap-2 rounded-md px-4 py-2 text-sm ${view === tab.id ? "bg-primary/15 font-semibold" : "text-muted-foreground hover:bg-muted"}`}
+            >
+              <tab.icon className="size-4" />
+              {tab.label}
+            </Link>
+          ))}
+          {owner && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ml-auto"
+              onClick={() => {
+                setCfg(
+                  data.settings ?? {
+                    merge_items: true,
+                    require_removal_approval: true,
+                    operator_discount_percent: 0,
+                    allow_price_change: true,
+                  },
+                );
+                setModal("settings");
+              }}
+            >
+              <Settings /> Regras
+            </Button>
+          )}
+        </nav>
+      </div>
+      <main className="mx-auto max-w-[1920px] p-4 lg:p-6">
+        {view !== "venda" ? (
+          <PdvSupervision
+            data={data}
+            supervisor={supervisor}
+            company={ctx.company_id}
+            userId={user.id}
+            operatorName={operatorName}
+            onReceipt={(id) => {
+              setReceiptId(id);
+              setModal("receipt");
+            }}
+          />
+        ) : (
+          <>
+            {observing && (
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning bg-warning/10 p-3 text-sm">
+                <span>
+                  <ShieldCheck className="mr-2 inline size-4" />
+                  Supervisão de {operatorName(session!.operator_id)} · dados reais da operação
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => navigate({ search: (p) => ({ ...p, caixa: "" }) })}
+                >
+                  Voltar ao meu caixa
+                </Button>
+              </div>
+            )}
+            {!session ? (
+              <section className="mx-auto mt-10 max-w-2xl rounded-2xl border bg-card p-10 text-center shadow-card">
+                <LockKeyhole className="mx-auto mb-5 size-12 text-primary" />
+                <h2 className="text-2xl font-semibold">Abra seu caixa para começar</h2>
+                <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-muted-foreground">
+                  Escolha o caixa e informe o fundo de troco. Seus atendimentos ficam salvos e a
+                  supervisão acompanha as operações ao vivo.
+                </p>
+                <Button
+                  className="mt-6"
+                  size="pos"
+                  onClick={() => {
+                    setRegister(
+                      data.registers.find(
+                        (r) =>
+                          !data.sessions.some(
+                            (s) => s.register_id === r.id && s.status === "aberto",
+                          ),
+                      )?.id ?? "",
+                    );
+                    setSelectedOperator(user.id);
+                    setModal("open");
+                  }}
+                >
+                  <Plus /> Abrir caixa
+                </Button>
+                {!data.registers.length && (
+                  <p className="mt-4 text-sm text-destructive">
+                    Cadastre uma loja e um caixa na área Lojas antes de iniciar.
+                  </p>
+                )}
+                <p className="mt-6 text-xs text-muted-foreground">
+                  PIX e cartões: registro manual, sem confirmação bancária.
+                </p>
+              </section>
+            ) : (
+              <div className="grid gap-5 min-[900px]:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px]">
+                <section className="min-w-0">
+                  <div className="mb-4 flex items-center justify-between gap-3">
+                    <h2 className="text-lg font-semibold">
+                      Venda atual{" "}
+                      <span className="ml-2 text-xs font-normal text-muted-foreground">
+                        #{cart?.sale_token.slice(0, 8).toUpperCase()}
+                      </span>
+                    </h2>
+                    <span className="rounded-full bg-success/10 px-3 py-1 text-xs font-semibold text-success">
+                      {STAGE_LABELS[cart?.stage ?? "aguardando"]}
+                    </span>
+                  </div>
+                  {!observing && (
+                    <form
+                      onSubmit={scan}
+                      className="mb-4 grid grid-cols-[80px_minmax(0,1fr)_auto] gap-2"
+                    >
+                      <div>
+                        <Label htmlFor="scan-qty" className="text-xs">
+                          Quantidade
+                        </Label>
+                        <Input
+                          id="scan-qty"
+                          type="number"
+                          step="0.001"
+                          min="0.001"
+                          value={nextQty}
+                          onChange={(e) => setNextQty(e.target.value)}
+                          disabled={blocked}
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="scanner" className="text-xs">
+                          Código de barras ou código interno
+                        </Label>
+                        <Input
+                          id="scanner"
+                          ref={scannerRef}
+                          value={scanner}
+                          onChange={(e) => setScanner(e.target.value)}
+                          placeholder="Leia o código e pressione Enter"
+                          autoComplete="off"
+                          disabled={blocked}
+                          className="border-primary/50"
+                        />
+                      </div>
+                      <Button
+                        type="button"
+                        className="self-end"
+                        variant="outline"
+                        disabled={blocked}
+                        onClick={() => {
+                          setProductSearch("");
+                          setModal("search");
+                        }}
+                      >
+                        <Search />
+                        <span className="hidden sm:inline">Pesquisar · F1</span>
+                      </Button>
+                      <button type="submit" className="sr-only">
+                        Registrar código
+                      </button>
+                    </form>
+                  )}
+                  {pending && (
+                    <div className="mb-4 rounded-xl border border-warning bg-warning/10 p-4">
+                      <p className="text-sm font-semibold">
+                        Aguardando autorização: {ACTION_LABELS[pending.action] ?? pending.action}
+                      </p>
+                      <p className="mt-1 text-xs">{pending.reason}</p>
+                      {!observing && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="mt-2"
+                          onClick={() => command.mutate({ action: "cancel_request" })}
+                          disabled={busy}
+                        >
+                          Retirar solicitação
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                  <CartTable
+                    items={cart?.items ?? []}
+                    disabled={blocked}
+                    onAction={(action, item) => showOperation(action, item)}
+                  />
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <Button
+                      variant="outline"
+                      disabled={blocked || !cart?.items.length}
+                      onClick={() => showOperation("clear")}
+                    >
+                      <X /> Cancelar atendimento
+                    </Button>
+                    <Button
+                      variant="outline"
+                      disabled={blocked || !cart?.items.length}
+                      onClick={() => showOperation("discount")}
+                    >
+                      Desconto · F4
+                    </Button>
+                    {supervisor && (
+                      <Button
+                        variant="outline"
+                        disabled={blocked || !cart?.items.length}
+                        onClick={() => showOperation("surcharge")}
+                      >
+                        Acréscimo
+                      </Button>
+                    )}
+                    {!observing && (
+                      <>
+                        <Button
+                          variant="outline"
+                          disabled={blocked}
+                          onClick={() => showOperation("cash_in")}
+                        >
+                          Suprimento
+                        </Button>
+                        <Button
+                          variant="outline"
+                          disabled={blocked}
+                          onClick={() => showOperation("cash_out")}
+                        >
+                          Sangria
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                  <p className="mt-5 text-xs text-muted-foreground">
+                    F1 Pesquisa · F2 Histórico · F3 Quantidade · F4 Desconto · F5 Pagamento · ESC
+                    Voltar
+                  </p>
+                  {observing && (
+                    <div className="mt-5 rounded-xl border bg-card p-4">
+                      <h3 className="mb-3 text-sm font-semibold">Últimas ações deste caixa</h3>
+                      {data.events
+                        .filter((e) => e.session_id === session.id)
+                        .slice(0, 8)
+                        .map((e) => (
+                          <p key={e.id} className="py-1 text-xs text-muted-foreground">
+                            {dt(e.created_at)} · {ACTION_LABELS[e.action] ?? e.action} ·{" "}
+                            {operatorName(e.user_id)}
+                          </p>
+                        ))}
+                    </div>
+                  )}
+                </section>
+                <aside className="flex flex-col gap-4">
+                  <section className="rounded-2xl border bg-card p-5 shadow-card">
+                    <div className="flex items-center justify-between border-b pb-4">
+                      <h2 className="text-sm font-semibold">Resumo da compra</h2>
+                      <ShoppingBasket className="size-5 text-muted-foreground" />
+                    </div>
+                    <dl className="mt-5 space-y-4 text-sm">
+                      <div className="flex justify-between">
+                        <dt>Itens / unidades</dt>
+                        <dd className="tabular">
+                          {totals.lines} / {qty(totals.units)}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between">
+                        <dt>Subtotal</dt>
+                        <dd className="tabular">{brl(totals.subtotal)}</dd>
+                      </div>
+                      <div className="flex justify-between">
+                        <dt>Descontos</dt>
+                        <dd className="tabular text-destructive">− {brl(totals.discount)}</dd>
+                      </div>
+                      <div className="flex justify-between">
+                        <dt>Acréscimos</dt>
+                        <dd className="tabular">{brl(totals.surcharge)}</dd>
+                      </div>
+                    </dl>
+                    <div className="mt-6 rounded-xl bg-sidebar p-5 text-sidebar-foreground">
+                      <p className="text-xs font-semibold uppercase tracking-widest text-sidebar-foreground/60">
+                        Total da compra
+                      </p>
+                      <p className="mt-2 text-4xl font-bold tabular" data-testid="cart-total">
+                        {brl(totals.total)}
+                      </p>
+                    </div>
+                    <Button
+                      size="pos"
+                      className="mt-5 w-full"
+                      disabled={blocked || !cart?.items.length || observing}
+                      onClick={startPayment}
+                    >
+                      <CreditCard /> Finalizar · F5
+                    </Button>
+                  </section>
+                  <section className="rounded-xl border bg-card p-4 text-xs text-muted-foreground">
+                    <p className="font-semibold text-foreground">
+                      {observing ? "Acompanhamento ao vivo" : "Operação protegida"}
+                    </p>
+                    <p className="mt-2 leading-5">
+                      {observing
+                        ? "Produtos, quantidades e pagamentos vêm do caixa do operador."
+                        : "Cancelamentos e descontos especiais são enviados ao gerente ou proprietário."}
+                    </p>
+                    <p className="mt-2">Última operação: {dt(cart?.updated_at)}</p>
+                    {observing &&
+                      cart?.payments.map((p, i) => (
+                        <p key={i} className="mt-2">
+                          {PAY_LABELS[p.method]} · {brl(p.amount)}
+                        </p>
+                      ))}
+                  </section>
+                </aside>
+              </div>
+            )}
+          </>
+        )}
+      </main>
+      <Dialog
+        open={!!modal}
+        onOpenChange={(o) => {
+          if (!o) {
+            setModal("");
+            focus();
+          }
+        }}
+      >
+        <DialogContent
+          className={`pdv-dialog ${modal === "search" || modal === "payment" ? "max-w-2xl" : ""} max-h-[90vh] overflow-y-auto`}
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            focus();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>
+              {(
+                {
+                  open: "Abrir caixa",
+                  search: "Pesquisar produto",
+                  payment: "Pagamento da compra",
+                  operation: ACTION_LABELS[op?.action ?? ""] ?? "Operação",
+                  close: "Conferência e fechamento",
+                  receipt: "Comprovante da venda",
+                  settings: "Regras do Frente de Caixa",
+                  quantity: "Quantidade para o próximo produto",
+                } as Record<string, string>
+              )[modal] ?? "Frente de Caixa"}
+            </DialogTitle>
+            <DialogDescription>
+              {modal === "payment"
+                ? "Registre o recebimento somente após conferir o pagamento. PIX e cartões não possuem confirmação automática."
+                : "MutPDV · operação de caixa"}
+            </DialogDescription>
+          </DialogHeader>
+          {modal === "open" && (
+            <form
+              className="space-y-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                openMutation.mutate();
+              }}
+            >
+              <div>
+                <Label htmlFor="open-register">Caixa</Label>
+                <select
+                  id="open-register"
+                  required
+                  className="mt-1 h-10 w-full rounded-md border bg-background px-3"
+                  value={register}
+                  onChange={(e) => setRegister(e.target.value)}
+                >
+                  <option value="">Escolha um caixa</option>
+                  {data.registers.map((r) => (
+                    <option
+                      key={r.id}
+                      value={r.id}
+                      disabled={data.sessions.some(
+                        (s) => s.register_id === r.id && s.status === "aberto",
+                      )}
+                    >
+                      {r.stores?.name} · {r.name}
+                      {data.sessions.some((s) => s.register_id === r.id && s.status === "aberto")
+                        ? " (ocupado)"
+                        : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {owner && (
+                <div>
+                  <Label htmlFor="open-operator">Operador da sessão</Label>
+                  <select
+                    id="open-operator"
+                    className="mt-1 h-10 w-full rounded-md border bg-background px-3"
+                    value={selectedOperator}
+                    onChange={(e) => setSelectedOperator(e.target.value)}
+                  >
+                    <option value={user.id}>Meu caixa · {operatorName(user.id)}</option>
+                    {data.employees
+                      .filter((e) => e.active && e.user_id !== user.id)
+                      .map((e) => (
+                        <option key={e.user_id} value={e.user_id}>
+                          {e.name}
+                        </option>
+                      ))}
+                  </select>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Somente usuários com permissão de caixa podem iniciar.
+                  </p>
+                </div>
+              )}
+              <Label htmlFor="opening">Fundo de troco (R$)</Label>
+              <Input
+                id="opening"
+                type="number"
+                step="0.01"
+                min="0"
+                required
+                value={opening}
+                onChange={(e) => setOpening(e.target.value)}
+              />
+              <Button className="w-full" type="submit" disabled={busy || !register}>
+                {busy ? "Abrindo…" : "Confirmar abertura"}
+              </Button>
+            </form>
+          )}
+          {modal === "search" && (
+            <div>
+              <Label htmlFor="product-search">Nome, descrição ou código</Label>
+              <Input
+                id="product-search"
+                autoFocus
+                value={productSearch}
+                onChange={(e) => setProductSearch(e.target.value)}
+                className="mt-1 mb-4"
+              />
+              <div className="max-h-96 overflow-y-auto">
+                {productMatches.map((p) => (
+                  <button
+                    key={p.id}
+                    disabled={!session || blocked || observing}
+                    onClick={() => addProduct(p)}
+                    className="flex w-full items-center justify-between gap-4 border-b px-3 py-3 text-left hover:bg-primary/10 disabled:opacity-50"
+                  >
+                    <div>
+                      <p className="font-semibold">{p.description}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {p.internal_code} · {p.barcode ?? "Sem código de barras"}
+                      </p>
+                    </div>
+                    <span className="shrink-0 font-semibold tabular">{brl(p.sale_price)}</span>
+                  </button>
+                ))}
+                {!productMatches.length && (
+                  <p className="py-8 text-center text-sm text-muted-foreground">
+                    Nenhum produto encontrado.
+                  </p>
+                )}
+              </div>
+              <p className="mt-3 text-xs text-muted-foreground">
+                Exibindo até 60 resultados. Refine sua pesquisa.
+              </p>
+            </div>
+          )}
+          {modal === "operation" && op && (
+            <form
+              className="space-y-4"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                await command
+                  .mutateAsync({
+                    action: op.action,
+                    payload: {
+                      ...(op.item ? { item_id: op.item.id } : {}),
+                      ...(op.action === "quantity"
+                        ? { quantity: Number(amount) }
+                        : ["discount", "price", "surcharge", "cash_in", "cash_out"].includes(
+                              op.action,
+                            )
+                          ? { amount: Number(amount) }
+                          : {}),
+                      reason,
+                    },
+                  })
+                  .then(() => setModal(""))
+                  .catch(() => {});
+              }}
+            >
+              {op.item && (
+                <p className="rounded-lg bg-muted p-3 text-sm">
+                  {op.item.description} · {qty(op.item.quantity)} × {brl(op.item.unit_price)}
+                </p>
+              )}
+              {["discount", "price", "surcharge", "cash_in", "cash_out", "quantity"].includes(
+                op.action,
+              ) && (
+                <div>
+                  <Label htmlFor="op-amount">
+                    {op.action === "quantity" ? "Nova quantidade" : "Valor (R$)"}
+                  </Label>
+                  <Input
+                    id="op-amount"
+                    autoFocus
+                    required
+                    min={op.action === "quantity" ? "0.001" : "0"}
+                    step={op.action === "quantity" ? "0.001" : "0.01"}
+                    type="number"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                  />
+                </div>
+              )}
+              <div>
+                <Label htmlFor="op-reason">Motivo da operação</Label>
+                <Textarea
+                  id="op-reason"
+                  required
+                  minLength={3}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {supervisor
+                  ? "A operação será aplicada e registrada no histórico."
+                  : "Se a regra exigir supervisão, será enviada uma solicitação vinculada a esta venda."}
+              </p>
+              <Button className="w-full" disabled={busy} type="submit">
+                {busy ? "Processando…" : "Confirmar operação"}
+              </Button>
+            </form>
+          )}
+          {modal === "quantity" && (
+            <form
+              className="space-y-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setModal("");
+                focus();
+              }}
+            >
+              <Label htmlFor="next-quantity">Quantidade do próximo registro</Label>
+              <Input
+                id="next-quantity"
+                autoFocus
+                type="number"
+                min="0.001"
+                step="0.001"
+                required
+                value={nextQty}
+                onChange={(e) => setNextQty(e.target.value)}
+              />
+              <Button type="submit" className="w-full">
+                Confirmar quantidade
+              </Button>
+            </form>
+          )}
+          {modal === "payment" && (
+            <div className="space-y-4">
+              <div className="rounded-xl bg-sidebar p-5 text-sidebar-foreground">
+                <p className="text-xs uppercase">Total a pagar</p>
+                <p className="mt-2 text-3xl font-bold tabular">{brl(totals.total)}</p>
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const n = Number(paymentAmount);
+                  if (!Number.isFinite(n) || n <= 0) return;
+                  command.mutate({
+                    action: "payments",
+                    payload: { payments: [...(cart?.payments ?? []), { method, amount: n }] },
+                  });
+                  setPaymentAmount("");
+                }}
+                className="grid grid-cols-[minmax(0,1fr)_120px_auto] gap-2"
+              >
+                <div>
+                  <Label htmlFor="pay-method">Forma de pagamento</Label>
+                  <select
+                    id="pay-method"
+                    className="h-10 w-full rounded-md border bg-background px-2"
+                    value={method}
+                    onChange={(e) => setMethod(e.target.value as PayMethod)}
+                  >
+                    {Object.entries(PAY_LABELS).map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <Label htmlFor="pay-amount">Valor recebido</Label>
+                  <Input
+                    id="pay-amount"
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    required
+                    value={paymentAmount}
+                    onChange={(e) => setPaymentAmount(e.target.value)}
+                  />
+                </div>
+                <Button
+                  type="submit"
+                  disabled={blocked}
+                  className="self-end"
+                  aria-label="Adicionar pagamento"
+                >
+                  <Plus />
+                </Button>
+              </form>
+              {(cart?.payments ?? []).map((p, i) => (
+                <div
+                  key={i}
+                  className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm"
+                >
+                  <span>{PAY_LABELS[p.method]}</span>
+                  <span className="ml-auto mr-3 tabular">{brl(p.amount)}</span>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    disabled={blocked}
+                    aria-label={`Remover pagamento ${i + 1}`}
+                    onClick={() =>
+                      command.mutate({
+                        action: "payments",
+                        payload: { payments: cart?.payments.filter((_, index) => index !== i) },
+                      })
+                    }
+                  >
+                    <X />
+                  </Button>
+                </div>
+              ))}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-xl bg-muted p-4">
+                  <p className="text-xs text-muted-foreground">Valor restante</p>
+                  <p className="mt-1 text-xl font-bold tabular" data-testid="payment-missing">
+                    {brl(paySummary.missing)}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-success/10 p-4">
+                  <p className="text-xs text-muted-foreground">Troco em dinheiro</p>
+                  <p className="mt-1 text-xl font-bold text-success tabular">
+                    {brl(paySummary.change)}
+                  </p>
+                </div>
+              </div>
+              {paySummary.missing === 0 && !paySummary.valid && (
+                <p className="text-sm text-destructive">
+                  Troco permitido somente sobre o valor recebido em dinheiro.
+                </p>
+              )}
+              <Button
+                size="pos"
+                className="w-full"
+                disabled={!paySummary.valid || blocked || !cart?.items.length}
+                onClick={() => command.mutate({ action: "finalize" })}
+              >
+                <Check />
+                {busy ? "Registrando…" : "Confirmar e finalizar venda"}
+              </Button>
+            </div>
+          )}
+          {modal === "close" && (
+            <form
+              className="space-y-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                command.mutate({ action: "close", payload: { declared: Number(amount) } });
+              }}
+            >
+              <div className="rounded-xl bg-muted p-4 text-sm">
+                <p>
+                  Fundo inicial: <strong>{brl(session?.opening_amount)}</strong>
+                </p>
+                <p className="mt-2">
+                  Vendas finalizadas: <strong>{brl(summary.data?.sales_total)}</strong>
+                </p>
+                {Object.entries(PAY_LABELS).map(([key, label]) => (
+                  <p key={key} className="mt-2">
+                    {label}: <strong>{brl(summary.data?.payments[key])}</strong>
+                  </p>
+                ))}
+                <p className="mt-3 border-t pt-3">
+                  Dinheiro esperado: <strong>{brl(expected)}</strong>
+                </p>
+                <p className="mt-2">
+                  Diferença:{" "}
+                  <strong className={Number(amount) - expected < 0 ? "text-destructive" : ""}>
+                    {brl(Number(amount) - expected)}
+                  </strong>
+                </p>
+              </div>
+              {!!cart?.items.length && (
+                <p className="text-sm text-destructive">
+                  Conclua ou cancele o atendimento atual antes de fechar.
+                </p>
+              )}
+              <Label htmlFor="declared">Dinheiro contado no caixa (R$)</Label>
+              <Input
+                id="declared"
+                required
+                type="number"
+                step="0.01"
+                min="0"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                Ao confirmar, esta sessão será encerrada e a diferença ficará registrada.
+              </p>
+              <Button
+                variant="destructive"
+                className="w-full"
+                disabled={blocked || !!cart?.items.length || amount === "" || !summary.data}
+                type="submit"
+              >
+                Confirmar fechamento
+              </Button>
+              <p className="text-xs text-muted-foreground">
+                {summary.isError
+                  ? "Não foi possível conferir a sessão. Tente abrir a conferência novamente."
+                  : summary.isPending
+                    ? "Conferindo todas as vendas da sessão…"
+                    : "Conferência calculada com todas as vendas e movimentações da sessão."}
+              </p>
+            </form>
+          )}
+          {modal === "receipt" &&
+            (receipt ? (
+              <>
+                <Receipt
+                  sale={receipt}
+                  company={ctx.company_name}
+                  operator={operatorName(receipt.operator_id)}
+                />
+                <Button onClick={() => window.print()}>
+                  <Printer /> Imprimir comprovante
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setModal("");
+                    focus();
+                  }}
+                >
+                  Próximo atendimento
+                </Button>
+              </>
+            ) : (
+              <p>Carregando comprovante…</p>
+            ))}
+          {modal === "settings" && owner && (
+            <form
+              className="space-y-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                settingsMutation.mutate();
+              }}
+            >
+              {[
+                { key: "merge_items" as const, label: "Agrupar registros do mesmo produto" },
+                {
+                  key: "require_removal_approval" as const,
+                  label: "Exigir supervisão para cancelar item ou reduzir quantidade",
+                },
+                {
+                  key: "allow_price_change" as const,
+                  label: "Permitir alteração de preço com autorização",
+                },
+              ].map((field) => (
+                <label
+                  key={field.key}
+                  className="flex items-start gap-3 rounded-lg border p-3 text-sm"
+                >
+                  <input
+                    type="checkbox"
+                    checked={cfg[field.key]}
+                    onChange={(e) => setCfg((c) => ({ ...c, [field.key]: e.target.checked }))}
+                  />
+                  {field.label}
+                </label>
+              ))}
+              <Label htmlFor="discount-limit">Limite de desconto do operador (%)</Label>
+              <Input
+                id="discount-limit"
+                type="number"
+                min="0"
+                max="100"
+                step="0.01"
+                value={cfg.operator_discount_percent}
+                onChange={(e) =>
+                  setCfg((c) => ({ ...c, operator_discount_percent: Number(e.target.value) }))
+                }
+              />
+              <p className="text-xs text-muted-foreground">
+                Acima do limite, o gerente ou proprietário precisa autorizar. Permissões dos
+                funcionários continuam na área Funcionários.
+              </p>
+              <Button type="submit" className="w-full" disabled={settingsMutation.isPending}>
+                Salvar regras
+              </Button>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

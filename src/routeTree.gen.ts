@@ -16,6 +16,7 @@ import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/_app'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
+import { Route as AuthenticatedPdvRouteImport } from './routes/_authenticated/pdv'
 import { Route as AuthenticatedAppAuditoriaRouteImport } from './routes/_authenticated/_app/auditoria'
 import { Route as AuthenticatedAppAutorizacoesRouteImport } from './routes/_authenticated/_app/autorizacoes'
 import { Route as AuthenticatedAppConfiguracoesRouteImport } from './routes/_authenticated/_app/configuracoes'
@@ -62,6 +63,11 @@ const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
 const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPdvRoute = AuthenticatedPdvRouteImport.update({
+  id: '/pdv',
+  path: '/pdv',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedAppAuditoriaRoute =
@@ -151,6 +157,7 @@ export interface FileRoutesByFullPath {
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/pdv': typeof AuthenticatedPdvRoute
   '/auditoria': typeof AuthenticatedAppAuditoriaRoute
   '/autorizacoes': typeof AuthenticatedAppAutorizacoesRoute
   '/configuracoes': typeof AuthenticatedAppConfiguracoesRoute
@@ -172,6 +179,7 @@ export interface FileRoutesByTo {
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/pdv': typeof AuthenticatedPdvRoute
   '/auditoria': typeof AuthenticatedAppAuditoriaRoute
   '/autorizacoes': typeof AuthenticatedAppAutorizacoesRoute
   '/configuracoes': typeof AuthenticatedAppConfiguracoesRoute
@@ -196,6 +204,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/_app': typeof AuthenticatedAppRouteWithChildren
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
+  '/_authenticated/pdv': typeof AuthenticatedPdvRoute
   '/_authenticated/_app/auditoria': typeof AuthenticatedAppAuditoriaRoute
   '/_authenticated/_app/autorizacoes': typeof AuthenticatedAppAutorizacoesRoute
   '/_authenticated/_app/configuracoes': typeof AuthenticatedAppConfiguracoesRoute
@@ -219,6 +228,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/reset-password'
     | '/onboarding'
+    | '/pdv'
     | '/auditoria'
     | '/autorizacoes'
     | '/configuracoes'
@@ -240,6 +250,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/reset-password'
     | '/onboarding'
+    | '/pdv'
     | '/auditoria'
     | '/autorizacoes'
     | '/configuracoes'
@@ -263,6 +274,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_authenticated/_app'
     | '/_authenticated/onboarding'
+    | '/_authenticated/pdv'
     | '/_authenticated/_app/auditoria'
     | '/_authenticated/_app/autorizacoes'
     | '/_authenticated/_app/configuracoes'
@@ -336,6 +348,13 @@ declare module '@tanstack/react-router' {
       path: '/onboarding'
       fullPath: '/onboarding'
       preLoaderRoute: typeof AuthenticatedOnboardingRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/pdv': {
+      id: '/_authenticated/pdv'
+      path: '/pdv'
+      fullPath: '/pdv'
+      preLoaderRoute: typeof AuthenticatedPdvRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/_app/auditoria': {
@@ -479,11 +498,13 @@ const AuthenticatedAppRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAppRoute: typeof AuthenticatedAppRouteWithChildren
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
+  AuthenticatedPdvRoute: typeof AuthenticatedPdvRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAppRoute: AuthenticatedAppRouteWithChildren,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
+  AuthenticatedPdvRoute: AuthenticatedPdvRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

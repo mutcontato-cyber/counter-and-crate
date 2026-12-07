@@ -39,3 +39,8 @@ use the editor.
 - Share a pure profit calculator between product forms and listing: allocate recurring expenses across active products proportionally to purchase cost × forecast units, where units are the full stock on hand (manual forecast only without stock); sales tax comes from the company default in Finance unless the product overrides it; each product may have its own target margin used for a suggested price; apply the pricing tax percentage to sale revenue and label results as estimates.
 - Define sidebar groups from the existing module registry, preserving capability filters and URLs; Finance links to its report and exposes recurring costs as a child without nesting existing content routes.
 - Render the brand mark through the shared BrandLogo component, which switches between the two CDN variants (original colors on light surfaces, light variant on dark surfaces), instead of the favicon or inline brand text so the logo stays readable on any background.
+
+- Keep /pdv outside AppShell but under the existing auth guard; all POS writes use persisted, revision-locked carts through pdv_command, never client-owned cart state or legacy sale RPCs, to prevent authorization bypasses.
+- Scope POS supervision to active owner/manager roles in the database; consume approvals atomically against the exact session, sale token and revision, so concurrent supervisors cannot reuse them.
+- Use private, data-free POS broadcasts to invalidate RLS-scoped queries; debounce refreshes and refetch on reconnect, so operators never receive other operators’ cart rows.
+- Package Windows as an isolated Electron shell loading the published /pdv URL; keep credentials out of the package and require network access, because the app uses hosted authenticated services.

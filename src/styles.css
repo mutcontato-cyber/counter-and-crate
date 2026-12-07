@@ -112,3 +112,11 @@
 }
 @utility shadow-card { box-shadow: var(--shadow-card); }
 @utility tabular { font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
+
+@media print {
+  body * { visibility: hidden !important; }
+  .pdv-dialog { position: absolute !important; inset: 0 auto auto 0 !important; transform: none !important; translate: none !important; animation: none !important; transition: none !important; max-height: none !important; overflow: visible !important; border: 0; padding: 0; }
+  .pdv-receipt, .pdv-receipt * { visibility: visible !important; }
+  .pdv-receipt { position: absolute; inset: 0 auto auto 0; margin: 0 !important; width: 80mm; max-width: 80mm; padding: 4mm; color: black; background: white; }
+  [data-slot="dialog-overlay"] { display: none; }
+}

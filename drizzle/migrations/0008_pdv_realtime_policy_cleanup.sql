@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS pdv_private_presence_write ON realtime.messages;

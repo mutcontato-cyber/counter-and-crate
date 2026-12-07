@@ -1,0 +1,75 @@
+import { brl, dt, qty } from "@/lib/format";
+import { PAY_LABELS, type PayMethod } from "@/lib/pdv";
+import type { PdvData } from "@/lib/pdv-queries";
+export function Receipt({
+  sale,
+  company,
+  operator,
+}: {
+  sale: PdvData["sales"][number];
+  company: string;
+  operator: string;
+}) {
+  return (
+    <article
+      className="pdv-receipt mx-auto max-w-sm bg-card p-5 font-mono text-xs"
+      data-testid="pdv-receipt"
+    >
+      <h2 className="text-center text-lg font-bold">{company}</h2>
+      <p className="text-center">MutPDV · Comprovante não fiscal</p>
+      <div className="my-4 border-y border-dashed py-3">
+        <p>Venda: {sale.id.slice(0, 8).toUpperCase()}</p>
+        <p>{dt(sale.finalized_at)}</p>
+        <p>Operador: {operator}</p>
+        <p>Status: {sale.status}</p>
+      </div>
+      {sale.sale_items.map((item) => (
+        <div key={item.id} className="mb-3">
+          <p className="font-bold">{item.description}</p>
+          <div className="flex justify-between">
+            <span>
+              {qty(item.quantity)} × {brl(item.unit_price)}
+            </span>
+            <span>{brl(item.total)}</span>
+          </div>
+        </div>
+      ))}
+      <dl className="space-y-1 border-t border-dashed pt-3">
+        <div className="flex justify-between">
+          <dt>Subtotal</dt>
+          <dd>{brl(sale.subtotal)}</dd>
+        </div>
+        <div className="flex justify-between">
+          <dt>Desconto</dt>
+          <dd>{brl(sale.discount)}</dd>
+        </div>
+        <div className="flex justify-between">
+          <dt>Acréscimo</dt>
+          <dd>{brl(sale.surcharge)}</dd>
+        </div>
+        <div className="flex justify-between text-lg font-bold">
+          <dt>Total</dt>
+          <dd>{brl(sale.total)}</dd>
+        </div>
+      </dl>
+      <div className="my-3 border-y border-dashed py-3">
+        {sale.sale_payments.map((pay) => (
+          <div key={pay.id} className="flex justify-between">
+            <span>{PAY_LABELS[pay.method as PayMethod] ?? pay.method}</span>
+            <span>{brl(pay.amount)}</span>
+          </div>
+        ))}
+        <div className="mt-2 flex justify-between font-bold">
+          <span>Troco</span>
+          <span>{brl(sale.sale_payments.reduce((n, p) => n + p.change_amount, 0))}</span>
+        </div>
+      </div>
+      <p className="text-center">Obrigado pela preferência!</p>
+      <p className="mt-3 text-center text-[10px]">
+        Pagamentos eletrônicos registrados manualmente.
+        <br />
+        Este documento não substitui a nota fiscal.
+      </p>
+    </article>
+  );
+}

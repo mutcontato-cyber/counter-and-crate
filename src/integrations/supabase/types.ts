@@ -531,6 +531,213 @@ export type Database = {
           },
         ]
       }
+      pdv_carts: {
+        Row: {
+          company_id: string
+          discount: number
+          items: NonNullable<Json>
+          last_seen_at: string | null
+          operator_id: string
+          payments: NonNullable<Json>
+          revision: number
+          sale_token: string
+          session_id: string
+          stage: string
+          surcharge: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          discount?: number
+          items?: NonNullable<Json>
+          last_seen_at?: string | null
+          operator_id: string
+          payments?: NonNullable<Json>
+          revision?: number
+          sale_token?: string
+          session_id: string
+          stage?: string
+          surcharge?: number
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          discount?: number
+          items?: NonNullable<Json>
+          last_seen_at?: string | null
+          operator_id?: string
+          payments?: NonNullable<Json>
+          revision?: number
+          sale_token?: string
+          session_id?: string
+          stage?: string
+          surcharge?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pdv_carts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pdv_carts_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: true
+            referencedRelation: "cash_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pdv_events: {
+        Row: {
+          action: string
+          company_id: string
+          created_at: string
+          details: NonNullable<Json>
+          id: number
+          session_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          company_id: string
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: never
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          company_id?: string
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: never
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pdv_events_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pdv_events_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "cash_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pdv_requests: {
+        Row: {
+          action: string
+          company_id: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          id: string
+          payload: NonNullable<Json>
+          reason: string
+          requested_at: string
+          requested_by: string
+          revision: number
+          sale_token: string
+          session_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          company_id: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          payload: NonNullable<Json>
+          reason: string
+          requested_at?: string
+          requested_by: string
+          revision: number
+          sale_token: string
+          session_id: string
+          status?: string
+        }
+        Update: {
+          action?: string
+          company_id?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          payload?: NonNullable<Json>
+          reason?: string
+          requested_at?: string
+          requested_by?: string
+          revision?: number
+          sale_token?: string
+          session_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pdv_requests_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pdv_requests_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "cash_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pdv_settings: {
+        Row: {
+          allow_price_change: boolean
+          company_id: string
+          merge_items: boolean
+          operator_discount_percent: number
+          require_removal_approval: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          allow_price_change?: boolean
+          company_id: string
+          merge_items?: boolean
+          operator_discount_percent?: number
+          require_removal_approval?: boolean
+        }
+        Update: {
+          allow_price_change?: boolean
+          company_id?: string
+          merge_items?: boolean
+          operator_discount_percent?: number
+          require_removal_approval?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pdv_settings_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_costs: {
         Row: {
           company_id: string
@@ -748,6 +955,7 @@ export type Database = {
         Row: {
           company_id: string
           description: string
+          discount: number
           id: string
           product_id: string
           quantity: number
@@ -759,6 +967,7 @@ export type Database = {
         Insert: {
           company_id: string
           description: string
+          discount?: number
           id?: string
           product_id: string
           quantity: number
@@ -769,6 +978,7 @@ export type Database = {
         Update: {
           company_id?: string
           description?: string
+          discount?: number
           id?: string
           product_id?: string
           quantity?: number
@@ -858,6 +1068,7 @@ export type Database = {
           status: string
           store_id: string
           subtotal: number
+          surcharge: number
           total: number
         }
         ComputedFields: never
@@ -875,6 +1086,7 @@ export type Database = {
           status: string
           store_id: string
           subtotal?: number
+          surcharge?: number
           total?: number
         }
         Update: {
@@ -891,6 +1103,7 @@ export type Database = {
           status?: string
           store_id?: string
           subtotal?: number
+          surcharge?: number
           total?: number
         }
         Relationships: [
@@ -1279,6 +1492,43 @@ export type Database = {
         }
         Returns: number
       }
+      pdv_cancel_sale: {
+        Args: { p_reason: string; p_sale: string }
+        Returns: undefined
+      }
+      pdv_command: {
+        Args: {
+          p_action: string
+          p_payload?: Json
+          p_revision?: number
+          p_session: string
+        }
+        Returns: Json
+      }
+      pdv_decide: {
+        Args: { p_approve: boolean; p_note?: string; p_request: string }
+        Returns: Json
+      }
+      pdv_heartbeat: { Args: { p_session: string }; Returns: undefined }
+      pdv_history: {
+        Args: {
+          p_action?: string
+          p_company: string
+          p_from?: string
+          p_operator?: string
+          p_page?: number
+          p_session?: string
+          p_status?: string
+          p_to?: string
+        }
+        Returns: Json
+      }
+      pdv_open: {
+        Args: { p_opening: number; p_operator?: string; p_register: string }
+        Returns: string
+      }
+      pdv_session_summary: { Args: { p_session: string }; Returns: Json }
+      pdv_supervisor: { Args: { p_company: string }; Returns: boolean }
       register_stock_entry: {
         Args: {
           p_idem: string
