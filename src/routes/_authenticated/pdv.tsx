@@ -2,6 +2,7 @@ import { businessQuery, commercialQuery } from "@/lib/business-queries";
 import { ACTIVE_REQUEST_STATUSES, canAuthorize } from "@/lib/business";
 import { CommercialModules, CommercialContext } from "@/components/pdv/CommercialModules";
 import { AdjustmentForm } from "@/components/pdv/AdjustmentForm";
+import { NewOperatorForm, NewRegisterButton } from "@/components/pdv/InlineAdd";
 import { QuickStoreSetup } from "@/components/pdv/QuickStoreSetup";
 import { CieloCharge } from "@/components/pdv/CieloCharge";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
@@ -135,6 +136,7 @@ function PdvPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const qc = useQueryClient();
+  const [newOperator, setNewOperator] = useState(false);
   const { data } = useSuspenseQuery(pdvDataQuery(ctx.company_id));
   const { data: products } = useSuspenseQuery(productsQuery(ctx.company_id));
   const { data: businessData } = useSuspenseQuery(businessQuery(ctx.company_id));
@@ -966,10 +968,11 @@ function PdvPage() {
             >
               <div>
                 <Label htmlFor="open-register">Caixa</Label>
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
                 <select
                   id="open-register"
                   required
-                  className="mt-1 h-10 w-full rounded-md border bg-background px-3"
+                  className="mt-1 h-10 w-full min-w-0 rounded-md border bg-background px-3"
                   value={register}
                   onChange={(e) => setRegister(e.target.value)}
                 >
@@ -987,13 +990,18 @@ function PdvPage() {
                     </option>
                   ))}
                 </select>
+                {owner && (
+                  <NewRegisterButton companyId={ctx.company_id} registers={data.registers} onCreated={setRegister} />
+                )}
+                </div>
               </div>
               {owner && (
                 <div>
                   <Label htmlFor="open-operator">Operador da sessão</Label>
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
                   <select
                     id="open-operator"
-                    className="mt-1 h-10 w-full rounded-md border bg-background px-3"
+                    className="mt-1 h-10 w-full min-w-0 rounded-md border bg-background px-3"
                     value={selectedOperator}
                     onChange={(e) => setSelectedOperator(e.target.value)}
                   >
@@ -1006,6 +1014,18 @@ function PdvPage() {
                         </option>
                       ))}
                   </select>
+                  <Button type="button" variant="outline" className="mt-1 h-10 shrink-0" onClick={() => setNewOperator((v) => !v)}>
+                    <Plus /> Novo operador
+                  </Button>
+                  </div>
+                  {newOperator && (
+                    <NewOperatorForm
+                      companyId={ctx.company_id}
+                      storeId={data.registers.find((r) => r.id === register)?.store_id ?? data.registers[0]?.store_id}
+                      onCancel={() => setNewOperator(false)}
+                      onCreated={(id) => { setSelectedOperator(id); setNewOperator(false); }}
+                    />
+                  )}
                   <p className="mt-1 text-xs text-muted-foreground">
                     Somente usuários com permissão de caixa podem iniciar.
                   </p>
