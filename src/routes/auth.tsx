@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -85,6 +85,7 @@ function AuthPage() {
                       <Input id={`p-${mode}`} type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
                     <Button type="submit" className="w-full" disabled={busy}>{mode === "in" ? "Entrar" : "Criar conta"}</Button>
                   </form>
+                  {mode === "in" && <Link to="/forgot-password" className="mt-3 block text-center text-sm text-primary underline underline-offset-4">Esqueci minha senha</Link>}
                 </TabsContent>
               ))}
               <div className="my-4 text-center text-xs text-muted-foreground">ou</div>

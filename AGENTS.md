@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Application structure
+- Keep password recovery on public routes and authorize the reset form only after Auth validates a recovery link (root PASSWORD_RECOVERY listener); update the password without current_password and clear the recovery session afterward, so ordinary sign-in cannot bypass password-change checks.
 - Product listing is an index route with sibling create/edit routes; reuse ProductEditor so product forms can expand without modals.
 - Store product photos in a private bucket using company/product folders and signed read URLs; existing company roles control access.
 - Keep Brazilian document and phone masks in shared pure functions so all entry points use consistent formatting.

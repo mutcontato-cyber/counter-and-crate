@@ -129,6 +129,11 @@ function RootComponent() {
   const router = useRouter();
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") {
+        queryClient.setQueryData(["auth", "password-recovery"], true);
+        return;
+      }
+      if (event === "SIGNED_OUT") queryClient.setQueryData(["auth", "password-recovery"], false);
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       router.invalidate();
       if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
