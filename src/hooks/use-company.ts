@@ -22,5 +22,8 @@ export const companyQuery = queryOptions({
 
 export function useCompany() {
   const { data } = useSuspenseQuery(companyQuery);
-  return data as Required<Pick<CompanyContext, "company_id" | "company_name" | "roles">> & CompanyContext;
+  // Context may be empty during session transitions or omit roles. Normalize at
+  // the shared read boundary, including already-cached responses, without
+  // granting any capabilities when no roles were returned.
+  return { ...data, roles: data?.roles ?? [] } as Required<Pick<CompanyContext, "company_id" | "company_name" | "roles">> & CompanyContext;
 }
