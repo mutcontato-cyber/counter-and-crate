@@ -48,10 +48,11 @@ function Center() {
           <p className={`mt-4 inline-block rounded-full px-3 py-1 text-xs ${a.status === "conectado" ? "bg-success/15 text-success" : "bg-muted"}`}>{STATUS_LABELS[a.status]}</p>
           <p className="mt-3 text-sm">Modalidades desejadas: {a.methods.length ? a.methods.map(m => MODALITY_LABELS[m as PayModality]).join(", ") : "nenhuma"}</p>
           <p className="mt-1 text-sm text-muted-foreground">Conta vinculada: {a.receiving_account || a.account_label || "não informada"}</p>
-          <div className="mt-4 flex flex-wrap gap-2">{owner && <Button variant="outline" onClick={() => setEditing(a.id)}>Configurar</Button>}<Button variant="outline" onClick={() => toast.info(`A integração oficial com ${p.name} ainda não está disponível. Nenhum teste foi feito e nada foi enviado.`)}>Testar conexão</Button></div>
+          <div className="mt-4 flex flex-wrap gap-2">{owner && (a.provider === "cielo" ? <Button asChild variant="outline"><Link to="/pagamentos/cielo">Configurar</Link></Button> : <Button variant="outline" onClick={() => setEditing(a.id)}>Configurar</Button>)}<Button variant="outline" onClick={() => toast.info(`A integração oficial com ${p.name} ainda não está disponível. Nenhum teste foi feito e nada foi enviado.`)}>Testar conexão</Button></div>
         </Panel>; })}
         {!data.accounts.length && <Panel className="md:col-span-2 xl:col-span-3"><p className="text-muted-foreground">Nenhuma instituição cadastrada.{owner ? " Adicione abaixo as instituições com as quais sua empresa já trabalha." : ""}</p></Panel>}
       </div>
+      {owner && !data.accounts.some(a => a.provider === "cielo") && <Panel className="mb-4 mt-4 flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">Usa maquininha Cielo?</h2><p className="text-sm text-muted-foreground">Conecte sua conta e suas maquininhas em três passos.</p></div><Button asChild><Link to="/pagamentos/cielo">Conectar Cielo</Link></Button></Panel>}
       {owner && <AccountForm key={editing ?? "new"} company={ctx.company_id} account={data.accounts.find(a => a.id === editing)} employees={data.employees} access={data.access} onDone={() => { setEditing(null); refresh(); }} />}
     </>}
     {tab === "taxas" && <Fees company={ctx.company_id} owner={owner} accounts={data.accounts} fees={data.fees} onSaved={refresh} />}

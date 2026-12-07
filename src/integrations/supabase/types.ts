@@ -921,6 +921,49 @@ export type Database = {
           },
         ]
       }
+      payment_credentials: {
+        Row: {
+          access_token: string
+          account_id: string
+          client_id: string
+          company_id: string
+          merchant_code: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_token: string
+          account_id: string
+          client_id: string
+          company_id: string
+          merchant_code?: string | null
+          updated_at?: string
+        }
+        Update: {
+          access_token?: string
+          account_id?: string
+          client_id?: string
+          company_id?: string
+          merchant_code?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_credentials_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: true
+            referencedRelation: "payment_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_credentials_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payment_fees: {
         Row: {
           account_id: string
@@ -1080,6 +1123,58 @@ export type Database = {
             columns: ["transaction_id"]
             isOneToOne: false
             referencedRelation: "payment_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_terminals: {
+        Row: {
+          account_id: string
+          active: boolean
+          company_id: string
+          created_at: string
+          id: string
+          label: string | null
+          model: string | null
+          serial_number: string
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          active?: boolean
+          company_id: string
+          created_at?: string
+          id?: string
+          label?: string | null
+          model?: string | null
+          serial_number: string
+          source?: string
+        }
+        Update: {
+          account_id?: string
+          active?: boolean
+          company_id?: string
+          created_at?: string
+          id?: string
+          label?: string | null
+          model?: string | null
+          serial_number?: string
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_terminals_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "payment_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_terminals_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
             referencedColumns: ["id"]
           },
         ]

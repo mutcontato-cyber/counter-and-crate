@@ -54,3 +54,4 @@ use the editor.
 - Reuse products as the sellable catalog with explicit item_kind; persist kind on sale items and never move or count service stock.
 - Store commercial entities in company-scoped commercial_records, validate typed same-company links and appointment conflicts, and snapshot selected names in persisted cart/sale context.
 - Review POS requests through pdv_review with transactional locks; item adjustments use line-total amounts and exact cart revision, while finalized-sale cancellation binds the immutable sale ID.
+- Store provider credentials only in payment_credentials (service_role only, no client policies); connect/test runs in server functions and only a provider 2xx marks an account connected.
