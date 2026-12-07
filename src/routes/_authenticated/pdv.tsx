@@ -2,6 +2,7 @@ import { businessQuery, commercialQuery } from "@/lib/business-queries";
 import { ACTIVE_REQUEST_STATUSES, canAuthorize } from "@/lib/business";
 import { CommercialModules, CommercialContext } from "@/components/pdv/CommercialModules";
 import { AdjustmentForm } from "@/components/pdv/AdjustmentForm";
+import { QuickStoreSetup } from "@/components/pdv/QuickStoreSetup";
 import { CieloCharge } from "@/components/pdv/CieloCharge";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useMutation, useSuspenseQuery, useQueryClient, useQuery } from "@tanstack/react-query";
@@ -626,11 +627,14 @@ function PdvPage() {
                 >
                   <Plus /> Abrir caixa
                 </Button>
-                {!data.registers.length && (
-                  <p className="mt-4 text-sm text-destructive">
-                    Cadastre uma loja e um caixa na área Lojas antes de iniciar.
-                  </p>
-                )}
+                {!data.registers.length &&
+                  (ctx.roles.some((r) => r === "proprietario" || r === "gerente_geral") ? (
+                    <QuickStoreSetup companyId={ctx.company_id} />
+                  ) : (
+                    <p className="mt-4 text-sm text-destructive">
+                      Peça ao administrador para cadastrar uma loja e um caixa antes de iniciar.
+                    </p>
+                  ))}
                 {data.registers.length > 0 && !freeRegisters.length && !fiscalOnly && (
                   <p className="mt-4 text-sm text-destructive" role="status">
                     Todos os caixas estão ocupados. O administrador precisa cadastrar outro caixa em Lojas ou aguardar um caixa ser fechado.
