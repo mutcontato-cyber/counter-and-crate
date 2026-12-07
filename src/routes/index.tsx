@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ScanBarcode, ShieldCheck, Smartphone, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { BrandLogo } from "@/components/app/BrandLogo";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -27,9 +28,7 @@ function Landing() {
   return (
     <div className="min-h-screen bg-hero text-primary-foreground">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
-        <div className="flex items-center gap-2 font-display text-xl font-semibold">
-          <img src="/favicon.png" alt="" width={32} height={32} className="rounded-lg" /> MutPDV
-        </div>
+        <BrandLogo surface="dark" height={36} />
         <Button asChild variant="accent"><Link to="/auth">Entrar</Link></Button>
       </header>
       <main className="mx-auto max-w-6xl px-6 pb-24 pt-16">

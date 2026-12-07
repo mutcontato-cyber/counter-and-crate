@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { errMsg } from "@/lib/format";
+import { BrandLogo } from "@/components/app/BrandLogo";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -59,12 +60,13 @@ function AuthPage() {
   return (
     <div className="grid min-h-screen md:grid-cols-2">
       <div className="hidden bg-hero p-12 text-primary-foreground md:flex md:flex-col md:justify-between">
-        <div className="flex items-center gap-2 font-display text-xl font-semibold"><img src="/favicon.png" alt="" width={32} height={32} className="rounded-lg" /> MutPDV</div>
+        <BrandLogo surface="dark" height={46} className="self-start" />
         <p className="max-w-sm font-display text-3xl leading-tight">Cada centavo do caixa, cada item da gôndola — registrado.</p>
         <p className="text-sm opacity-60">Funcionários entram com o acesso criado pelo proprietário.</p>
       </div>
       <div className="flex items-center justify-center p-6">
         <div className="w-full max-w-sm">
+          <BrandLogo height={28} className="mb-6 md:hidden" />
           <h1 className="mb-6 text-2xl font-semibold">Acesse sua conta</h1>
           {sent ? (
             <div className="rounded-xl border bg-card p-5 text-sm">

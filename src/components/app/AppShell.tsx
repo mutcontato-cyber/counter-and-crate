@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
 import { can, ROLE_LABELS } from "@/lib/roles";
 import { MODULES, NAV_GROUPS, type ModuleDef } from "./modules";
+import { BrandLogo } from "./BrandLogo";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -103,8 +104,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       {(!hidden || open) && (
       <aside className={cn("fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-sidebar transition-transform md:sticky md:top-0 md:h-screen md:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
         <div className="flex items-center justify-between px-5 py-5">
-          <Link to="/painel" className="flex items-center gap-2 font-display text-lg font-semibold text-sidebar-foreground">
-            <img src="/favicon.png" alt="" width={28} height={28} className="rounded-md" /> MutPDV
+          <Link to="/painel" className="min-w-0 font-display text-lg font-semibold text-sidebar-foreground">
+            <BrandLogo surface="dark" height={34} />
           </Link>
           <div className="flex items-center gap-1">
             <Button type="button" variant="ghost" size="icon" onClick={() => setSidebarHidden(true)} aria-label="Ocultar menu lateral" className="hidden text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground md:inline-flex">
@@ -135,14 +136,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Button type="button" variant="outline" size="sm" onClick={() => setSidebarHidden(false)} aria-label="Mostrar menu lateral">
               <PanelLeftOpen className="size-4" /> Mostrar menu
             </Button>
-            <Link to="/painel" className="flex items-center gap-2 font-display text-sm font-semibold">
-              <img src="/favicon.png" alt="" width={22} height={22} className="rounded-md" /> MutPDV
+            <Link to="/painel" className="font-display text-sm font-semibold">
+              <BrandLogo height={24} />
             </Link>
           </div>
         )}
         <header className="sticky top-0 z-20 flex items-center justify-between border-b bg-background/90 px-4 py-3 backdrop-blur md:hidden">
           <button onClick={() => setOpen(true)} aria-label="Abrir menu"><Menu className="size-5" /></button>
-          <span className="font-display font-semibold">MutPDV</span>
+          <BrandLogo height={24} />
           <Link to="/autorizacoes" className="relative" aria-label="Autorizações">
             <Bell className="size-5" />
             {isOwner && (pending.data ?? 0) > 0 && <span className="absolute -right-1 -top-1 size-2.5 rounded-full bg-destructive" />}
