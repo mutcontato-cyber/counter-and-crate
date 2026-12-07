@@ -59,7 +59,7 @@ async function fetchPdvData(company: string) {
       .order("created_at", { ascending: false })
       .limit(300),
     supabase.from("cash_sessions").select("*").eq("company_id", company).eq("status", "aberto"),
-    supabase.from("pdv_requests").select("*").eq("company_id", company).eq("status", "pendente"),
+    supabase.from("pdv_requests").select("*").eq("company_id", company).in("status", ["pendente", "em_analise"]),
   ]);
   for (const result of [
     registers,

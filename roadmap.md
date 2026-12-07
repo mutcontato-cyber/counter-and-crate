@@ -1,4 +1,8 @@
 # Trabalho atual
+- [x] Perfis comerciais por empresa, recursos e nomenclaturas configuráveis.
+- [x] Produtos e serviços, clientes, profissionais, veículos, animais, agenda e ordens de serviço.
+- [x] Fiscal, permissões por operação e ajuste de desconto supervisionado.
+- [x] Demonstração de mercadinho, clínica e mecânica; testes integrados e isolamento.
 - [x] Frente de Caixa /pdv: abertura, leitura, carrinho persistente, pagamentos, comprovante e fechamento.
 - [x] Supervisão ao vivo, autorizações vinculadas à operação, histórico e regras de acesso.
 - [x] Arquivos para aplicação Windows, instruções e pacote de preparação; não inclui executável compilado.

@@ -115,6 +115,34 @@ export type Database = {
           },
         ]
       }
+      business_segments: {
+        Row: {
+          category: string
+          family: string
+          features: NonNullable<Json>
+          id: string
+          labels: NonNullable<Json>
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          family: string
+          features?: NonNullable<Json>
+          id: string
+          labels?: NonNullable<Json>
+          name: string
+        }
+        Update: {
+          category?: string
+          family?: string
+          features?: NonNullable<Json>
+          id?: string
+          labels?: NonNullable<Json>
+          name?: string
+        }
+        Relationships: []
+      }
       cash_movements: {
         Row: {
           amount: number
@@ -309,6 +337,77 @@ export type Database = {
           },
         ]
       }
+      commercial_records: {
+        Row: {
+          company_id: string
+          created_at: string
+          created_by: string
+          customer_id: string | null
+          details: NonNullable<Json>
+          ends_at: string | null
+          id: string
+          kind: string
+          name: string
+          professional_id: string | null
+          starts_at: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          created_by?: string
+          customer_id?: string | null
+          details?: NonNullable<Json>
+          ends_at?: string | null
+          id?: string
+          kind: string
+          name: string
+          professional_id?: string | null
+          starts_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          customer_id?: string | null
+          details?: NonNullable<Json>
+          ends_at?: string | null
+          id?: string
+          kind?: string
+          name?: string
+          professional_id?: string | null
+          starts_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commercial_records_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commercial_records_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "commercial_records"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commercial_records_professional_id_fkey"
+            columns: ["professional_id"]
+            isOneToOne: false
+            referencedRelation: "commercial_records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       companies: {
         Row: {
           cnpj: string | null
@@ -333,6 +432,49 @@ export type Database = {
           name?: string
         }
         Relationships: []
+      }
+      company_business_profiles: {
+        Row: {
+          company_id: string
+          custom_name: string | null
+          feature_overrides: NonNullable<Json>
+          label_overrides: NonNullable<Json>
+          segment_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          custom_name?: string | null
+          feature_overrides?: NonNullable<Json>
+          label_overrides?: NonNullable<Json>
+          segment_id?: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          custom_name?: string | null
+          feature_overrides?: NonNullable<Json>
+          label_overrides?: NonNullable<Json>
+          segment_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_business_profiles_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_business_profiles_segment_id_fkey"
+            columns: ["segment_id"]
+            isOneToOne: false
+            referencedRelation: "business_segments"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       company_finance_settings: {
         Row: {
@@ -533,6 +675,7 @@ export type Database = {
       }
       pdv_carts: {
         Row: {
+          commercial_context: NonNullable<Json>
           company_id: string
           discount: number
           items: NonNullable<Json>
@@ -548,6 +691,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          commercial_context?: NonNullable<Json>
           company_id: string
           discount?: number
           items?: NonNullable<Json>
@@ -562,6 +706,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          commercial_context?: NonNullable<Json>
           company_id?: string
           discount?: number
           items?: NonNullable<Json>
@@ -641,11 +786,14 @@ export type Database = {
       pdv_requests: {
         Row: {
           action: string
+          authorized_payload: Json | null
+          clarification: string | null
           company_id: string
           decided_at: string | null
           decided_by: string | null
           decision_note: string | null
           id: string
+          operator_reply: string | null
           payload: NonNullable<Json>
           reason: string
           requested_at: string
@@ -658,11 +806,14 @@ export type Database = {
         ComputedFields: never
         Insert: {
           action: string
+          authorized_payload?: Json | null
+          clarification?: string | null
           company_id: string
           decided_at?: string | null
           decided_by?: string | null
           decision_note?: string | null
           id?: string
+          operator_reply?: string | null
           payload: NonNullable<Json>
           reason: string
           requested_at?: string
@@ -674,11 +825,14 @@ export type Database = {
         }
         Update: {
           action?: string
+          authorized_payload?: Json | null
+          clarification?: string | null
           company_id?: string
           decided_at?: string | null
           decided_by?: string | null
           decision_note?: string | null
           id?: string
+          operator_reply?: string | null
           payload?: NonNullable<Json>
           reason?: string
           requested_at?: string
@@ -701,6 +855,36 @@ export type Database = {
             columns: ["session_id"]
             isOneToOne: false
             referencedRelation: "cash_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pdv_role_permissions: {
+        Row: {
+          action: string
+          allowed: boolean
+          company_id: string
+          role: Database["public"]["Enums"]["app_role"]
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          allowed?: boolean
+          company_id: string
+          role: Database["public"]["Enums"]["app_role"]
+        }
+        Update: {
+          action?: string
+          allowed?: boolean
+          company_id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pdv_role_permissions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
             referencedColumns: ["id"]
           },
         ]
@@ -800,6 +984,7 @@ export type Database = {
           is_demo: boolean
           is_rate: number | null
           is_tax: string | null
+          item_kind: string
           min_stock: number
           nac_profile: string | null
           ncm: string | null
@@ -839,6 +1024,7 @@ export type Database = {
           is_demo?: boolean
           is_rate?: number | null
           is_tax?: string | null
+          item_kind?: string
           min_stock?: number
           nac_profile?: string | null
           ncm?: string | null
@@ -877,6 +1063,7 @@ export type Database = {
           is_demo?: boolean
           is_rate?: number | null
           is_tax?: string | null
+          item_kind?: string
           min_stock?: number
           nac_profile?: string | null
           ncm?: string | null
@@ -957,6 +1144,7 @@ export type Database = {
           description: string
           discount: number
           id: string
+          item_kind: string
           product_id: string
           quantity: number
           sale_id: string
@@ -969,6 +1157,7 @@ export type Database = {
           description: string
           discount?: number
           id?: string
+          item_kind?: string
           product_id: string
           quantity: number
           sale_id: string
@@ -980,6 +1169,7 @@ export type Database = {
           description?: string
           discount?: number
           id?: string
+          item_kind?: string
           product_id?: string
           quantity?: number
           sale_id?: string
@@ -1056,6 +1246,7 @@ export type Database = {
       sales: {
         Row: {
           cancelled_at: string | null
+          commercial_context: NonNullable<Json>
           company_id: string
           created_at: string
           discount: number
@@ -1074,6 +1265,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           cancelled_at?: string | null
+          commercial_context?: NonNullable<Json>
           company_id: string
           created_at?: string
           discount?: number
@@ -1091,6 +1283,7 @@ export type Database = {
         }
         Update: {
           cancelled_at?: string | null
+          commercial_context?: NonNullable<Json>
           company_id?: string
           created_at?: string
           discount?: number
@@ -1401,6 +1594,10 @@ export type Database = {
         }
         Returns: number
       }
+      business_feature: {
+        Args: { p_company: string; p_feature: string }
+        Returns: boolean
+      }
       can_see_finance: { Args: { _company: string }; Returns: boolean }
       cancel_my_request: { Args: { p_id: string }; Returns: undefined }
       cancel_sale: {
@@ -1492,6 +1689,14 @@ export type Database = {
         }
         Returns: number
       }
+      pdv_adjustment_value: {
+        Args: { p_original: number; p_type: string; p_value: number }
+        Returns: number
+      }
+      pdv_can_authorize: {
+        Args: { p_action: string; p_company: string }
+        Returns: boolean
+      }
       pdv_cancel_sale: {
         Args: { p_reason: string; p_sale: string }
         Returns: undefined
@@ -1526,6 +1731,19 @@ export type Database = {
       pdv_open: {
         Args: { p_opening: number; p_operator?: string; p_register: string }
         Returns: string
+      }
+      pdv_request_sale_cancel: {
+        Args: { p_reason: string; p_sale: string }
+        Returns: string
+      }
+      pdv_review: {
+        Args: {
+          p_decision: string
+          p_note?: string
+          p_payload?: Json
+          p_request: string
+        }
+        Returns: Json
       }
       pdv_session_summary: { Args: { p_session: string }; Returns: Json }
       pdv_supervisor: { Args: { p_company: string }; Returns: boolean }
@@ -1577,6 +1795,7 @@ export type Database = {
         | "comprador"
         | "financeiro"
         | "contador"
+        | "fiscal"
       auth_status:
         | "pendente"
         | "aprovada"
@@ -1735,6 +1954,7 @@ export const Constants = {
         "comprador",
         "financeiro",
         "contador",
+        "fiscal",
       ],
       auth_status: [
         "pendente",

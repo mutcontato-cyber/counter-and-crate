@@ -7,7 +7,7 @@ const schema = z.object({
   name: z.string().trim().min(2).max(120),
   email: z.string().trim().email().max(255),
   password: z.string().min(8).max(72),
-  role: z.enum(["gerente_geral", "operador_caixa", "estoquista", "conferente", "comprador", "financeiro", "contador"]),
+  role: z.enum(["gerente_geral", "operador_caixa", "estoquista", "conferente", "comprador", "financeiro", "contador", "fiscal"]),
   storeId: z.string().uuid(),
   internalCode: z.string().trim().max(30).optional(),
   jobTitle: z.string().trim().max(80).optional(),

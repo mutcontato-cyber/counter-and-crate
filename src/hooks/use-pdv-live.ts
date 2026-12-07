@@ -13,6 +13,8 @@ export function usePdvLive(company: string) {
         timer = undefined;
         qc.invalidateQueries({ queryKey: ["pdv", company] });
         qc.invalidateQueries({ queryKey: ["pdv-history", company] });
+        qc.invalidateQueries({ queryKey: ["business", company] });
+        qc.invalidateQueries({ queryKey: ["commercial", company] });
       }, 100);
     };
     const channel = supabase

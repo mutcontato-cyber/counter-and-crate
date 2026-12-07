@@ -10,6 +10,8 @@ import { can } from "@/lib/roles";
 import { expensesQuery, allocationBaseQuery, financeSettingsQuery } from "@/lib/expense-queries";
 import { calculateProductProfit, effectiveUnits, effectiveTax } from "@/lib/product-profit";
 import { brl, errMsg, qty } from "@/lib/format";
+import { businessQuery } from "@/lib/business-queries";
+import { DEFAULT_BUSINESS } from "@/lib/business";
 import { PageHeader, Panel } from "@/components/app/AppShell";
 import { ProductPhoto } from "@/components/app/ProductPhoto";
 import { Button } from "@/components/ui/button";
@@ -26,6 +28,8 @@ export const Route = createFileRoute("/_authenticated/_app/produtos/")({
 function Produtos() {
   const ctx = useCompany();
   const qc = useQueryClient();
+  const businessData=useQuery(businessQuery(ctx.company_id));
+  const business=businessData.data?.business??DEFAULT_BUSINESS;
   const isOwner = can(ctx.roles, "manage_master");
   const products = useQuery(productsQuery(ctx.company_id));
   const cats = useQuery(categoriesQuery(ctx.company_id));
@@ -82,11 +86,11 @@ function Produtos() {
 
   return (
     <>
-      <PageHeader title="Produtos" description={`${products.data?.length ?? 0} produtos cadastrados`}
+      <PageHeader title={business.labels.catalog} description={`${products.data?.length ?? 0} itens cadastrados · produtos e serviços`}
         actions={isOwner && <>
           <Button asChild variant="outline"><Link to="/custos">Despesas mensais</Link></Button>
           {!products.data?.length && <Button variant="outline" onClick={loadDemo} disabled={busy}><Sparkles /> Carregar produtos de exemplo</Button>}
-          <Button asChild><Link to="/produtos/novo"><Plus /> Novo produto</Link></Button>
+          <Button asChild><Link to="/produtos/novo"><Plus /> Novo item</Link></Button>
         </>} />
       {!isOwner && <p className="mb-4 rounded-lg bg-muted p-3 text-sm text-muted-foreground">Somente o proprietário pode cadastrar ou alterar produtos e preços.</p>}
       <Panel>
@@ -114,7 +118,7 @@ function Produtos() {
                 return (
                   <TableRow key={p.id} className={p.active ? "" : "opacity-50"}>
                     <TableCell className="tabular text-xs">{p.internal_code}<div className="text-muted-foreground">{p.barcode}</div></TableCell>
-                    <TableCell><div className="flex items-center gap-3"><ProductPhoto path={p.photo_path} description={p.description} /><div>{p.description} {p.is_demo && <Badge variant="outline">DEMO</Badge>} {p.sold_by_weight && <Badge variant="secondary">KG</Badge>}
+                    <TableCell><div className="flex items-center gap-3"><ProductPhoto path={p.photo_path} description={p.description} /><div>{p.description} <Badge variant="outline">{p.item_kind==="service"?"Serviço":"Produto"}</Badge> {p.is_demo && <Badge variant="outline">DEMO</Badge>} {p.sold_by_weight && <Badge variant="secondary">KG</Badge>}
                       <div className="text-xs text-muted-foreground">{p.brand}</div></div></div></TableCell>
                     <TableCell className="hidden md:table-cell">{p.categories?.name ?? "—"}</TableCell>
                     <TableCell className="tabular text-right">{brl(p.sale_price)}</TableCell>

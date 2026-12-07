@@ -26,7 +26,7 @@ export const MODULES: ModuleDef[] = [
   { label: "Precificação", icon: Tags, slug: "precificacao", stage: 3 },
   { label: "Promoções", icon: BadgePercent, slug: "promocoes", stage: 3 },
   { label: "Inteligência comercial", icon: LineChart, slug: "inteligencia", stage: 3 },
-  { label: "Clientes", icon: Contact, slug: "clientes", stage: 5 },
+  { label: "Clientes", icon: Contact, to: "/pdv", cap:"operate_pos" },
   { label: "Metas", icon: Target, slug: "metas", stage: 3 },
   { label: "Relatórios", icon: FileBarChart, slug: "relatorios", stage: 3 },
   { label: "Assistente de IA", icon: Bot, slug: "assistente-ia", stage: 5 },

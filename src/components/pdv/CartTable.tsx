@@ -7,9 +7,11 @@ export function CartTable({
   items,
   disabled,
   onAction,
+  catalogLabel="Produtos",
 }: {
   items: PdvItem[];
   disabled: boolean;
+  catalogLabel?: string;
   onAction?: (action: string, item: PdvItem) => void;
 }) {
   return (
@@ -34,6 +36,7 @@ export function CartTable({
               <td className="p-3">
                 <span className="mb-1 block text-xs text-muted-foreground">{item.code}</span>
                 <strong>{item.description}</strong>
+                <span className="ml-2 text-xs text-muted-foreground">{item.item_kind==="service"?"Serviço":"Produto"} · {item.unit??(item.sold_by_weight?"KG":"UN")}</span>
                 {index === items.length - 1 && (
                   <span className="ml-2 text-[10px] font-semibold text-muted-foreground">
                     ÚLTIMA LINHA
@@ -93,7 +96,7 @@ export function CartTable({
           <span className="mb-3 text-4xl text-muted-foreground">▤</span>
           <h2 className="text-lg font-semibold">Pronto para o próximo cliente</h2>
           <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-            Leia um código de barras ou pesquise um produto para iniciar o atendimento.
+            Pesquise em {catalogLabel.toLocaleLowerCase("pt-BR")} para iniciar o atendimento.
           </p>
         </div>
       )}

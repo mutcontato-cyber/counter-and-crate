@@ -39,13 +39,13 @@ function Estoque() {
 
   const levels = useQuery({
     queryKey: ["stock", store], enabled: !!store,
-    queryFn: async () => (await supabase.from("stock_levels").select("quantity, product_id, products!inner(description, internal_code, barcode, min_stock, sale_unit, active)").eq("store_id", store).range(0, 4999)).data ?? [],
+    queryFn: async () => (await supabase.from("stock_levels").select("quantity, product_id, products!inner(description, internal_code, barcode, min_stock, sale_unit, active, item_kind)").eq("store_id", store).range(0, 4999)).data ?? [],
   });
   const moves = useQuery({
     queryKey: ["stock_moves", store], enabled: !!store,
     queryFn: async () => (await supabase.from("stock_movements").select("*, products(description)").eq("store_id", store).order("created_at", { ascending: false }).limit(200)).data ?? [],
   });
-  const rows = useMemo(() => (levels.data ?? []).filter((r) => r.products.active && (!q || r.products.description.toLowerCase().includes(q.toLowerCase()) || r.products.barcode?.includes(q)))
+  const rows = useMemo(() => (levels.data ?? []).filter((r) => r.products.active && r.products.item_kind!=="service" && (!q || r.products.description.toLowerCase().includes(q.toLowerCase()) || r.products.barcode?.includes(q)))
     .sort((a, b) => a.products.description.localeCompare(b.products.description)), [levels.data, q]);
   const name = (id: string) => emps.data?.find((e) => e.user_id === id)?.name ?? "—";
 

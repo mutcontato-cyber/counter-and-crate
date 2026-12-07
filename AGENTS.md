@@ -41,6 +41,11 @@ use the editor.
 - Render the brand mark through the shared BrandLogo component, which switches between the two CDN variants (original colors on light surfaces, light variant on dark surfaces), instead of the favicon or inline brand text so the logo stays readable on any background.
 
 - Keep /pdv outside AppShell but under the existing auth guard; all POS writes use persisted, revision-locked carts through pdv_command, never client-owned cart state or legacy sale RPCs, to prevent authorization bypasses.
-- Scope POS supervision to active owner/manager roles in the database; consume approvals atomically against the exact session, sale token and revision, so concurrent supervisors cannot reuse them.
+- Scope POS supervision to active owner/manager/fiscal roles and per-action company permissions in the database; consume approvals atomically against the exact session, sale token and revision, so concurrent supervisors cannot reuse them.
 - Use private, data-free POS broadcasts to invalidate RLS-scoped queries; debounce refreshes and refetch on reconnect, so operators never receive other operators’ cart rows.
 - Package Windows as an isolated Electron shell loading the published /pdv URL; keep credentials out of the package and require network access, because the app uses hosted authenticated services.
+
+- Resolve company commercial profiles from the shared segment catalog plus validated overrides; keep one PDV and enforce enabled resources in database writes.
+- Reuse products as the sellable catalog with explicit item_kind; persist kind on sale items and never move or count service stock.
+- Store commercial entities in company-scoped commercial_records, validate typed same-company links and appointment conflicts, and snapshot selected names in persisted cart/sale context.
+- Review POS requests through pdv_review with transactional locks; item adjustments use line-total amounts and exact cart revision, while finalized-sale cancellation binds the immutable sale ID.

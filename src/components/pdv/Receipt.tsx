@@ -23,6 +23,7 @@ export function Receipt({
         <p>Operador: {operator}</p>
         <p>Status: {sale.status}</p>
       </div>
+      <div className="mb-3">{Object.entries(sale.commercial_context as Record<string,unknown>).filter(([key,value])=>value&&(key.endsWith("_name")||key==="notes"||key==="measurement")).map(([key,value])=><p key={key}>{({customer_name:"Cliente",professional_name:"Profissional",vehicle_name:"Veículo",pet_name:"Animal",appointment_name:"Agendamento",work_order_name:"Ordem de serviço",notes:"Observações",measurement:"Medida"} as Record<string,string>)[key]??key}: {String(value)}</p>)}</div>
       {sale.sale_items.map((item) => (
         <div key={item.id} className="mb-3">
           <p className="font-bold">{item.description}</p>

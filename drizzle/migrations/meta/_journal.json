@@ -85,6 +85,62 @@
       "when": 1796672896087,
       "tag": "0011_pdv_close_legacy_bypasses",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796673509233,
+      "tag": "0012_add_fiscal_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796673582430,
+      "tag": "0013_commercial_profiles_and_modules",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796673644289,
+      "tag": "0014_pdv_multisegment_operations",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796674093862,
+      "tag": "0015_fiscal_realtime_and_service_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796674182784,
+      "tag": "0016_fix_pdv_review_payload",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796674458962,
+      "tag": "0017_pdv_commercial_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796674483224,
+      "tag": "0018_clamp_line_discount_on_changes",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796674502890,
+      "tag": "0019_request_finalized_sale_cancellation",
+      "breakpoints": true
     }
   ]
 }

@@ -8,6 +8,8 @@ export type PdvItem = {
   unit_price: number;
   discount: number;
   sold_by_weight: boolean;
+  item_kind?: string;
+  unit?: string;
 };
 export type PdvPayment = { method: PayMethod; amount: number };
 export type PdvCart = {
@@ -23,6 +25,7 @@ export type PdvCart = {
   stage: string;
   updated_at: string;
   last_seen_at: string | null;
+  commercial_context?: Record<string, unknown>;
 };
 export const roundMoney = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 export function cartTotals(items: PdvItem[], discount = 0, surcharge = 0) {
@@ -50,6 +53,11 @@ export function paymentSummary(total: number, payments: PdvPayment[]) {
   return computeChange(total, payments);
 }
 export const ACTION_LABELS: Record<string, string> = {
+  cancel_sale: "Cancelamento de venda finalizada",
+  adjustment: "Ajuste de desconto",
+  context: "Dados do atendimento",
+  analise: "Solicitação em análise",
+  esclarecimento: "Esclarecimento do operador",
   abertura: "Abertura de caixa",
   add: "Produto registrado",
   remove: "Cancelamento de item",

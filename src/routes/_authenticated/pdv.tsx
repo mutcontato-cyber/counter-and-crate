@@ -1,3 +1,7 @@
+import { businessQuery, commercialQuery } from "@/lib/business-queries";
+import { ACTIVE_REQUEST_STATUSES, canAuthorize } from "@/lib/business";
+import { CommercialModules, CommercialContext } from "@/components/pdv/CommercialModules";
+import { AdjustmentForm } from "@/components/pdv/AdjustmentForm";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useMutation, useSuspenseQuery, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -55,6 +59,7 @@ import { PdvSupervision } from "@/components/pdv/PdvSupervision";
 
 export const Route = createFileRoute("/_authenticated/pdv")({
   validateSearch: (s) => ({
+    resource: typeof s["resource"] === "string" ? s["resource"] : "customer",
     page: Math.max(0, Math.floor(Number(s["page"]) || 0)),
     view: typeof s["view"] === "string" ? s["view"] : "venda",
     caixa: typeof s["caixa"] === "string" ? s["caixa"] : "",
@@ -67,7 +72,11 @@ export const Route = createFileRoute("/_authenticated/pdv")({
   beforeLoad: async ({ context }) => {
     const c = await context.queryClient.ensureQueryData(companyQuery);
     if (!c.company_id || !c.active) throw redirect({ to: "/onboarding" });
-    if (!c.roles?.some((r) => ["proprietario", "gerente_geral", "operador_caixa"].includes(r)))
+    if (
+      !c.roles?.some((r) =>
+        ["proprietario", "gerente_geral", "operador_caixa", "fiscal"].includes(r),
+      )
+    )
       throw redirect({ to: "/painel" });
     return { pdvCompany: c.company_id };
   },
@@ -78,6 +87,8 @@ export const Route = createFileRoute("/_authenticated/pdv")({
     await Promise.all([
       context.queryClient.ensureQueryData(pdvDataQuery(context.pdvCompany)),
       context.queryClient.ensureQueryData(productsQuery(context.pdvCompany)),
+      context.queryClient.ensureQueryData(businessQuery(context.pdvCompany)),
+      context.queryClient.ensureQueryData(commercialQuery(context.pdvCompany)),
     ]);
   },
   errorComponent: ({ error, reset }) => (
@@ -122,7 +133,18 @@ function PdvPage() {
   const qc = useQueryClient();
   const { data } = useSuspenseQuery(pdvDataQuery(ctx.company_id));
   const { data: products } = useSuspenseQuery(productsQuery(ctx.company_id));
-  const supervisor = ctx.roles.some((r) => r === "proprietario" || r === "gerente_geral");
+  const { data: businessData } = useSuspenseQuery(businessQuery(ctx.company_id));
+  const { data: commercialRecords } = useSuspenseQuery(commercialQuery(ctx.company_id));
+  const business = businessData.business;
+  const fiscalOnly =
+    ctx.roles.includes("fiscal") &&
+    !ctx.roles.some((r) => ["proprietario", "gerente_geral", "operador_caixa"].includes(r));
+  const allowed = (action: string) =>
+    (!fiscalOnly && !ctx.roles.some((r) => r === "proprietario" || r === "gerente_geral")) ||
+    canAuthorize(ctx.roles, businessData.permissions, action);
+  const supervisor = ctx.roles.some(
+    (r) => r === "proprietario" || r === "gerente_geral" || r === "fiscal",
+  );
   const owner = ctx.roles.includes("proprietario");
   const connected = usePdvLive(ctx.company_id);
   const ownSession = data.sessions.find((s) => s.operator_id === user.id && s.status === "aberto");
@@ -131,7 +153,7 @@ function PdvPage() {
   const cart = data.carts.find((c) => c.session_id === session?.id);
   const observing = !!session && session.operator_id !== user.id;
   const pending = data.requests.find(
-    (r) => r.session_id === session?.id && r.status === "pendente",
+    (r) => r.session_id === session?.id && ACTIVE_REQUEST_STATUSES.includes(r.status),
   );
   const totals = cartTotals(cart?.items ?? [], cart?.discount ?? 0, cart?.surcharge ?? 0);
   const paySummary = paymentSummary(totals.total, cart?.payments ?? []);
@@ -204,6 +226,7 @@ function PdvPage() {
         toast.success("Caixa fechado");
         await navigate({ search: (prev) => ({ ...prev, caixa: "" }) });
       }
+      if (["adjustment", "context", "reply_request"].includes(variables.action)) setModal("");
       if (!res["sale_id"]) focus();
     },
     onError: async (e) => {
@@ -263,14 +286,17 @@ function PdvPage() {
   const seenDecisions = useRef(new Set<string>());
   useEffect(() => {
     data.requests
-      .filter((r) => r.requested_by === user.id && r.status !== "pendente")
+      .filter((r) => r.requested_by === user.id && !ACTIVE_REQUEST_STATUSES.includes(r.status))
       .forEach((r) => {
         if (seenDecisions.current.has(r.id)) return;
         seenDecisions.current.add(r.id);
         if (r.decided_at && Date.now() - new Date(r.decided_at).getTime() < 10000) {
-          if (r.status === "utilizada")
-            toast.success("Supervisão aprovou e aplicou sua solicitação");
-          else if (r.status === "recusada") toast.error("Sua solicitação foi recusada");
+          if (r.status === "utilizada" || r.status === "aprovada")
+            toast.success(
+              `Solicitação aprovada por ${data.employees.find((e) => e.user_id === r.decided_by)?.name ?? "Supervisão"}: ${r.decision_note ?? "valor aplicado"}`,
+            );
+          else if (r.status === "recusada")
+            toast.error(`Solicitação recusada: ${r.decision_note ?? "Consulte a supervisão"}`);
         }
       });
   }, [data.requests, user.id]);
@@ -313,13 +339,13 @@ function PdvPage() {
       if (e.key === "F4" && cart?.items.length && !blocked) showOperation("discount");
       if (e.key === "F5") startPayment();
       if (e.key === "F6")
-        toast.info("Cadastro de clientes não faz parte desta entrega do Frente de Caixa");
+        navigate({ search: (p) => ({ ...p, view: "cadastros", resource: "customer" }) });
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [modal, cart, blocked, observing, totals.total]);
   const addProduct = (product: (typeof products)[number]) => {
-    if (blocked || observing) return;
+    if (blocked || observing || fiscalOnly) return;
     const quantity = Number(nextQty);
     if (!validQuantity(quantity, product.sold_by_weight)) {
       toast.error("Informe uma quantidade válida para este produto");
@@ -346,6 +372,7 @@ function PdvPage() {
     .filter(
       (p) =>
         p.active &&
+        business.features[p.item_kind === "service" ? "services" : "products"] &&
         `${p.description} ${p.barcode ?? ""} ${p.internal_code}`
           .toLocaleLowerCase("pt-BR")
           .includes(productSearch.toLocaleLowerCase("pt-BR")),
@@ -396,7 +423,21 @@ function PdvPage() {
     },
   });
   const receipt = receiptQuery.data ?? data.sales.find((s) => s.id === receiptId);
-  const view = ["venda", "monitoramento", "solicitacoes", "historico"].includes(search.view)
+  const [reply, setReply] = useState("");
+  const seenRequests = useRef(new Set<string>());
+  useEffect(() => {
+    data.requests
+      .filter((r) => ACTIVE_REQUEST_STATUSES.includes(r.status))
+      .forEach((r) => {
+        if (seenRequests.current.has(r.id)) return;
+        seenRequests.current.add(r.id);
+        if (supervisor && Date.now() - new Date(r.requested_at).getTime() < 10000)
+          toast.info("Nova solicitação de autorização recebida");
+      });
+  }, [data.requests, supervisor]);
+  const view = ["venda", "monitoramento", "solicitacoes", "historico", "cadastros"].includes(
+    search.view,
+  )
     ? search.view
     : "venda";
   return (
@@ -409,7 +450,7 @@ function PdvPage() {
             </Link>
             <div className="hidden h-8 w-px bg-sidebar-border sm:block" />
             <div>
-              <h1 className="text-sm font-semibold">Frente de Caixa</h1>
+              <h1 className="text-sm font-semibold">Frente de Caixa · {business.segment}</h1>
               <p className="mt-1 text-xs text-sidebar-foreground/60">{ctx.company_name}</p>
             </div>
           </div>
@@ -464,12 +505,20 @@ function PdvPage() {
                   { id: "monitoramento", label: "Monitoramento", icon: Monitor },
                   {
                     id: "solicitacoes",
-                    label: `Solicitações (${data.requests.filter((r) => r.status === "pendente").length})`,
+                    label: `Solicitações (${data.requests.filter((r) => ACTIVE_REQUEST_STATUSES.includes(r.status)).length})`,
                     icon: ShieldCheck,
                   },
                 ]
               : []),
             { id: "historico", label: "Histórico", icon: History },
+            ...(business.features.customers ||
+            business.features.professionals ||
+            business.features.vehicles ||
+            business.features.pets ||
+            business.features.appointments ||
+            business.features.work_orders
+              ? [{ id: "cadastros", label: "Cadastros e agenda", icon: Plus }]
+              : []),
           ].map((tab) => (
             <Link
               key={tab.id}
@@ -509,7 +558,9 @@ function PdvPage() {
         </nav>
       </div>
       <main className="mx-auto max-w-[1920px] p-4 lg:p-6">
-        {view !== "venda" ? (
+        {view === "cadastros" ? (
+          <CommercialModules company={ctx.company_id} business={business} readOnly={fiscalOnly} />
+        ) : view !== "venda" ? (
           <PdvSupervision
             data={data}
             supervisor={supervisor}
@@ -541,13 +592,18 @@ function PdvPage() {
             {!session ? (
               <section className="mx-auto mt-10 max-w-2xl rounded-2xl border bg-card p-10 text-center shadow-card">
                 <LockKeyhole className="mx-auto mb-5 size-12 text-primary" />
-                <h2 className="text-2xl font-semibold">Abra seu caixa para começar</h2>
+                <h2 className="text-2xl font-semibold">
+                  {fiscalOnly
+                    ? "Acompanhe os caixas em Monitoramento"
+                    : "Abra seu caixa para começar"}
+                </h2>
                 <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-muted-foreground">
                   Escolha o caixa e informe o fundo de troco. Seus atendimentos ficam salvos e a
                   supervisão acompanha as operações ao vivo.
                 </p>
                 <Button
                   className="mt-6"
+                  disabled={fiscalOnly}
                   size="pos"
                   onClick={() => {
                     setRegister(
@@ -578,7 +634,7 @@ function PdvPage() {
                 <section className="min-w-0">
                   <div className="mb-4 flex items-center justify-between gap-3">
                     <h2 className="text-lg font-semibold">
-                      Venda atual{" "}
+                      {business.labels.operation}{" "}
                       <span className="ml-2 text-xs font-normal text-muted-foreground">
                         #{cart?.sale_token.slice(0, 8).toUpperCase()}
                       </span>
@@ -587,7 +643,7 @@ function PdvPage() {
                       {STAGE_LABELS[cart?.stage ?? "aguardando"]}
                     </span>
                   </div>
-                  {!observing && (
+                  {!observing && !fiscalOnly && (
                     <form
                       onSubmit={scan}
                       className="mb-4 grid grid-cols-[80px_minmax(0,1fr)_auto] gap-2"
@@ -608,14 +664,20 @@ function PdvPage() {
                       </div>
                       <div>
                         <Label htmlFor="scanner" className="text-xs">
-                          Código de barras ou código interno
+                          {business.features.barcode
+                            ? "Código de barras ou código interno"
+                            : business.labels.catalog}
                         </Label>
                         <Input
                           id="scanner"
                           ref={scannerRef}
                           value={scanner}
                           onChange={(e) => setScanner(e.target.value)}
-                          placeholder="Leia o código e pressione Enter"
+                          placeholder={
+                            business.features.barcode
+                              ? "Leia o código e pressione Enter"
+                              : "Informe um código ou pesquise o serviço"
+                          }
                           autoComplete="off"
                           disabled={blocked}
                           className="border-primary/50"
@@ -639,12 +701,44 @@ function PdvPage() {
                       </button>
                     </form>
                   )}
+                  <CommercialContext
+                    context={cart?.commercial_context ?? {}}
+                    records={commercialRecords}
+                    business={business}
+                    disabled={blocked || observing || fiscalOnly}
+                    onSave={(payload) => command.mutate({ action: "context", payload })}
+                  />
                   {pending && (
                     <div className="mb-4 rounded-xl border border-warning bg-warning/10 p-4">
                       <p className="text-sm font-semibold">
                         Aguardando autorização: {ACTION_LABELS[pending.action] ?? pending.action}
                       </p>
                       <p className="mt-1 text-xs">{pending.reason}</p>
+                      {pending.clarification && (
+                        <div className="mt-3">
+                          <p className="text-sm">Fiscal solicitou: {pending.clarification}</p>
+                          {pending.operator_reply && (
+                            <p className="text-sm">Sua resposta: {pending.operator_reply}</p>
+                          )}
+                          {!observing && (
+                            <div className="mt-2 flex gap-2">
+                              <Input
+                                aria-label="Esclarecimento ao fiscal"
+                                value={reply}
+                                onChange={(e) => setReply(e.target.value)}
+                              />
+                              <Button
+                                disabled={busy || reply.trim().length < 3}
+                                onClick={() =>
+                                  command.mutate({ action: "reply_request", payload: { reply } })
+                                }
+                              >
+                                Enviar esclarecimento
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      )}
                       {!observing && (
                         <Button
                           variant="outline"
@@ -661,24 +755,35 @@ function PdvPage() {
                   <CartTable
                     items={cart?.items ?? []}
                     disabled={blocked}
-                    onAction={(action, item) => showOperation(action, item)}
+                    catalogLabel={business.labels.catalog}
+                    onAction={(action, item) => {
+                      if (allowed(action)) showOperation(action, item);
+                      else toast.error("Seu perfil não pode executar esta operação");
+                    }}
                   />
                   <div className="mt-4 flex flex-wrap gap-2">
                     <Button
                       variant="outline"
-                      disabled={blocked || !cart?.items.length}
+                      disabled={blocked || !cart?.items.length || !allowed("clear")}
                       onClick={() => showOperation("clear")}
                     >
                       <X /> Cancelar atendimento
                     </Button>
                     <Button
                       variant="outline"
-                      disabled={blocked || !cart?.items.length}
+                      disabled={blocked || !cart?.items.length || !allowed("discount")}
                       onClick={() => showOperation("discount")}
                     >
                       Desconto · F4
                     </Button>
-                    {supervisor && (
+                    <Button
+                      variant="outline"
+                      disabled={blocked || !cart?.items.length || !allowed("adjustment")}
+                      onClick={() => setModal("adjustment")}
+                    >
+                      Solicitar ajuste de desconto
+                    </Button>
+                    {supervisor && allowed("surcharge") && (
                       <Button
                         variant="outline"
                         disabled={blocked || !cart?.items.length}
@@ -728,7 +833,7 @@ function PdvPage() {
                 <aside className="flex flex-col gap-4">
                   <section className="rounded-2xl border bg-card p-5 shadow-card">
                     <div className="flex items-center justify-between border-b pb-4">
-                      <h2 className="text-sm font-semibold">Resumo da compra</h2>
+                      <h2 className="text-sm font-semibold">Resumo do atendimento</h2>
                       <ShoppingBasket className="size-5 text-muted-foreground" />
                     </div>
                     <dl className="mt-5 space-y-4 text-sm">
@@ -753,7 +858,7 @@ function PdvPage() {
                     </dl>
                     <div className="mt-6 rounded-xl bg-sidebar p-5 text-sidebar-foreground">
                       <p className="text-xs font-semibold uppercase tracking-widest text-sidebar-foreground/60">
-                        Total da compra
+                        {business.labels.total}
                       </p>
                       <p className="mt-2 text-4xl font-bold tabular" data-testid="cart-total">
                         {brl(totals.total)}
@@ -762,10 +867,10 @@ function PdvPage() {
                     <Button
                       size="pos"
                       className="mt-5 w-full"
-                      disabled={blocked || !cart?.items.length || observing}
+                      disabled={blocked || !cart?.items.length || observing || fiscalOnly}
                       onClick={startPayment}
                     >
-                      <CreditCard /> Finalizar · F5
+                      <CreditCard /> {business.labels.finish} · F5
                     </Button>
                   </section>
                   <section className="rounded-xl border bg-card p-4 text-xs text-muted-foreground">
@@ -775,7 +880,7 @@ function PdvPage() {
                     <p className="mt-2 leading-5">
                       {observing
                         ? "Produtos, quantidades e pagamentos vêm do caixa do operador."
-                        : "Cancelamentos e descontos especiais são enviados ao gerente ou proprietário."}
+                        : "Cancelamentos e descontos especiais são enviados ao fiscal, gerente ou proprietário."}
                     </p>
                     <p className="mt-2">Última operação: {dt(cart?.updated_at)}</p>
                     {observing &&
@@ -812,7 +917,8 @@ function PdvPage() {
               {(
                 {
                   open: "Abrir caixa",
-                  search: "Pesquisar produto",
+                  adjustment: "Solicitar ajuste de desconto",
+                  search: business.labels.catalog,
                   payment: "Pagamento da compra",
                   operation: ACTION_LABELS[op?.action ?? ""] ?? "Operação",
                   close: "Conferência e fechamento",
@@ -828,6 +934,13 @@ function PdvPage() {
                 : "MutPDV · operação de caixa"}
             </DialogDescription>
           </DialogHeader>
+          {modal === "adjustment" && cart && (
+            <AdjustmentForm
+              cart={cart}
+              busy={busy}
+              onSubmit={(payload) => command.mutate({ action: "adjustment", payload })}
+            />
+          )}
           {modal === "open" && (
             <form
               className="space-y-4"

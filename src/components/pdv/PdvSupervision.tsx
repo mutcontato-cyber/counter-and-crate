@@ -1,3 +1,8 @@
+import { RequestsCenter } from "./RequestsCenter";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { businessQuery } from "@/lib/business-queries";
+import { ACTIVE_REQUEST_STATUSES, canAuthorize } from "@/lib/business";
+import { useCompany } from "@/hooks/use-company";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { Check, X, Monitor, ShieldCheck, History, ReceiptText } from "lucide-react";
@@ -26,6 +31,8 @@ export function PdvSupervision({
   operatorName: (id: string) => string;
   onReceipt: (id: string) => void;
 }) {
+  const ctx = useCompany();
+  const { data: businessData } = useSuspenseQuery(businessQuery(company));
   const search = route.useSearch();
   const navigate = route.useNavigate();
   const qc = useQueryClient();
@@ -51,6 +58,19 @@ export function PdvSupervision({
       qc.invalidateQueries({ queryKey: ["pdv", company] });
       qc.invalidateQueries({ queryKey: ["pdv-history", company] });
     },
+  });
+  const requestCancellation = useMutation({
+    mutationFn: async () => {
+      const r = await supabase.rpc("pdv_request_sale_cancel", { p_sale: cancel, p_reason: reason });
+      if (r.error) throw r.error;
+    },
+    onSuccess: () => {
+      setCancel("");
+      setReason("");
+      qc.invalidateQueries({ queryKey: ["pdv", company] });
+      toast.success("Cancelamento enviado à central de autorizações");
+    },
+    onError: (e) => toast.error(errMsg(e)),
   });
   const cancelSale = useMutation({
     mutationFn: async () => {
@@ -102,7 +122,7 @@ export function PdvSupervision({
             const cart = data.carts.find((c) => c.session_id === session?.id);
             const total = cartTotals(cart?.items ?? [], cart?.discount ?? 0, cart?.surcharge ?? 0);
             const pending = data.requests.filter(
-              (r) => r.session_id === session?.id && r.status === "pendente",
+              (r) => r.session_id === session?.id && ACTIVE_REQUEST_STATUSES.includes(r.status),
             );
             return (
               <article key={reg.id} className="rounded-2xl border bg-card p-5 shadow-card">
@@ -173,95 +193,13 @@ export function PdvSupervision({
     );
   if (search.view === "solicitacoes" && supervisor)
     return (
-      <section>
-        <h2 className="mb-2 text-xl font-semibold">Central de solicitações</h2>
-        <p className="mb-6 text-sm text-muted-foreground">
-          A aprovação executa somente a operação solicitada nesta sessão e venda.
-        </p>
-        <div className="grid gap-4 lg:grid-cols-2">
-          {data.requests
-            .filter((r) => r.status === "pendente")
-            .map((r) => {
-              const payload = r.payload as Record<string, unknown>;
-              const item = payload["item_snapshot"] as Record<string, unknown> | null;
-              return (
-                <article key={r.id} className="rounded-2xl border border-warning bg-card p-5">
-                  <div className="flex items-start justify-between">
-                    <h3 className="font-semibold">{ACTION_LABELS[r.action] ?? r.action}</h3>
-                    <span className="rounded-full bg-warning/15 px-3 py-1 text-xs">Pendente</span>
-                  </div>
-                  <p className="mt-2 text-sm">
-                    {registerName(r.session_id)} · {operatorName(r.requested_by)}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {dt(r.requested_at)} · Venda #{r.sale_token.slice(0, 8)}
-                  </p>
-                  {item && (
-                    <div className="mt-4 rounded-lg bg-muted p-3 text-sm">
-                      <p className="font-semibold">{String(item["description"])}</p>
-                      <p>
-                        {qty(Number(item["quantity"]))} × {brl(Number(item["unit_price"]))}
-                      </p>
-                    </div>
-                  )}
-                  {payload["amount"] !== undefined && (
-                    <p className="mt-3 text-sm">
-                      Valor solicitado: <strong>{brl(Number(payload["amount"]))}</strong>
-                    </p>
-                  )}
-                  {payload["quantity"] !== undefined && (
-                    <p className="mt-3 text-sm">
-                      Nova quantidade: <strong>{qty(Number(payload["quantity"]))}</strong>
-                    </p>
-                  )}
-                  <p className="my-4 text-sm">
-                    <strong>Motivo:</strong> {r.reason}
-                  </p>
-                  <Input
-                    aria-label={`Observação da solicitação ${r.id}`}
-                    placeholder="Observação da decisão (opcional)"
-                    value={notes[r.id] ?? ""}
-                    onChange={(e) => setNotes((n) => ({ ...n, [r.id]: e.target.value }))}
-                  />
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <Button
-                      variant="success"
-                      disabled={decision.isPending}
-                      onClick={() => decision.mutate({ id: r.id, approve: true })}
-                    >
-                      <Check /> Aprovar
-                    </Button>
-                    <Button
-                      variant="destructive"
-                      disabled={decision.isPending}
-                      onClick={() => decision.mutate({ id: r.id, approve: false })}
-                    >
-                      <X /> Recusar
-                    </Button>
-                    <Button variant="outline" asChild>
-                      <Link
-                        from="/pdv"
-                        to="/pdv"
-                        search={(p) => ({ ...p, view: "venda", caixa: r.session_id })}
-                      >
-                        Visualizar caixa
-                      </Link>
-                    </Button>
-                  </div>
-                </article>
-              );
-            })}
-        </div>
-        {!data.requests.some((r) => r.status === "pendente") && (
-          <div className="rounded-2xl border bg-card p-12 text-center">
-            <ShieldCheck className="mx-auto mb-3 size-10 text-success" />
-            <h3 className="font-semibold">Nenhuma solicitação pendente</h3>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Novas solicitações aparecem automaticamente aqui.
-            </p>
-          </div>
-        )}
-      </section>
+      <RequestsCenter
+        data={data}
+        company={company}
+        roles={ctx.roles}
+        permissions={businessData.permissions}
+        operatorName={operatorName}
+      />
     );
   const sales = (history.data?.sales ?? []).filter(
     (s) =>
@@ -405,16 +343,23 @@ export function PdvSupervision({
                     <Button variant="outline" size="sm" onClick={() => onReceipt(s.id)}>
                       Comprovante
                     </Button>
-                    {supervisor && s.status === "finalizada" && (
-                      <Button
-                        variant="ghost"
-                        className="text-destructive"
-                        size="sm"
-                        onClick={() => setCancel(s.id)}
-                      >
-                        Cancelar venda
+                    {!supervisor && s.operator_id === userId && s.status === "finalizada" && (
+                      <Button variant="outline" size="sm" onClick={() => setCancel(s.id)}>
+                        Solicitar cancelamento
                       </Button>
                     )}
+                    {supervisor &&
+                      canAuthorize(ctx.roles, businessData.permissions, "cancel_sale") &&
+                      s.status === "finalizada" && (
+                        <Button
+                          variant="ghost"
+                          className="text-destructive"
+                          size="sm"
+                          onClick={() => setCancel(s.id)}
+                        >
+                          Cancelar venda
+                        </Button>
+                      )}
                   </div>
                 </td>
               </tr>
@@ -431,7 +376,8 @@ export function PdvSupervision({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            cancelSale.mutate();
+            if (supervisor) cancelSale.mutate();
+            else requestCancellation.mutate();
           }}
           className="mb-6 rounded-xl border border-destructive bg-card p-4"
         >
@@ -449,8 +395,12 @@ export function PdvSupervision({
           <p className="mb-3 text-xs text-muted-foreground">
             Os produtos serão devolvidos ao estoque. Isso não estorna pagamentos bancários.
           </p>
-          <Button variant="destructive" disabled={cancelSale.isPending} type="submit">
-            Confirmar cancelamento da venda
+          <Button
+            variant="destructive"
+            disabled={cancelSale.isPending || requestCancellation.isPending}
+            type="submit"
+          >
+            {supervisor ? "Confirmar cancelamento da venda" : "Enviar solicitação de cancelamento"}
           </Button>
           <Button className="ml-2" variant="outline" type="button" onClick={() => setCancel("")}>
             Voltar
