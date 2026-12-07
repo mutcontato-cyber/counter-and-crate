@@ -24,6 +24,7 @@ export function Receipt({
         <p>Status: {sale.status}</p>
       </div>
       <div className="mb-3">{Object.entries(sale.commercial_context as Record<string,unknown>).filter(([key,value])=>value&&(key.endsWith("_name")||key==="notes"||key==="measurement")).map(([key,value])=><p key={key}>{({customer_name:"Cliente",professional_name:"Profissional",vehicle_name:"Veículo",pet_name:"Animal",appointment_name:"Agendamento",work_order_name:"Ordem de serviço",notes:"Observações",measurement:"Medida"} as Record<string,string>)[key]??key}: {String(value)}</p>)}</div>
+      {!!(sale.commercial_context as Record<string,unknown>)["credit_due_date"] && <p className="mb-3 font-bold">Vencimento do fiado: {new Date(String((sale.commercial_context as Record<string,unknown>)["credit_due_date"])+"T12:00:00").toLocaleDateString("pt-BR")}</p>}
       {sale.sale_items.map((item) => (
         <div key={item.id} className="mb-3">
           <p className="font-bold">{item.description}</p>

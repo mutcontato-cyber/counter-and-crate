@@ -14,6 +14,7 @@ async function fetchPdvData(company: string) {
     movements,
     openSessions,
     pendingRequests,
+    availability,
   ] = await Promise.all([
     supabase
       .from("cash_registers")
@@ -60,6 +61,7 @@ async function fetchPdvData(company: string) {
       .limit(300),
     supabase.from("cash_sessions").select("*").eq("company_id", company).eq("status", "aberto"),
     supabase.from("pdv_requests").select("*").eq("company_id", company).in("status", ["pendente", "em_analise"]),
+    supabase.rpc("pdv_register_availability", { p_company: company }),
   ]);
   for (const result of [
     registers,
@@ -73,10 +75,12 @@ async function fetchPdvData(company: string) {
     movements,
     openSessions,
     pendingRequests,
+    availability,
   ])
     if (result.error) throw result.error;
   return {
-    registers: registers.data ?? [],
+    registers: (registers.data ?? []).filter((r) => availability.data?.some((a) => a.register_id === r.id)),
+    availability: availability.data ?? [],
     sessions: [
       ...new Map(
         [...(openSessions.data ?? []), ...(sessions.data ?? [])].map((s) => [s.id, s]),

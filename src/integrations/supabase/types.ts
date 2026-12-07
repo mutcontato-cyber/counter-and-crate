@@ -503,6 +503,191 @@ export type Database = {
           },
         ]
       }
+      credit_receipts: {
+        Row: {
+          company_id: string
+          debt_id: string
+          id: string
+          interest: number
+          late_fee: number
+          method: string
+          note: string
+          principal: number
+          received_at: string
+          received_by: string
+          total: number
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          debt_id: string
+          id?: string
+          interest: number
+          late_fee: number
+          method: string
+          note: string
+          principal: number
+          received_at?: string
+          received_by: string
+          total: number
+        }
+        Update: {
+          company_id?: string
+          debt_id?: string
+          id?: string
+          interest?: number
+          late_fee?: number
+          method?: string
+          note?: string
+          principal?: number
+          received_at?: string
+          received_by?: string
+          total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_receipts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_receipts_debt_id_fkey"
+            columns: ["debt_id"]
+            isOneToOne: true
+            referencedRelation: "credit_receivables"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      credit_receivables: {
+        Row: {
+          company_id: string
+          created_at: string
+          customer_id: string
+          daily_interest_percent: number
+          due_date: string
+          grace_days: number
+          id: string
+          late_fee_percent: number
+          paid_at: string | null
+          paid_total: number | null
+          principal: number
+          sale_id: string
+          status: string
+          store_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          customer_id: string
+          daily_interest_percent?: number
+          due_date: string
+          grace_days?: number
+          id?: string
+          late_fee_percent?: number
+          paid_at?: string | null
+          paid_total?: number | null
+          principal: number
+          sale_id: string
+          status?: string
+          store_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          customer_id?: string
+          daily_interest_percent?: number
+          due_date?: string
+          grace_days?: number
+          id?: string
+          late_fee_percent?: number
+          paid_at?: string | null
+          paid_total?: number | null
+          principal?: number
+          sale_id?: string
+          status?: string
+          store_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_receivables_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_receivables_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "commercial_records"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_receivables_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: true
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_receivables_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customer_portal_links: {
+        Row: {
+          company_id: string
+          customer_id: string
+          email: string
+          expires_at: string | null
+          invitation_hash: string | null
+          linked_at: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          customer_id: string
+          email: string
+          expires_at?: string | null
+          invitation_hash?: string | null
+          linked_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          company_id?: string
+          customer_id?: string
+          email?: string
+          expires_at?: string | null
+          invitation_hash?: string | null
+          linked_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_portal_links_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_portal_links_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: true
+            referencedRelation: "commercial_records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       employees: {
         Row: {
           active: boolean
@@ -1455,6 +1640,49 @@ export type Database = {
           },
         ]
       }
+      store_credit_settings: {
+        Row: {
+          company_id: string
+          daily_interest_percent: number
+          grace_days: number
+          late_fee_percent: number
+          store_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          daily_interest_percent?: number
+          grace_days?: number
+          late_fee_percent?: number
+          store_id: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          daily_interest_percent?: number
+          grace_days?: number
+          late_fee_percent?: number
+          store_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_credit_settings_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_credit_settings_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: true
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stores: {
         Row: {
           active: boolean
@@ -1630,6 +1858,36 @@ export type Database = {
         Args: { p_name: string; p_store: string }
         Returns: string
       }
+      credit_amounts: {
+        Args: {
+          p_as_of: string
+          p_daily: number
+          p_due: string
+          p_fee: number
+          p_grace: number
+          p_principal: number
+        }
+        Returns: Json
+      }
+      credit_claim: { Args: { p_token: string }; Returns: boolean }
+      credit_invite: { Args: { p_customer: string }; Returns: string }
+      credit_list: {
+        Args: { p_company?: string; p_page?: number }
+        Returns: Json
+      }
+      credit_settle: {
+        Args: {
+          p_amount: number
+          p_debt: string
+          p_method: string
+          p_note: string
+        }
+        Returns: boolean
+      }
+      credit_validate_payment: {
+        Args: { p_company: string; p_pay: Json }
+        Returns: undefined
+      }
       dashboard_summary: { Args: { p_company: string }; Returns: Json }
       decide_authorization: {
         Args: { p_approve: boolean; p_id: string; p_note: string }
@@ -1731,6 +1989,13 @@ export type Database = {
       pdv_open: {
         Args: { p_opening: number; p_operator?: string; p_register: string }
         Returns: string
+      }
+      pdv_register_availability: {
+        Args: { p_company: string }
+        Returns: {
+          occupied: boolean
+          register_id: string
+        }[]
       }
       pdv_request_sale_cancel: {
         Args: { p_reason: string; p_sale: string }

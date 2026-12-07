@@ -44,6 +44,7 @@ use the editor.
 - Keep /pdv outside AppShell but under the existing auth guard; all POS writes use persisted, revision-locked carts through pdv_command, never client-owned cart state or legacy sale RPCs, to prevent authorization bypasses.
 - Scope POS supervision to active owner/manager/fiscal roles and per-action company permissions in the database; consume approvals atomically against the exact session, sale token and revision, so concurrent supervisors cannot reuse them.
 - Use private, data-free POS broadcasts to invalidate RLS-scoped queries; debounce refreshes and refetch on reconnect, so operators never receive other operators’ cart rows.
+- Enforce one open session per operator with a database unique index and idempotent pdv_open; read register availability through the company-authorized data-free RPC rather than exposing other operators' sessions.
 - Package Windows as an isolated Electron shell loading the published /pdv URL; keep credentials out of the package and require network access, because the app uses hosted authenticated services.
 
 - Resolve company commercial profiles from the shared segment catalog plus validated overrides; keep one PDV and enforce enabled resources in database writes.

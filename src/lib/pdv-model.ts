@@ -1,4 +1,4 @@
-import { lineTotal, computeChange, type PayMethod } from "./pdv";
+import { lineTotal, computeChange, type SalePayMethod } from "./pdv";
 export type PdvItem = {
   id: string;
   product_id: string;
@@ -11,7 +11,7 @@ export type PdvItem = {
   item_kind?: string;
   unit?: string;
 };
-export type PdvPayment = { method: PayMethod; amount: number };
+export type PdvPayment = { method: SalePayMethod; amount: number; customer_id?: string; due_date?: string };
 export type PdvCart = {
   session_id: string;
   company_id: string;
@@ -28,6 +28,10 @@ export type PdvCart = {
   commercial_context?: Record<string, unknown>;
 };
 export const roundMoney = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+// Availability reveals no other operator/session details. Missing rows fail closed.
+export function registerIsOccupied(availability: { register_id: string; occupied: boolean }[], id: string) {
+  return availability.find((r) => r.register_id === id)?.occupied !== false;
+}
 export function cartTotals(items: PdvItem[], discount = 0, surcharge = 0) {
   const subtotal = roundMoney(
     items.reduce((sum, item) => sum + lineTotal(item.unit_price, item.quantity) - item.discount, 0),

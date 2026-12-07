@@ -31,13 +31,14 @@ import { usePdvLive } from "@/hooks/use-pdv-live";
 import { pdvDataQuery, pdvHistoryQuery } from "@/lib/pdv-queries";
 import { productsQuery } from "@/lib/queries";
 import { brl, dt, errMsg, qty } from "@/lib/format";
-import { PAY_LABELS, type PayMethod } from "@/lib/pdv";
+import { PAY_LABELS, type SalePayMethod } from "@/lib/pdv";
 import {
   ACTION_LABELS,
   STAGE_LABELS,
   cartTotals,
   paymentSummary,
   validQuantity,
+  registerIsOccupied,
   type PdvItem,
   type PdvPayment,
 } from "@/lib/pdv-model";
@@ -148,6 +149,8 @@ function PdvPage() {
   const owner = ctx.roles.includes("proprietario");
   const connected = usePdvLive(ctx.company_id);
   const ownSession = data.sessions.find((s) => s.operator_id === user.id && s.status === "aberto");
+  const occupied = (id: string) => registerIsOccupied(data.availability, id);
+  const freeRegisters = data.registers.filter((r) => !occupied(r.id));
   const session =
     supervisor && search.caixa ? data.sessions.find((s) => s.id === search.caixa) : ownSession;
   const cart = data.carts.find((c) => c.session_id === session?.id);
@@ -180,7 +183,9 @@ function PdvPage() {
   const [register, setRegister] = useState("");
   const [opening, setOpening] = useState("0");
   const [selectedOperator, setSelectedOperator] = useState(user.id);
-  const [method, setMethod] = useState<PayMethod>("dinheiro");
+  const [method, setMethod] = useState<SalePayMethod>("dinheiro");
+  const [creditCustomer, setCreditCustomer] = useState("");
+  const [creditDue, setCreditDue] = useState("");
   const [paymentAmount, setPaymentAmount] = useState("");
   const [receiptId, setReceiptId] = useState("");
   const [cfg, setCfg] = useState({
@@ -236,20 +241,24 @@ function PdvPage() {
   });
   const openMutation = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.rpc("pdv_open", {
+      const existing = data.sessions.find((s) => s.operator_id === selectedOperator && s.status === "aberto");
+      if (existing) return { id: existing.id, resumed: true };
+      const { data: id, error } = await supabase.rpc("pdv_open", {
         p_register: register,
         p_opening: Number(opening),
         p_operator: selectedOperator,
       });
       if (error) throw error;
+      return { id, resumed: false };
     },
-    onSuccess: async () => {
+    onSuccess: async ({ id, resumed }) => {
       await refresh();
       setModal("");
-      toast.success("Caixa aberto");
+      await navigate({ search: (prev) => ({ ...prev, view: "venda", caixa: selectedOperator === user.id ? "" : id }) });
+      toast.success(resumed ? "Você voltou ao caixa já aberto" : "Caixa disponível para atendimento");
       focus();
     },
-    onError: (e) => toast.error(errMsg(e)),
+    onError: async (e) => { toast.error(errMsg(e)); await refresh(); },
   });
   const settingsMutation = useMutation({
     mutationFn: async () => {
@@ -603,16 +612,11 @@ function PdvPage() {
                 </p>
                 <Button
                   className="mt-6"
-                  disabled={fiscalOnly}
+                  disabled={fiscalOnly || !freeRegisters.length}
                   size="pos"
                   onClick={() => {
                     setRegister(
-                      data.registers.find(
-                        (r) =>
-                          !data.sessions.some(
-                            (s) => s.register_id === r.id && s.status === "aberto",
-                          ),
-                      )?.id ?? "",
+                      freeRegisters[0]?.id ?? "",
                     );
                     setSelectedOperator(user.id);
                     setModal("open");
@@ -623,6 +627,11 @@ function PdvPage() {
                 {!data.registers.length && (
                   <p className="mt-4 text-sm text-destructive">
                     Cadastre uma loja e um caixa na área Lojas antes de iniciar.
+                  </p>
+                )}
+                {data.registers.length > 0 && !freeRegisters.length && !fiscalOnly && (
+                  <p className="mt-4 text-sm text-destructive" role="status">
+                    Todos os caixas estão ocupados. O administrador precisa cadastrar outro caixa em Lojas ou aguardar um caixa ser fechado.
                   </p>
                 )}
                 <p className="mt-6 text-xs text-muted-foreground">
@@ -963,12 +972,10 @@ function PdvPage() {
                     <option
                       key={r.id}
                       value={r.id}
-                      disabled={data.sessions.some(
-                        (s) => s.register_id === r.id && s.status === "aberto",
-                      )}
+                      disabled={occupied(r.id)}
                     >
                       {r.stores?.name} · {r.name}
-                      {data.sessions.some((s) => s.register_id === r.id && s.status === "aberto")
+                      {occupied(r.id)
                         ? " (ocupado)"
                         : ""}
                     </option>
@@ -1157,7 +1164,7 @@ function PdvPage() {
                   if (!Number.isFinite(n) || n <= 0) return;
                   command.mutate({
                     action: "payments",
-                    payload: { payments: [...(cart?.payments ?? []), { method, amount: n }] },
+                    payload: { payments: [...(cart?.payments ?? []), { method, amount: n, ...(method === "fiado" ? { customer_id: creditCustomer, due_date: creditDue } : {}) }] },
                   });
                   setPaymentAmount("");
                 }}
@@ -1169,7 +1176,7 @@ function PdvPage() {
                     id="pay-method"
                     className="h-10 w-full rounded-md border bg-background px-2"
                     value={method}
-                    onChange={(e) => setMethod(e.target.value as PayMethod)}
+                    onChange={(e) => setMethod(e.target.value as SalePayMethod)}
                   >
                     {Object.entries(PAY_LABELS).map(([key, label]) => (
                       <option key={key} value={key}>
@@ -1179,7 +1186,7 @@ function PdvPage() {
                   </select>
                 </div>
                 <div>
-                  <Label htmlFor="pay-amount">Valor recebido</Label>
+                  <Label htmlFor="pay-amount">{method === "fiado" ? "Valor fiado" : "Valor recebido"}</Label>
                   <Input
                     id="pay-amount"
                     type="number"
@@ -1199,6 +1206,11 @@ function PdvPage() {
                   <Plus />
                 </Button>
               </form>
+              {method === "fiado" && <div className="grid gap-3 sm:grid-cols-2">
+                <div><Label htmlFor="credit-customer">Cliente do fiado</Label><select id="credit-customer" required value={creditCustomer} onChange={e=>setCreditCustomer(e.target.value)} className="h-10 w-full rounded-md border bg-background px-3"><option value="">Selecione o cliente</option>{commercialRecords.filter(r=>r.kind==="customer"&&!['cancelado','inativo'].includes(r.status)).map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></div>
+                <div><Label htmlFor="credit-due">Vencimento do fiado</Label><Input id="credit-due" type="date" required value={creditDue} onChange={e=>setCreditDue(e.target.value)}/></div>
+                <p className="text-xs text-muted-foreground sm:col-span-2">Escolha cliente e vencimento antes de adicionar o pagamento. Fiado não é dinheiro recebido; juros e tolerância seguem a configuração desta loja.</p>
+              </div>}
               {(cart?.payments ?? []).map((p, i) => (
                 <div
                   key={i}

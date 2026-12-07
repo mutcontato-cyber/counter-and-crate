@@ -141,6 +141,20 @@
       "when": 1796674502890,
       "tag": "0019_request_finalized_sale_cancellation",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796675376001,
+      "tag": "0020_resume_operator_cash_session_and_register_availability",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796675864169,
+      "tag": "0021_store_credit_customer_portal_and_daily_interest",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,5 @@
 import { BusinessProfileEditor } from "@/components/pdv/BusinessProfileEditor";
+import { CreditSettings } from "@/components/pdv/CreditSettings";
 import { businessQuery } from "@/lib/business-queries";
 import { companyQuery } from "@/hooks/use-company";
 import { createFileRoute } from "@tanstack/react-router";
@@ -94,6 +95,7 @@ function Config() {
           (NF-e/NFC-e), TEF e Pix serão configuradas na Etapa 4.
         </p>
       </Panel>
+      {ctx.roles.includes("proprietario") && <CreditSettings company={ctx.company_id}/>}
     </>
   );
 }

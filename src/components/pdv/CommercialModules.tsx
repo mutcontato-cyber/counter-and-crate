@@ -59,6 +59,8 @@ export function CommercialModules({
   const kind = kinds.find((k) => k === search.resource) ?? kinds[0];
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
+  const [inviteLink,setInviteLink]=useState("");
+  const invite=useMutation({mutationFn:async(id:string)=>{const r=await supabase.rpc("credit_invite",{p_customer:id});if(r.error)throw r.error;return r.data;},onSuccess:token=>{setInviteLink(window.location.origin+"/acesso-cliente?convite="+encodeURIComponent(token));toast.success("Convite criado. Compartilhe somente com este cliente");},onError:e=>toast.error(errMsg(e))});
   const save = useMutation({
     mutationFn: async () => {
       if (!kind) throw new Error("Recurso desativado");
@@ -262,6 +264,7 @@ export function CommercialModules({
         </form>
       )}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {inviteLink&&<div className="rounded-xl border bg-card p-4 md:col-span-2 xl:col-span-3"><Label htmlFor="customer-invitation">Convite privado do cliente · válido por 7 dias</Label><Input id="customer-invitation" readOnly value={inviteLink}/><p className="mt-2 text-xs text-muted-foreground">Somente o e-mail cadastrado para este cliente pode aceitar. Compartilhe por um canal privado; gerar outro convite invalida o anterior.</p><Button type="button" variant="outline" className="mt-2" onClick={()=>setInviteLink("")}>Ocultar convite</Button></div>}
         {data
           .filter((r) => r.kind === kind)
           .sort((a, b) => (a.starts_at ?? a.name).localeCompare(b.starts_at ?? b.name))
@@ -273,6 +276,7 @@ export function CommercialModules({
                   {r.status.replace("_", " ")}
                 </span>
               </div>
+              {kind==="customer"&&!readOnly&&<Button variant="outline" className="mt-3" disabled={invite.isPending} onClick={()=>invite.mutate(r.id)}>Gerar acesso do cliente</Button>}
               {r.customer_id && (
                 <p className="mt-2 text-sm">
                   Cliente: {data.find((c) => c.id === r.customer_id)?.name}

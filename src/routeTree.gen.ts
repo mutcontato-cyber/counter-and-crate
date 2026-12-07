@@ -11,10 +11,12 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AcessoClienteRouteImport } from './routes/acesso-cliente'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/_app'
+import { Route as AuthenticatedClienteRouteImport } from './routes/_authenticated/cliente'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
 import { Route as AuthenticatedPdvRouteImport } from './routes/_authenticated/pdv'
 import { Route as AuthenticatedAppAuditoriaRouteImport } from './routes/_authenticated/_app/auditoria'
@@ -22,6 +24,7 @@ import { Route as AuthenticatedAppAutorizacoesRouteImport } from './routes/_auth
 import { Route as AuthenticatedAppConfiguracoesRouteImport } from './routes/_authenticated/_app/configuracoes'
 import { Route as AuthenticatedAppCustosRouteImport } from './routes/_authenticated/_app/custos'
 import { Route as AuthenticatedAppEstoqueRouteImport } from './routes/_authenticated/_app/estoque'
+import { Route as AuthenticatedAppFiadoRouteImport } from './routes/_authenticated/_app/fiado'
 import { Route as AuthenticatedAppFinanceiroRouteImport } from './routes/_authenticated/_app/financeiro'
 import { Route as AuthenticatedAppFornecedoresRouteImport } from './routes/_authenticated/_app/fornecedores'
 import { Route as AuthenticatedAppFuncionariosRouteImport } from './routes/_authenticated/_app/funcionarios'
@@ -41,6 +44,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AcessoClienteRoute = AcessoClienteRouteImport.update({
+  id: '/acesso-cliente',
+  path: '/acesso-cliente',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
@@ -58,6 +66,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 } as any)
 const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedClienteRoute = AuthenticatedClienteRouteImport.update({
+  id: '/cliente',
+  path: '/cliente',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
@@ -96,6 +109,11 @@ const AuthenticatedAppCustosRoute = AuthenticatedAppCustosRouteImport.update({
 const AuthenticatedAppEstoqueRoute = AuthenticatedAppEstoqueRouteImport.update({
   id: '/estoque',
   path: '/estoque',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppFiadoRoute = AuthenticatedAppFiadoRouteImport.update({
+  id: '/fiado',
+  path: '/fiado',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
 const AuthenticatedAppFinanceiroRoute =
@@ -153,9 +171,11 @@ const AuthenticatedAppProdutosNovoRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/acesso-cliente': typeof AcessoClienteRoute
   '/auth': typeof AuthRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/cliente': typeof AuthenticatedClienteRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/pdv': typeof AuthenticatedPdvRoute
   '/auditoria': typeof AuthenticatedAppAuditoriaRoute
@@ -163,6 +183,7 @@ export interface FileRoutesByFullPath {
   '/configuracoes': typeof AuthenticatedAppConfiguracoesRoute
   '/custos': typeof AuthenticatedAppCustosRoute
   '/estoque': typeof AuthenticatedAppEstoqueRoute
+  '/fiado': typeof AuthenticatedAppFiadoRoute
   '/financeiro': typeof AuthenticatedAppFinanceiroRoute
   '/fornecedores': typeof AuthenticatedAppFornecedoresRoute
   '/funcionarios': typeof AuthenticatedAppFuncionariosRoute
@@ -175,9 +196,11 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/acesso-cliente': typeof AcessoClienteRoute
   '/auth': typeof AuthRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/cliente': typeof AuthenticatedClienteRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/pdv': typeof AuthenticatedPdvRoute
   '/auditoria': typeof AuthenticatedAppAuditoriaRoute
@@ -185,6 +208,7 @@ export interface FileRoutesByTo {
   '/configuracoes': typeof AuthenticatedAppConfiguracoesRoute
   '/custos': typeof AuthenticatedAppCustosRoute
   '/estoque': typeof AuthenticatedAppEstoqueRoute
+  '/fiado': typeof AuthenticatedAppFiadoRoute
   '/financeiro': typeof AuthenticatedAppFinanceiroRoute
   '/fornecedores': typeof AuthenticatedAppFornecedoresRoute
   '/funcionarios': typeof AuthenticatedAppFuncionariosRoute
@@ -199,10 +223,12 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/acesso-cliente': typeof AcessoClienteRoute
   '/auth': typeof AuthRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/_app': typeof AuthenticatedAppRouteWithChildren
+  '/_authenticated/cliente': typeof AuthenticatedClienteRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/_authenticated/pdv': typeof AuthenticatedPdvRoute
   '/_authenticated/_app/auditoria': typeof AuthenticatedAppAuditoriaRoute
@@ -210,6 +236,7 @@ export interface FileRoutesById {
   '/_authenticated/_app/configuracoes': typeof AuthenticatedAppConfiguracoesRoute
   '/_authenticated/_app/custos': typeof AuthenticatedAppCustosRoute
   '/_authenticated/_app/estoque': typeof AuthenticatedAppEstoqueRoute
+  '/_authenticated/_app/fiado': typeof AuthenticatedAppFiadoRoute
   '/_authenticated/_app/financeiro': typeof AuthenticatedAppFinanceiroRoute
   '/_authenticated/_app/fornecedores': typeof AuthenticatedAppFornecedoresRoute
   '/_authenticated/_app/funcionarios': typeof AuthenticatedAppFuncionariosRoute
@@ -224,9 +251,11 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/acesso-cliente'
     | '/auth'
     | '/forgot-password'
     | '/reset-password'
+    | '/cliente'
     | '/onboarding'
     | '/pdv'
     | '/auditoria'
@@ -234,6 +263,7 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/custos'
     | '/estoque'
+    | '/fiado'
     | '/financeiro'
     | '/fornecedores'
     | '/funcionarios'
@@ -246,9 +276,11 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/acesso-cliente'
     | '/auth'
     | '/forgot-password'
     | '/reset-password'
+    | '/cliente'
     | '/onboarding'
     | '/pdv'
     | '/auditoria'
@@ -256,6 +288,7 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/custos'
     | '/estoque'
+    | '/fiado'
     | '/financeiro'
     | '/fornecedores'
     | '/funcionarios'
@@ -269,10 +302,12 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/acesso-cliente'
     | '/auth'
     | '/forgot-password'
     | '/reset-password'
     | '/_authenticated/_app'
+    | '/_authenticated/cliente'
     | '/_authenticated/onboarding'
     | '/_authenticated/pdv'
     | '/_authenticated/_app/auditoria'
@@ -280,6 +315,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/configuracoes'
     | '/_authenticated/_app/custos'
     | '/_authenticated/_app/estoque'
+    | '/_authenticated/_app/fiado'
     | '/_authenticated/_app/financeiro'
     | '/_authenticated/_app/fornecedores'
     | '/_authenticated/_app/funcionarios'
@@ -294,6 +330,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AcessoClienteRoute: typeof AcessoClienteRoute
   AuthRoute: typeof AuthRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -313,6 +350,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/acesso-cliente': {
+      id: '/acesso-cliente'
+      path: '/acesso-cliente'
+      fullPath: '/acesso-cliente'
+      preLoaderRoute: typeof AcessoClienteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -341,6 +385,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedAppRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/cliente': {
+      id: '/_authenticated/cliente'
+      path: '/cliente'
+      fullPath: '/cliente'
+      preLoaderRoute: typeof AuthenticatedClienteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/onboarding': {
@@ -390,6 +441,13 @@ declare module '@tanstack/react-router' {
       path: '/estoque'
       fullPath: '/estoque'
       preLoaderRoute: typeof AuthenticatedAppEstoqueRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/_app/fiado': {
+      id: '/_authenticated/_app/fiado'
+      path: '/fiado'
+      fullPath: '/fiado'
+      preLoaderRoute: typeof AuthenticatedAppFiadoRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/_app/financeiro': {
@@ -464,6 +522,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppConfiguracoesRoute: typeof AuthenticatedAppConfiguracoesRoute
   AuthenticatedAppCustosRoute: typeof AuthenticatedAppCustosRoute
   AuthenticatedAppEstoqueRoute: typeof AuthenticatedAppEstoqueRoute
+  AuthenticatedAppFiadoRoute: typeof AuthenticatedAppFiadoRoute
   AuthenticatedAppFinanceiroRoute: typeof AuthenticatedAppFinanceiroRoute
   AuthenticatedAppFornecedoresRoute: typeof AuthenticatedAppFornecedoresRoute
   AuthenticatedAppFuncionariosRoute: typeof AuthenticatedAppFuncionariosRoute
@@ -481,6 +540,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppConfiguracoesRoute: AuthenticatedAppConfiguracoesRoute,
   AuthenticatedAppCustosRoute: AuthenticatedAppCustosRoute,
   AuthenticatedAppEstoqueRoute: AuthenticatedAppEstoqueRoute,
+  AuthenticatedAppFiadoRoute: AuthenticatedAppFiadoRoute,
   AuthenticatedAppFinanceiroRoute: AuthenticatedAppFinanceiroRoute,
   AuthenticatedAppFornecedoresRoute: AuthenticatedAppFornecedoresRoute,
   AuthenticatedAppFuncionariosRoute: AuthenticatedAppFuncionariosRoute,
@@ -497,12 +557,14 @@ const AuthenticatedAppRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAppRoute: typeof AuthenticatedAppRouteWithChildren
+  AuthenticatedClienteRoute: typeof AuthenticatedClienteRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
   AuthenticatedPdvRoute: typeof AuthenticatedPdvRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAppRoute: AuthenticatedAppRouteWithChildren,
+  AuthenticatedClienteRoute: AuthenticatedClienteRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
   AuthenticatedPdvRoute: AuthenticatedPdvRoute,
 }
@@ -513,6 +575,7 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AcessoClienteRoute: AcessoClienteRoute,
   AuthRoute: AuthRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   ResetPasswordRoute: ResetPasswordRoute,
