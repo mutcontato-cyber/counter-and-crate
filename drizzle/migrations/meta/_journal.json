@@ -155,6 +155,20 @@
       "when": 1796675864169,
       "tag": "0021_store_credit_customer_portal_and_daily_interest",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796676794531,
+      "tag": "0022_allow_all_pos_payment_methods",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796676858690,
+      "tag": "0023_payment_center_foundation",
+      "breakpoints": true
     }
   ]
 }

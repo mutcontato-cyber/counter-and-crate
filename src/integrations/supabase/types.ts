@@ -858,6 +858,331 @@ export type Database = {
           },
         ]
       }
+      payment_accounts: {
+        Row: {
+          account_label: string | null
+          active: boolean
+          company_id: string
+          created_at: string
+          display_name: string
+          environment: string
+          id: string
+          is_default: boolean
+          methods: string[]
+          provider: string
+          receiving_account: string | null
+          status: string
+          status_detail: string | null
+          updated_at: string
+          verified_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          account_label?: string | null
+          active?: boolean
+          company_id: string
+          created_at?: string
+          display_name: string
+          environment?: string
+          id?: string
+          is_default?: boolean
+          methods?: string[]
+          provider: string
+          receiving_account?: string | null
+          status?: string
+          status_detail?: string | null
+          updated_at?: string
+          verified_at?: string | null
+        }
+        Update: {
+          account_label?: string | null
+          active?: boolean
+          company_id?: string
+          created_at?: string
+          display_name?: string
+          environment?: string
+          id?: string
+          is_default?: boolean
+          methods?: string[]
+          provider?: string
+          receiving_account?: string | null
+          status?: string
+          status_detail?: string | null
+          updated_at?: string
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_accounts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_fees: {
+        Row: {
+          account_id: string
+          anticipation_percent: number | null
+          company_id: string
+          fixed_amount: number
+          id: string
+          installments: number
+          method: string
+          percent: number
+          settlement_days: number
+          source: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          anticipation_percent?: number | null
+          company_id: string
+          fixed_amount?: number
+          id?: string
+          installments?: number
+          method: string
+          percent: number
+          settlement_days?: number
+          source?: string
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          anticipation_percent?: number | null
+          company_id?: string
+          fixed_amount?: number
+          id?: string
+          installments?: number
+          method?: string
+          percent?: number
+          settlement_days?: number
+          source?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_fees_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "payment_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_fees_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_operator_access: {
+        Row: {
+          account_id: string
+          company_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          company_id: string
+          user_id: string
+        }
+        Update: {
+          account_id?: string
+          company_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_operator_access_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "payment_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_operator_access_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_settlements: {
+        Row: {
+          account_id: string
+          company_id: string
+          destination: string | null
+          expected_date: string | null
+          fee_amount: number
+          gross_amount: number
+          id: string
+          net_amount: number
+          provider_reference: string | null
+          settled_date: string | null
+          status: string
+          transaction_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          company_id: string
+          destination?: string | null
+          expected_date?: string | null
+          fee_amount?: number
+          gross_amount: number
+          id?: string
+          net_amount: number
+          provider_reference?: string | null
+          settled_date?: string | null
+          status?: string
+          transaction_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          company_id?: string
+          destination?: string | null
+          expected_date?: string | null
+          fee_amount?: number
+          gross_amount?: number
+          id?: string
+          net_amount?: number
+          provider_reference?: string | null
+          settled_date?: string | null
+          status?: string
+          transaction_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_settlements_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "payment_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_settlements_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_settlements_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "payment_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_transactions: {
+        Row: {
+          account_id: string
+          amount: number
+          company_id: string
+          confirmed_at: string | null
+          created_at: string
+          environment: string
+          fee_amount: number | null
+          id: string
+          idempotency_key: string
+          installments: number
+          method: string
+          net_amount: number | null
+          operator_id: string
+          provider_reference: string | null
+          sale_id: string | null
+          sale_token: string | null
+          session_id: string | null
+          status: string
+          terminal_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          amount: number
+          company_id: string
+          confirmed_at?: string | null
+          created_at?: string
+          environment: string
+          fee_amount?: number | null
+          id?: string
+          idempotency_key: string
+          installments?: number
+          method: string
+          net_amount?: number | null
+          operator_id: string
+          provider_reference?: string | null
+          sale_id?: string | null
+          sale_token?: string | null
+          session_id?: string | null
+          status?: string
+          terminal_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          amount?: number
+          company_id?: string
+          confirmed_at?: string | null
+          created_at?: string
+          environment?: string
+          fee_amount?: number | null
+          id?: string
+          idempotency_key?: string
+          installments?: number
+          method?: string
+          net_amount?: number | null
+          operator_id?: string
+          provider_reference?: string | null
+          sale_id?: string | null
+          sale_token?: string | null
+          session_id?: string | null
+          status?: string
+          terminal_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_transactions_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "payment_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_transactions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_transactions_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_transactions_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "cash_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pdv_carts: {
         Row: {
           commercial_context: NonNullable<Json>

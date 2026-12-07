@@ -29,6 +29,7 @@ import { Route as AuthenticatedAppFinanceiroRouteImport } from './routes/_authen
 import { Route as AuthenticatedAppFornecedoresRouteImport } from './routes/_authenticated/_app/fornecedores'
 import { Route as AuthenticatedAppFuncionariosRouteImport } from './routes/_authenticated/_app/funcionarios'
 import { Route as AuthenticatedAppLojasRouteImport } from './routes/_authenticated/_app/lojas'
+import { Route as AuthenticatedAppPagamentosRouteImport } from './routes/_authenticated/_app/pagamentos'
 import { Route as AuthenticatedAppPainelRouteImport } from './routes/_authenticated/_app/painel'
 import { Route as AuthenticatedAppModuloSlugRouteImport } from './routes/_authenticated/_app/modulo.$slug'
 import { Route as AuthenticatedAppProdutosIndexRouteImport } from './routes/_authenticated/_app/produtos.index'
@@ -139,6 +140,12 @@ const AuthenticatedAppLojasRoute = AuthenticatedAppLojasRouteImport.update({
   path: '/lojas',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const AuthenticatedAppPagamentosRoute =
+  AuthenticatedAppPagamentosRouteImport.update({
+    id: '/pagamentos',
+    path: '/pagamentos',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppPainelRoute = AuthenticatedAppPainelRouteImport.update({
   id: '/painel',
   path: '/painel',
@@ -188,6 +195,7 @@ export interface FileRoutesByFullPath {
   '/fornecedores': typeof AuthenticatedAppFornecedoresRoute
   '/funcionarios': typeof AuthenticatedAppFuncionariosRoute
   '/lojas': typeof AuthenticatedAppLojasRoute
+  '/pagamentos': typeof AuthenticatedAppPagamentosRoute
   '/painel': typeof AuthenticatedAppPainelRoute
   '/modulo/$slug': typeof AuthenticatedAppModuloSlugRoute
   '/produtos/$id': typeof AuthenticatedAppProdutosIdRoute
@@ -213,6 +221,7 @@ export interface FileRoutesByTo {
   '/fornecedores': typeof AuthenticatedAppFornecedoresRoute
   '/funcionarios': typeof AuthenticatedAppFuncionariosRoute
   '/lojas': typeof AuthenticatedAppLojasRoute
+  '/pagamentos': typeof AuthenticatedAppPagamentosRoute
   '/painel': typeof AuthenticatedAppPainelRoute
   '/modulo/$slug': typeof AuthenticatedAppModuloSlugRoute
   '/produtos/$id': typeof AuthenticatedAppProdutosIdRoute
@@ -241,6 +250,7 @@ export interface FileRoutesById {
   '/_authenticated/_app/fornecedores': typeof AuthenticatedAppFornecedoresRoute
   '/_authenticated/_app/funcionarios': typeof AuthenticatedAppFuncionariosRoute
   '/_authenticated/_app/lojas': typeof AuthenticatedAppLojasRoute
+  '/_authenticated/_app/pagamentos': typeof AuthenticatedAppPagamentosRoute
   '/_authenticated/_app/painel': typeof AuthenticatedAppPainelRoute
   '/_authenticated/_app/modulo/$slug': typeof AuthenticatedAppModuloSlugRoute
   '/_authenticated/_app/produtos/$id': typeof AuthenticatedAppProdutosIdRoute
@@ -268,6 +278,7 @@ export interface FileRouteTypes {
     | '/fornecedores'
     | '/funcionarios'
     | '/lojas'
+    | '/pagamentos'
     | '/painel'
     | '/modulo/$slug'
     | '/produtos/$id'
@@ -293,6 +304,7 @@ export interface FileRouteTypes {
     | '/fornecedores'
     | '/funcionarios'
     | '/lojas'
+    | '/pagamentos'
     | '/painel'
     | '/modulo/$slug'
     | '/produtos/$id'
@@ -320,6 +332,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/fornecedores'
     | '/_authenticated/_app/funcionarios'
     | '/_authenticated/_app/lojas'
+    | '/_authenticated/_app/pagamentos'
     | '/_authenticated/_app/painel'
     | '/_authenticated/_app/modulo/$slug'
     | '/_authenticated/_app/produtos/$id'
@@ -478,6 +491,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppLojasRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/_app/pagamentos': {
+      id: '/_authenticated/_app/pagamentos'
+      path: '/pagamentos'
+      fullPath: '/pagamentos'
+      preLoaderRoute: typeof AuthenticatedAppPagamentosRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/_app/painel': {
       id: '/_authenticated/_app/painel'
       path: '/painel'
@@ -527,6 +547,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppFornecedoresRoute: typeof AuthenticatedAppFornecedoresRoute
   AuthenticatedAppFuncionariosRoute: typeof AuthenticatedAppFuncionariosRoute
   AuthenticatedAppLojasRoute: typeof AuthenticatedAppLojasRoute
+  AuthenticatedAppPagamentosRoute: typeof AuthenticatedAppPagamentosRoute
   AuthenticatedAppPainelRoute: typeof AuthenticatedAppPainelRoute
   AuthenticatedAppModuloSlugRoute: typeof AuthenticatedAppModuloSlugRoute
   AuthenticatedAppProdutosIdRoute: typeof AuthenticatedAppProdutosIdRoute
@@ -545,6 +566,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppFornecedoresRoute: AuthenticatedAppFornecedoresRoute,
   AuthenticatedAppFuncionariosRoute: AuthenticatedAppFuncionariosRoute,
   AuthenticatedAppLojasRoute: AuthenticatedAppLojasRoute,
+  AuthenticatedAppPagamentosRoute: AuthenticatedAppPagamentosRoute,
   AuthenticatedAppPainelRoute: AuthenticatedAppPainelRoute,
   AuthenticatedAppModuloSlugRoute: AuthenticatedAppModuloSlugRoute,
   AuthenticatedAppProdutosIdRoute: AuthenticatedAppProdutosIdRoute,

@@ -45,6 +45,9 @@ use the editor.
 - Scope POS supervision to active owner/manager/fiscal roles and per-action company permissions in the database; consume approvals atomically against the exact session, sale token and revision, so concurrent supervisors cannot reuse them.
 - Use private, data-free POS broadcasts to invalidate RLS-scoped queries; debounce refreshes and refetch on reconnect, so operators never receive other operators’ cart rows.
 - Enforce one open session per operator with a database unique index and idempotent pdv_open; read register availability through the company-authorized data-free RPC rather than exposing other operators' sessions.
+- Record fiado as a sale payment that creates a credit_receivables row inside pdv_command; freeze each store's simple daily interest/single late fee/grace terms on the debt and compute amounts in one SQL function mirrored by src/lib/credit.ts, so settings changes never rewrite old debts.
+- Customer portal access is linked only through hashed single-use invites matching the customer's email (credit_claim); portal reads go through credit_list, never direct staff tables.
+- Payment Center: payment_accounts status/verification is writable only by server code after real provider authentication (guard trigger); transactions and settlements are server-written only, and checkout lists institutions via checkoutAccounts, so nothing can appear connected or approved without the provider.
 - Package Windows as an isolated Electron shell loading the published /pdv URL; keep credentials out of the package and require network access, because the app uses hosted authenticated services.
 
 - Resolve company commercial profiles from the shared segment catalog plus validated overrides; keep one PDV and enforce enabled resources in database writes.

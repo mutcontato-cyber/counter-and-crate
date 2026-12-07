@@ -57,6 +57,7 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { PdvSupervision } from "@/components/pdv/PdvSupervision";
+import { PaymentInstitutions } from "@/components/pdv/PaymentInstitutions";
 
 export const Route = createFileRoute("/_authenticated/pdv")({
   validateSearch: (s) => ({
@@ -1206,6 +1207,7 @@ function PdvPage() {
                   <Plus />
                 </Button>
               </form>
+              {["pix_manual","debito_manual","credito_manual"].includes(method) && <PaymentInstitutions company={ctx.company_id} modality={method === "pix_manual" ? "pix" : method === "debito_manual" ? "debito" : "credito"} userId={user.id} supervisor={supervisor} />}
               {method === "fiado" && <div className="grid gap-3 sm:grid-cols-2">
                 <div><Label htmlFor="credit-customer">Cliente do fiado</Label><select id="credit-customer" required value={creditCustomer} onChange={e=>setCreditCustomer(e.target.value)} className="h-10 w-full rounded-md border bg-background px-3"><option value="">Selecione o cliente</option>{commercialRecords.filter(r=>r.kind==="customer"&&!['cancelado','inativo'].includes(r.status)).map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></div>
                 <div><Label htmlFor="credit-due">Vencimento do fiado</Label><Input id="credit-due" type="date" required value={creditDue} onChange={e=>setCreditDue(e.target.value)}/></div>

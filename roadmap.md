@@ -1,12 +1,12 @@
 # Trabalho atual
 - [x] Abertura por funcionário: retomar caixa existente, indicar ocupação e preservar caixas simultâneos.
 - [x] Conferir administrador e gerente acompanhando os itens ao vivo.
-- [ ] Fiado com cliente e vencimento no PDV.
-- [ ] Painel autenticado do cliente: estabelecimentos, compras, saldo, juros e total.
-- [ ] Configuração por loja: juros simples diários ou multa mais juros, com tolerância.
+- [x] Fiado com cliente e vencimento no PDV.
+- [x] Painel autenticado do cliente: estabelecimentos, compras, saldo, juros e total.
+- [x] Configuração por loja: juros simples diários ou multa mais juros, com tolerância.
 - [ ] Pagamento PIX no painel com confirmação segura — aguarda conta de cada comerciante e integração real.
-- [ ] Central de Pagamentos por empresa: provedores, configuração, taxas, contas, padrões e permissões.
-- [ ] Estrutura de transações, liquidações e adaptadores, seleção segura no checkout.
+- [x] Central de Pagamentos por empresa: provedores, configuração, taxas, contas, padrões e permissões.
+- [x] Estrutura de transações, liquidações e adaptadores, seleção segura no checkout.
 - [ ] Integrações reais PIX/TEF/cartões — aguardam credenciais, protocolos oficiais e equipamento local quando necessário.
 - [x] Perfis comerciais por empresa, recursos e nomenclaturas configuráveis.
 - [x] Produtos e serviços, clientes, profissionais, veículos, animais, agenda e ordens de serviço.

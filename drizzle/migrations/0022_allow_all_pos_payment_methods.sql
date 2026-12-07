@@ -1,0 +1,2 @@
+ALTER TABLE public.sale_payments DROP CONSTRAINT sale_payments_method_check;
+ALTER TABLE public.sale_payments ADD CONSTRAINT sale_payments_method_check CHECK (method IN ('dinheiro','pix_manual','debito_manual','credito_manual','vale_alimentacao','vale_refeicao','outros','fiado'));
