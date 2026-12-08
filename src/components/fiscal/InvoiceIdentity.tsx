@@ -8,8 +8,8 @@ export function InvoiceParties({ issuer, recipient, summary }: Pick<InvoiceXml, 
     {parties.map(([title, party]) => <div key={title} className="min-w-0 rounded-md border border-border p-3">
       <h3 className="mb-2 font-semibold">{title}</h3>
       <dl className="space-y-2 text-sm">
-        <div><dt className="text-muted-foreground">Razão social</dt><dd className="break-words font-medium">{party.legalName || 'Não informada no XML'}</dd></div>
         <div><dt className="text-muted-foreground">Nome fantasia</dt><dd className="break-words font-medium"><InvoiceTradeName document={party.document} tradeName={party.tradeName} /></dd></div>
+        <div><dt className="text-muted-foreground">Razão social</dt><dd className="break-words font-medium">{party.legalName || 'Não informada no XML'}</dd></div>
         <div><dt className="text-muted-foreground">CNPJ / CPF</dt><dd className="break-all">{party.document || 'Não informado no XML'}</dd></div>
       </dl>
     </div>)}

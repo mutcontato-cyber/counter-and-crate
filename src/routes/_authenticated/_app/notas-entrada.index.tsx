@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { FileUp } from "lucide-react";
 import { FiscalConnectorPanel } from "@/components/fiscal/FiscalConnectorPanel";
+import { SupplierName } from "@/components/fiscal/SupplierName";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
@@ -114,7 +115,7 @@ function Notas() {
             {rows.map((n) => (
               <TableRow key={n.id}>
                 <TableCell><Link to="/notas-entrada/$id" params={{ id: n.id }} className="font-medium text-primary">{n.number}{n.series ? `/${n.series}` : ""}</Link></TableCell>
-                <TableCell><span className="block">{n.supplier_name}</span><span className="text-xs text-muted-foreground">{n.supplier_cnpj}</span></TableCell>
+                <TableCell><SupplierName document={n.supplier_cnpj ?? ""} legalName={n.supplier_name} /></TableCell>
                 <TableCell>{invoiceDate(n.issued_at)}</TableCell>
                 <TableCell>{dt(n.received_at)}</TableCell>
                 <TableCell className="tabular text-right">{brl(Number(n.total))}</TableCell>
