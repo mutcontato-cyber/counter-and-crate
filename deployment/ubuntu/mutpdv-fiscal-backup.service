@@ -1,0 +1,6 @@
+[Unit]
+Description=MutPDV fiscal encrypted database backup
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/mutpdv-backup-fiscal
+UMask=0077

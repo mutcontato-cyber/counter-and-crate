@@ -1,0 +1,7 @@
+# Deployment rules
+- Build an isolated copy with NITRO_PRESET=node-server; never change the Lovable publish target for VPS deployment, so both environments remain independently deployable.
+- Bind supervised app/connector ports to localhost and expose HTTPS through Nginx; never send certificates or login credentials over public HTTP.
+- Keep Cloud data and authorization intact; never substitute publishable keys for unavailable administrative credentials or claim affected admin operations work externally.
+- Keep environment files root-only and out of source archives; generated encryption material must be transferred privately, never printed.
+- Preserve certificate storage, NSU and keys across upgrades; use consistent SQLite backups and keep keys separate to support recovery.
+- Fiscal service rules remain in services/fiscal-connector/AGENTS.md; a VPS install does not implement manifestation or issuance.

@@ -29,7 +29,16 @@
 - [x] Importar XML real de NF-e de entrada, conferência, divergências e entrada no estoque
 - [x] Conector próprio A1: consulta DF-e, criptografia, NSU persistente e isolamento por empresa
 - [x] Área SEFAZ em Notas de entrada: cadastro do A1 e recebimento dos XML completos sem escolher arquivos
-- [ ] Instalar conector com HTTPS e disco persistente — usuário ainda não tem servidor; aguarda contratação de hospedagem e segredos compartilhados
+- [x] Instalar conector na VPS Ubuntu com HTTPS, disco persistente e segredos protegidos
 - [ ] Validar consulta real à SEFAZ — aguarda instalação e certificado A1 de cada empresa
 - [ ] Manifestação do destinatário e liberação de XML após resumo — depende de validação fiscal e implementação de eventos
 - [ ] Emitir NF-e (DANFE A4) e NFC-e (cupom) a partir das vendas — aguarda integração de emissão, CSC da SEFAZ e dados fiscais
+
+## Instalação Ubuntu VPS
+- [x] Inspecionar VPS e instalar Node, Nginx e firewall sem apagar dados
+- [x] Instalar site e conector como serviços isolados na VPS, sem migrar dados
+- [x] Conferir página HTTPS, assinaturas, bloqueio de repetição e backup consistente
+- [x] Ativar HTTPS em mutpdv.com.br e www; conector pelo mesmo domínio
+- [ ] Adaptar telefone, funcionários e Cielo na VPS — dependem de acesso administrativo Cloud não exportável; exige ponte autorizada no Cloud
+- [ ] Verificar login real, recuperação e redirecionamentos na VPS — aguarda adaptação administrativa e teste autenticado
+- [ ] Backup fora da VPS — aguarda destino externo do usuário

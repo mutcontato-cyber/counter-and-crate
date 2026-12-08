@@ -1,0 +1,19 @@
+[Unit]
+Description=MutPDV Web
+After=network-online.target
+Wants=network-online.target
+[Service]
+User=mutpdv
+Group=mutpdv
+WorkingDirectory=/opt/mutpdv/web
+EnvironmentFile=/etc/mutpdv/web.env
+ExecStart=/usr/local/bin/node .output/server/index.mjs
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+UMask=0077
+[Install]
+WantedBy=multi-user.target

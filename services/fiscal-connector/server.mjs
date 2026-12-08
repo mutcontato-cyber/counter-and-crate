@@ -42,4 +42,4 @@ createServer(async (req,res) => {
     if(data.action==='query')await sync(scope);
     return reply(200,{...store.status(scope),documents:store.pending(scope)});
   } catch(e) { const allowed=/^(Acesso não autorizado|Solicitação já utilizada|Empresa ou ambiente inválido|Certificado|O CNPJ|A1 |Não foi possível|Dados fiscais|XML fiscal|SEFAZ|Sequência fiscal|Documento fiscal|Lote fiscal|Arquivo A1|Operação inválida|Documentos inválidos|Cadastre|Aguarde|Consulta em andamento|Falha|Tempo)/; const message=allowed.test(e.message)?e.message:'Não foi possível processar a solicitação fiscal';reply(/Acesso|já utilizada/.test(message)?401:400,{error:message}); }
-}).listen(Number(process.env.PORT ?? 3000),'0.0.0.0');
+}).listen(Number(process.env.PORT ?? 3000),process.env.HOST ?? '0.0.0.0');
