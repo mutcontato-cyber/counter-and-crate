@@ -54,7 +54,8 @@ export function FiscalSummaries({companyId,environment,owner,from,to}:{companyId
     if(row.science)return {label:'Ciência com problema',cls:'bg-warning/25 text-warning-foreground'};
     return {label:owner?'Na fila automática':'Aguardando proprietário',cls:'bg-muted text-muted-foreground'};
   };
-  return <section className="space-y-3 border-t border-border pt-4" aria-label="Resumos aguardando XML">
+  if(!summaries.isPending&&(summaries.isError||all.length===0))return null;
+  return <section className="mb-6 space-y-3" aria-label="Resumos aguardando XML">
     <div><h3 className="font-semibold">Notas recebidas da SEFAZ aguardando XML</h3><p className="text-sm text-muted-foreground">A ciência é enviada automaticamente para liberar o XML completo. Ela não confirma compra nem recebimento e não altera o estoque. Se houver algo errado, use <strong>Problema com a nota</strong>.</p></div>
     <div className="flex flex-wrap gap-2 text-xs"><span className="rounded-full bg-success/15 px-2 py-0.5 text-success">Verde: ciência feita, aguardando XML</span><span className="rounded-full bg-primary/15 px-2 py-0.5 text-primary">Azul: enviando</span><span className="rounded-full bg-warning/25 px-2 py-0.5 text-warning-foreground">Amarelo: precisa de atenção</span><span className="rounded-full bg-destructive/15 px-2 py-0.5 text-destructive">Vermelho: cancelada ou denegada</span></div>
     <p className="text-sm text-muted-foreground">{rows.length} nota(s) no período · {all.length} carregada(s){summaries.isFetching ? " · Carregando histórico…" : ""}.</p>

@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { FileUp } from "lucide-react";
 import { FiscalConnectorPanel } from "@/components/fiscal/FiscalConnectorPanel";
+import { FiscalSummaries } from "@/components/fiscal/FiscalSummaries";
 import { SupplierName } from "@/components/fiscal/SupplierName";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -109,6 +110,8 @@ function Notas() {
           <Input type="date" aria-label="Emitidas a partir de" value={search.from ?? ""} onChange={(e) => set({ from: e.target.value || undefined })} />
           <Input type="date" aria-label="Emitidas até" value={search.to ?? ""} onChange={(e) => set({ to: e.target.value || undefined })} />
         </div>
+        {canImport && <FiscalSummaries key={`${ctx.company_id}:producao`} companyId={ctx.company_id} environment="producao" owner={ctx.roles.includes("proprietario")} from={search.from} to={search.to} />}
+        <h3 className="mb-2 font-semibold">Notas com XML completo</h3>
         <Table>
           <TableHeader><TableRow><TableHead>Nota</TableHead><TableHead>Fornecedor</TableHead><TableHead>Emissão</TableHead><TableHead>Recebida</TableHead><TableHead className="text-right">Valor</TableHead><TableHead className="text-right">Itens</TableHead><TableHead>Fiscal</TableHead><TableHead>Conferência</TableHead><TableHead>Estoque</TableHead><TableHead>Detalhes</TableHead></TableRow></TableHeader>
           <TableBody>
