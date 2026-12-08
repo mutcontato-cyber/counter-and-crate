@@ -5,7 +5,7 @@ import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { createEmployee } from "@/lib/employees.functions";
-import { toLoginEmail } from "@/lib/login-id";
+import { phoneDigits } from "@/lib/login-id";
 import { errMsg } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,19 +45,19 @@ export function NewRegisterButton({ companyId, registers, onCreated }: { company
 export function NewOperatorForm({ companyId, storeId, onCreated, onCancel }: { companyId: string; storeId: string | undefined; onCreated: (userId: string) => void; onCancel: () => void }) {
   const qc = useQueryClient();
   const create = useServerFn(createEmployee);
-  const [f, setF] = useState({ name: "", email: "", password: "" });
+  const [f, setF] = useState({ name: "", email: "", phone: "", password: "" });
   const [busy, setBusy] = useState(false);
   async function submit() {
     if (!storeId) { toast.error("Escolha um caixa primeiro."); return; }
-    if (f.name.trim().length < 2 || f.email.trim().length < 8 || f.password.length < 6) {
-      toast.error("Preencha nome, telefone e senha com pelo menos 6 caracteres."); return;
+    if (f.name.trim().length < 2 || phoneDigits(f.phone).length < 10 || !f.email.includes("@") || f.password.length < 6) {
+      toast.error("Preencha nome, telefone, e-mail e senha com pelo menos 6 caracteres."); return;
     }
     setBusy(true);
     try {
       await create({ data: { companyId, ...f, role: "operador_caixa", storeId } });
       await qc.invalidateQueries({ queryKey: ["pdv", companyId] });
       qc.invalidateQueries({ queryKey: ["employees"] });
-      const { data } = await supabase.from("employees").select("user_id").eq("company_id", companyId).eq("email", toLoginEmail(f.email)).maybeSingle();
+      const { data } = await supabase.from("employees").select("user_id").eq("company_id", companyId).eq("phone", phoneDigits(f.phone)).maybeSingle();
       toast.success(`Operador criado. Entregue o telefone e a senha a ${f.name}.`);
       if (data) onCreated(data.user_id);
     } catch (e) { toast.error(errMsg(e)); } finally { setBusy(false); }
@@ -66,7 +66,8 @@ export function NewOperatorForm({ companyId, storeId, onCreated, onCancel }: { c
     <div className="mt-2 space-y-2 rounded-lg border bg-muted/40 p-3">
       <p className="text-sm font-medium">Novo operador de caixa</p>
       <div><Label htmlFor="no-name">Nome</Label><Input id="no-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></div>
-      <div><Label htmlFor="no-email">Telefone (login)</Label><Input id="no-email" placeholder="(11) 99999-8888" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></div>
+      <div><Label htmlFor="no-phone">Telefone (login)</Label><Input id="no-phone" placeholder="(11) 99999-8888" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></div>
+      <div><Label htmlFor="no-email">E-mail (recuperar senha)</Label><Input id="no-email" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></div>
       <div><Label htmlFor="no-pass">Senha inicial</Label><Input id="no-pass" type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></div>
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onCancel}>Cancelar</Button>

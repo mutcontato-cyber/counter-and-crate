@@ -10,6 +10,7 @@ import { businessQuery } from "@/lib/business-queries";
 import { DEFAULT_BUSINESS } from "@/lib/business";
 import { MODULES, NAV_GROUPS, type ModuleDef } from "./modules";
 import { BrandLogo } from "./BrandLogo";
+import { ChangePasswordDialog } from "./ChangePasswordDialog";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -122,6 +123,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mx-3 mb-3 rounded-lg bg-sidebar-accent px-3 py-2 text-xs text-sidebar-foreground">
           <div className="truncate font-semibold">{ctx.company_name}</div>
           <div className="truncate opacity-70">{ctx.employee?.name} · {ctx.roles.map((r) => ROLE_LABELS[r]).join(", ")}</div>
+          <ChangePasswordDialog />
         </div>
         {nav}
         <div className="m-3 flex items-center justify-between gap-2">

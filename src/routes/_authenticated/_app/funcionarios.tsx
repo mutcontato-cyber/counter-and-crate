@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { History, Plus } from "lucide-react";
+import { History, KeyRound, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
@@ -10,7 +10,7 @@ import { employeesQuery, storesQuery } from "@/lib/queries";
 import { ROLE_LABELS, STAFF_ROLES, type AppRole } from "@/lib/roles";
 import { dt, errMsg } from "@/lib/format";
 import { displayLogin } from "@/lib/login-id";
-import { changeEmployeeRole, createEmployee } from "@/lib/employees.functions";
+import { changeEmployeeRole, createEmployee, resetEmployeeAccess } from "@/lib/employees.functions";
 import { PageHeader, Panel } from "@/components/app/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,10 +37,23 @@ function Funcionarios() {
   });
   const create = useServerFn(createEmployee);
   const changeRole = useServerFn(changeEmployeeRole);
+  const resetAccess = useServerFn(resetEmployeeAccess);
+  const [resetOf, setResetOf] = useState<{ id: string; name: string } | null>(null);
+  const [rf, setRf] = useState({ email: "", phone: "" });
+  const [newPass, setNewPass] = useState("");
+  async function doReset(ev: React.FormEvent) {
+    ev.preventDefault();
+    if (!resetOf) return;
+    setBusy(true);
+    try {
+      const r = await resetAccess({ data: { companyId: ctx.company_id, userId: resetOf.id, ...rf } });
+      setNewPass(r.password); qc.invalidateQueries({ queryKey: ["employees"] });
+    } catch (err) { toast.error(errMsg(err)); } finally { setBusy(false); }
+  }
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [hist, setHist] = useState<{ id: string; name: string } | null>(null);
-  const [f, setF] = useState({ name: "", email: "", password: "", role: "operador_caixa" as AppRole, storeId: "", internalCode: "", jobTitle: "" });
+  const [f, setF] = useState({ name: "", email: "", phone: "", password: "", role: "operador_caixa" as AppRole, storeId: "", internalCode: "", jobTitle: "" });
 
   const history = useQuery({
     queryKey: ["emp_hist", hist?.id], enabled: !!hist,
@@ -56,8 +69,8 @@ function Funcionarios() {
       const storeId = f.storeId || stores.data?.[0]?.id;
       if (!storeId) throw new Error("Selecione uma loja");
       await create({ data: { companyId: ctx.company_id, ...f, role: f.role as Exclude<AppRole, "proprietario">, storeId } });
-      toast.success(`Acesso criado. Entregue o e-mail e a senha a ${f.name}.`);
-      setOpen(false); setF({ name: "", email: "", password: "", role: "operador_caixa", storeId: "", internalCode: "", jobTitle: "" });
+      toast.success(`Acesso criado. Entregue o telefone e a senha a ${f.name}.`);
+      setOpen(false); setF({ name: "", email: "", phone: "", password: "", role: "operador_caixa", storeId: "", internalCode: "", jobTitle: "" });
       qc.invalidateQueries({ queryKey: ["employees"] }); qc.invalidateQueries({ queryKey: ["roles"] });
     } catch (err) { toast.error(errMsg(err)); } finally { setBusy(false); }
   }
@@ -86,7 +99,7 @@ function Funcionarios() {
             const role = roleOf(e.user_id); const owner = role === "proprietario";
             return (
               <TableRow key={e.id} className={e.active ? "" : "opacity-50"}>
-                <TableCell><div className="font-medium">{e.name}</div><div className="text-xs text-muted-foreground">{displayLogin(e.email)} · {e.job_title}</div></TableCell>
+                <TableCell><div className="font-medium">{e.name}</div><div className="text-xs text-muted-foreground">{e.phone ?? displayLogin(e.email)} · {displayLogin(e.email)}{e.job_title ? ` · ${e.job_title}` : ""}</div></TableCell>
                 <TableCell className="tabular text-xs">{e.internal_code ?? "—"}</TableCell>
                 <TableCell>{owner ? <Badge>Proprietário</Badge> : (
                   <Select value={role ?? ""} onValueChange={(v) => onRole(e.user_id, v as AppRole)}>
@@ -99,7 +112,7 @@ function Funcionarios() {
                     <SelectContent>{stores.data?.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
                   </Select></TableCell>
                 <TableCell>{!owner && <Switch checked={e.active} onCheckedChange={(v) => setActive(e.id, v)} aria-label="Ativo" />}</TableCell>
-                <TableCell><Button size="sm" variant="ghost" onClick={() => setHist({ id: e.user_id, name: e.name })}><History /> Histórico</Button></TableCell>
+                <TableCell className="whitespace-nowrap">{!owner && <Button size="sm" variant="ghost" onClick={() => { setResetOf({ id: e.user_id, name: e.name }); setRf({ email: e.email.endsWith("@tel.mutpdv.app") ? "" : e.email, phone: e.phone ?? "" }); setNewPass(""); }}><KeyRound /> Redefinir acesso</Button>}<Button size="sm" variant="ghost" onClick={() => setHist({ id: e.user_id, name: e.name })}><History /> Histórico</Button></TableCell>
               </TableRow>);
           })}</TableBody>
         </Table></div>
@@ -110,7 +123,8 @@ function Funcionarios() {
           <DialogHeader><DialogTitle>Novo funcionário</DialogTitle></DialogHeader>
           <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5 sm:col-span-2"><Label>Nome *</Label><Input required minLength={2} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></div>
-            <div className="space-y-1.5"><Label>Login (telefone ou e-mail) *</Label><Input required placeholder="(11) 99999-8888" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></div>
+            <div className="space-y-1.5"><Label>Telefone (login) *</Label><Input required placeholder="(11) 99999-8888" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></div>
+            <div className="space-y-1.5"><Label>E-mail (recuperar senha) *</Label><Input required type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></div>
             <div className="space-y-1.5"><Label>Senha inicial * (mín. 6)</Label><Input required minLength={6} type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></div>
             <div className="space-y-1.5"><Label>Perfil</Label>
               <Select value={f.role} onValueChange={(v) => setF({ ...f, role: v as AppRole })}><SelectTrigger><SelectValue /></SelectTrigger>
@@ -122,6 +136,29 @@ function Funcionarios() {
             <div className="space-y-1.5"><Label>Cargo</Label><Input value={f.jobTitle} onChange={(e) => setF({ ...f, jobTitle: e.target.value })} /></div>
             <div className="flex justify-end gap-2 sm:col-span-2"><Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancelar</Button><Button type="submit" disabled={busy}>Criar acesso</Button></div>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!resetOf} onOpenChange={(o) => !o && setResetOf(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Redefinir acesso — {resetOf?.name}</DialogTitle></DialogHeader>
+          {newPass ? (
+            <div className="space-y-3">
+              <p className="text-sm">Nova senha temporária. Entregue ao funcionário; ele pode trocá-la depois em “Alterar minha senha”.</p>
+              <div className="rounded-lg border bg-muted p-4 text-center font-mono text-2xl tracking-widest select-all">{newPass}</div>
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => { navigator.clipboard?.writeText(newPass); toast.success("Senha copiada"); }}>Copiar</Button>
+                <Button onClick={() => setResetOf(null)}>Concluir</Button>
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={doReset} className="space-y-3">
+              <p className="text-sm text-muted-foreground">Confira ou atualize o telefone e o e-mail. Uma nova senha aleatória será gerada e a anterior deixa de funcionar.</p>
+              <div className="space-y-1.5"><Label htmlFor="rs-phone">Telefone (login)</Label><Input id="rs-phone" required value={rf.phone} onChange={(e) => setRf({ ...rf, phone: e.target.value })} /></div>
+              <div className="space-y-1.5"><Label htmlFor="rs-email">E-mail (recuperar senha)</Label><Input id="rs-email" type="email" required value={rf.email} onChange={(e) => setRf({ ...rf, email: e.target.value })} /></div>
+              <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setResetOf(null)}>Cancelar</Button><Button type="submit" disabled={busy}>Gerar nova senha</Button></div>
+            </form>
+          )}
         </DialogContent>
       </Dialog>
 

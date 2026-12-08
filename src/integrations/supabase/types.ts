@@ -698,6 +698,7 @@ export type Database = {
           internal_code: string | null
           job_title: string | null
           name: string
+          phone: string | null
           store_id: string | null
           user_id: string
         }
@@ -711,6 +712,7 @@ export type Database = {
           internal_code?: string | null
           job_title?: string | null
           name: string
+          phone?: string | null
           store_id?: string | null
           user_id: string
         }
@@ -723,6 +725,7 @@ export type Database = {
           internal_code?: string | null
           job_title?: string | null
           name?: string
+          phone?: string | null
           store_id?: string | null
           user_id?: string
         }

@@ -1,5 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { toLoginEmail } from "@/lib/login-id";
+import { isPhoneLogin, toLoginEmail } from "@/lib/login-id";
+import { useServerFn } from "@tanstack/react-start";
+import { signInWithPhone } from "@/lib/phone-auth.functions";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -31,6 +33,7 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  const phoneSignIn = useServerFn(signInWithPhone);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => { if (data.user) navigate({ to: "/painel", replace: true }); });
@@ -38,7 +41,19 @@ function AuthPage() {
 
   async function signIn(e: React.FormEvent) {
     e.preventDefault(); setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({ email: toLoginEmail(email), password });
+    let error: { message: string } | null = null;
+    if (isPhoneLogin(email)) {
+      try {
+        const r = await phoneSignIn({ data: { phone: email, password } });
+        if (r.ok) ({ error } = await supabase.auth.setSession({ access_token: r.access_token, refresh_token: r.refresh_token }));
+        else {
+          // Older phone-only accounts still sign in with their internal login.
+          ({ error } = await supabase.auth.signInWithPassword({ email: toLoginEmail(email), password }));
+        }
+      } catch (err) { error = { message: errMsg(err) }; }
+    } else {
+      ({ error } = await supabase.auth.signInWithPassword({ email: toLoginEmail(email), password }));
+    }
     setBusy(false);
     if (error) { toast.error(error.message === "Invalid login credentials" ? "Login ou senha incorretos" : error.message); return; }
     navigate({ to: "/painel", replace: true });
