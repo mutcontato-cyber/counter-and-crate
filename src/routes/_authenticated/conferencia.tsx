@@ -10,6 +10,7 @@ import { brl, errMsg, qty } from "@/lib/format";
 import { hasPanelAccess, type AppRole } from "@/lib/roles";
 import { BrandLogo } from "@/components/app/BrandLogo";
 import { ChangePasswordDialog } from "@/components/app/ChangePasswordDialog";
+import { InvoiceConference } from "@/components/conference/InvoiceConference";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -44,6 +45,7 @@ function Conferencia() {
   const [store, setStore] = useState(ctx.employee?.store_id ?? activeStores[0]?.id ?? "");
   const [countId, setCountId] = useState<string | null>(null);
   const [term, setTerm] = useState("");
+  const [mode, setMode] = useState<"nfe" | "estoque">("nfe");
   const [newName, setNewName] = useState("");
   const [edit, setEdit] = useState<Record<string, { q: string; n: string }>>({});
   const [flag, setFlag] = useState<{ kind: string; product: string | null; barcode: string; note: string } | null>(null);
@@ -148,6 +150,11 @@ function Conferencia() {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-5 p-5">
+        <div className="flex gap-2">
+          <Button variant={mode === "nfe" ? "default" : "outline"} onClick={() => setMode("nfe")}>Notas fiscais recebidas</Button>
+          <Button variant={mode === "estoque" ? "default" : "outline"} onClick={() => setMode("estoque")}>Conferência de estoque</Button>
+        </div>
+        {mode === "nfe" ? <InvoiceConference companyId={ctx.company_id} /> : <>
         <section className="grid gap-4 rounded-lg border bg-card p-4 md:grid-cols-[220px_minmax(0,1fr)_auto] md:items-end">
           <div>
             <Label>Loja</Label>
@@ -249,6 +256,7 @@ function Conferencia() {
             )}
           </>
         )}
+        </>}
       </main>
 
       <Dialog open={!!flag} onOpenChange={(o) => !o && setFlag(null)}>

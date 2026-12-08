@@ -746,6 +746,263 @@ export type Database = {
           },
         ]
       }
+      incoming_invoice_events: {
+        Row: {
+          action: string
+          company_id: string
+          created_at: string
+          details: NonNullable<Json>
+          id: number
+          invoice_id: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          company_id: string
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: never
+          invoice_id: string
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          company_id?: string
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: never
+          invoice_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "incoming_invoice_events_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incoming_invoice_events_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "incoming_invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      incoming_invoice_items: {
+        Row: {
+          barcode: string | null
+          cfop: string | null
+          check_status: string
+          checked_at: string | null
+          checked_by: string | null
+          code: string | null
+          company_id: string
+          description: string
+          discount: number
+          entered_qty: number | null
+          id: string
+          invoice_id: string
+          line: number
+          ncm: string | null
+          note: string | null
+          photo_paths: string[]
+          product_id: string | null
+          quantity: number
+          received_qty: number | null
+          taxes: NonNullable<Json>
+          total: number
+          unit: string | null
+          unit_price: number
+        }
+        ComputedFields: never
+        Insert: {
+          barcode?: string | null
+          cfop?: string | null
+          check_status?: string
+          checked_at?: string | null
+          checked_by?: string | null
+          code?: string | null
+          company_id: string
+          description: string
+          discount?: number
+          entered_qty?: number | null
+          id?: string
+          invoice_id: string
+          line: number
+          ncm?: string | null
+          note?: string | null
+          photo_paths?: string[]
+          product_id?: string | null
+          quantity: number
+          received_qty?: number | null
+          taxes?: NonNullable<Json>
+          total?: number
+          unit?: string | null
+          unit_price?: number
+        }
+        Update: {
+          barcode?: string | null
+          cfop?: string | null
+          check_status?: string
+          checked_at?: string | null
+          checked_by?: string | null
+          code?: string | null
+          company_id?: string
+          description?: string
+          discount?: number
+          entered_qty?: number | null
+          id?: string
+          invoice_id?: string
+          line?: number
+          ncm?: string | null
+          note?: string | null
+          photo_paths?: string[]
+          product_id?: string | null
+          quantity?: number
+          received_qty?: number | null
+          taxes?: NonNullable<Json>
+          total?: number
+          unit?: string | null
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "incoming_invoice_items_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incoming_invoice_items_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "incoming_invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incoming_invoice_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      incoming_invoices: {
+        Row: {
+          access_key: string
+          approved_at: string | null
+          approved_by: string | null
+          company_id: string
+          conference_finished_at: string | null
+          conference_started_at: string | null
+          conference_status: string
+          created_at: string
+          created_by: string
+          fiscal_status: string
+          id: string
+          issued_at: string | null
+          items_count: number
+          number: string
+          protocol: string | null
+          received_at: string
+          recipient_cnpj: string | null
+          series: string | null
+          source: string
+          stock_status: string
+          store_id: string
+          supplier_cnpj: string | null
+          supplier_id: string | null
+          supplier_name: string
+          total: number
+          xml: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_key: string
+          approved_at?: string | null
+          approved_by?: string | null
+          company_id: string
+          conference_finished_at?: string | null
+          conference_started_at?: string | null
+          conference_status?: string
+          created_at?: string
+          created_by: string
+          fiscal_status?: string
+          id?: string
+          issued_at?: string | null
+          items_count?: number
+          number: string
+          protocol?: string | null
+          received_at?: string
+          recipient_cnpj?: string | null
+          series?: string | null
+          source?: string
+          stock_status?: string
+          store_id: string
+          supplier_cnpj?: string | null
+          supplier_id?: string | null
+          supplier_name: string
+          total?: number
+          xml: string
+        }
+        Update: {
+          access_key?: string
+          approved_at?: string | null
+          approved_by?: string | null
+          company_id?: string
+          conference_finished_at?: string | null
+          conference_started_at?: string | null
+          conference_status?: string
+          created_at?: string
+          created_by?: string
+          fiscal_status?: string
+          id?: string
+          issued_at?: string | null
+          items_count?: number
+          number?: string
+          protocol?: string | null
+          received_at?: string
+          recipient_cnpj?: string | null
+          series?: string | null
+          source?: string
+          stock_status?: string
+          store_id?: string
+          supplier_cnpj?: string | null
+          supplier_id?: string | null
+          supplier_name?: string
+          total?: number
+          xml?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "incoming_invoices_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incoming_invoices_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incoming_invoices_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       inventory_count_flags: {
         Row: {
           barcode: string | null
@@ -2320,6 +2577,19 @@ export type Database = {
         }
         Returns: number
       }
+      _nfe_log: {
+        Args: {
+          p_action: string
+          p_company: string
+          p_details: Json
+          p_inv: string
+        }
+        Returns: undefined
+      }
+      approve_invoice_entry: {
+        Args: { p_invoice: string; p_mode: string }
+        Returns: Json
+      }
       business_feature: {
         Args: { p_company: string; p_feature: string }
         Returns: boolean
@@ -2338,6 +2608,16 @@ export type Database = {
           p_type: string
         }
         Returns: string
+      }
+      check_invoice_item: {
+        Args: {
+          p_item: string
+          p_note: string
+          p_photos: string[]
+          p_received: number
+          p_status: string
+        }
+        Returns: undefined
       }
       close_cash_session: {
         Args: { p_declared: number; p_session: string }
@@ -2406,6 +2686,10 @@ export type Database = {
         }
         Returns: Json
       }
+      finish_invoice_conference: {
+        Args: { p_invoice: string }
+        Returns: string
+      }
       flag_count_issue: {
         Args: {
           p_barcode: string
@@ -2431,6 +2715,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      import_incoming_invoice: {
+        Args: { p_store: string; p_xml: string }
+        Returns: string
+      }
       inventory_divergence: {
         Args: { p_count: string }
         Returns: {
@@ -2443,6 +2731,14 @@ export type Database = {
       }
       is_member: { Args: { _company: string }; Returns: boolean }
       is_owner: { Args: { _company: string }; Returns: boolean }
+      link_invoice_item: {
+        Args: { p_item: string; p_product: string }
+        Returns: undefined
+      }
+      log_invoice_occurrence: {
+        Args: { p_invoice: string; p_note: string }
+        Returns: undefined
+      }
       my_context: { Args: Record<PropertyKey, never>; Returns: Json }
       open_cash_session: {
         Args: { p_opening: number; p_register: string }
@@ -2546,6 +2842,10 @@ export type Database = {
       }
       resume_sale: { Args: { p_sale: string }; Returns: Json }
       session_expected_cash: { Args: { p_session: string }; Returns: number }
+      start_invoice_conference: {
+        Args: { p_invoice: string }
+        Returns: undefined
+      }
       submit_inventory: { Args: { p_count: string }; Returns: string }
       upsert_count_item: {
         Args: { p_count: string; p_product: string; p_qty: number }
