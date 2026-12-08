@@ -9,6 +9,8 @@ import { productsQuery } from "@/lib/queries";
 import { brl, dt, errMsg, qty } from "@/lib/format";
 import { invoiceDate } from "@/lib/invoice-view";
 import { InvoiceXmlViewer } from "@/components/fiscal/InvoiceXmlViewer";
+import { InvoiceIdentity } from "@/components/fiscal/InvoiceIdentity";
+import { InvoiceProblemActions } from "@/components/fiscal/FiscalProblemActions";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { CHECK_LABELS, CONF_LABELS, STOCK_LABELS, fiscalLabel } from "@/lib/nfe";
 import { PageHeader, Panel } from "@/components/app/AppShell";
@@ -101,6 +103,7 @@ function Detalhe() {
         description={`CNPJ ${inv.supplier_cnpj ?? "—"} · Emissão ${invoiceDate(inv.issued_at)} · Chave ${inv.access_key}`}
         actions={<div className="flex flex-wrap gap-2 print:hidden">
           <Button variant="outline" onClick={() => setShowXml(true)}>Ver detalhes do XML</Button>
+          {manager&&<InvoiceProblemActions xml={inv.xml} companyId={ctx.company_id} accessKey={inv.access_key} issuer={inv.supplier_name} amount={Number(inv.total)} owner={owner} invoiceId={id} />}
           <Button variant="outline" onClick={downloadXml}><Download /> XML</Button>
           <Button variant="outline" onClick={() => window.print()}><Printer /> Relatório</Button>
           {manager && inv.conference_status === "nao_iniciada" && <Button onClick={() => call(() => supabase.rpc("start_invoice_conference", { p_invoice: id }), "Conferência liberada para o conferente")}><Play /> Iniciar conferência</Button>}
@@ -108,6 +111,7 @@ function Detalhe() {
 
       <Dialog open={showXml} onOpenChange={setShowXml}><DialogContent className="max-h-[90dvh] max-w-5xl overflow-y-auto"><DialogHeader><DialogTitle>Detalhes do XML — NF-e {inv.number}</DialogTitle><DialogDescription>Produtos, data de emissão e conteúdo integral do arquivo recebido.</DialogDescription></DialogHeader><InvoiceXmlViewer xml={inv.xml} /></DialogContent></Dialog>
       <div className="mb-5 grid gap-3 sm:grid-cols-4">
+        <div className="sm:col-span-4"><InvoiceIdentity xml={inv.xml} /></div>
         <Panel className="p-4"><p className="text-xs text-muted-foreground">Valor total</p><p className="mt-1 text-xl font-semibold">{brl(Number(inv.total))}</p></Panel>
         <Panel className="p-4"><p className="text-xs text-muted-foreground">Situação fiscal</p><p className="mt-1 font-medium">{fiscalLabel(inv.fiscal_status)}</p>{inv.protocol && <p className="text-xs text-muted-foreground">Protocolo {inv.protocol}</p>}</Panel>
         <Panel className="p-4"><p className="text-xs text-muted-foreground">Conferência</p><Badge className="mt-1" variant={inv.conference_status === "divergente" ? "destructive" : "secondary"}>{CONF_LABELS[inv.conference_status]}</Badge></Panel>
@@ -165,7 +169,7 @@ function Detalhe() {
       <div className="grid gap-5 lg:grid-cols-2 print:hidden">
         <Panel>
           <h2 className="mb-2 font-semibold">Manifestação do Destinatário</h2>
-          <p className="mb-3 text-sm text-muted-foreground">Envio à SEFAZ disponível após conectar o serviço fiscal. Manifestação não cancela a nota do fornecedor, e nada é enviado sem sua confirmação.</p>
+          <p className="mb-3 text-sm text-muted-foreground">Use Problema com a nota / recusa para declarar compra desconhecida ou recusa total, após conectar o A1. Manifestação não cancela a nota do fornecedor, e nada é enviado sem sua aprovação individual.</p>
           <ul className="space-y-2 text-sm">{MANIF.map(([t, d]) => <li key={t} className="rounded-md border p-3"><span className="font-medium">{t}</span><p className="text-muted-foreground">{d}</p></li>)}</ul>
           {divergent.length > 0 && <p className="mt-3 rounded-md bg-muted p-3 text-sm">Falta, sobra ou avaria não justificam Desconhecimento nem Operação não Realizada. Nesses casos, registre a ocorrência, envie o relatório ao fornecedor e combine a devolução parcial (NF-e de devolução) ou o abatimento.</p>}
         </Panel>

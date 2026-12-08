@@ -10,6 +10,8 @@ export class Store {
       CREATE TABLE IF NOT EXISTS nonces(nonce TEXT PRIMARY KEY,expires INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS science(scope TEXT NOT NULL,access_key TEXT NOT NULL,actor TEXT NOT NULL,approval TEXT NOT NULL,approved_at INTEGER NOT NULL,state TEXT NOT NULL,code TEXT,protocol TEXT,PRIMARY KEY(scope,access_key));
       CREATE TABLE IF NOT EXISTS science_attempts(approval TEXT PRIMARY KEY,scope TEXT NOT NULL,access_key TEXT NOT NULL,actor TEXT NOT NULL,approved_at INTEGER NOT NULL,state TEXT NOT NULL,code TEXT,protocol TEXT,request BLOB,receipt BLOB);
+      CREATE TABLE IF NOT EXISTS recipient_attempts(approval TEXT PRIMARY KEY,scope TEXT NOT NULL,access_key TEXT NOT NULL,event_type TEXT NOT NULL,actor TEXT NOT NULL,approved_at INTEGER NOT NULL,state TEXT NOT NULL,code TEXT,protocol TEXT,justification BLOB,request BLOB,receipt BLOB);
+      CREATE INDEX IF NOT EXISTS recipient_history ON recipient_attempts(scope,access_key,approved_at);
       CREATE INDEX IF NOT EXISTS docs_key ON docs(scope,access_key,kind);`);
   }
   nonce(nonce, now) { this.db.prepare('DELETE FROM nonces WHERE expires < ?').run(now); try { this.db.prepare('INSERT INTO nonces VALUES (?,?)').run(nonce, now + 120000); } catch { throw new Error('Solicitação já utilizada'); } }
@@ -26,6 +28,11 @@ export class Store {
   science(scope,key) { return this.db.prepare('SELECT state,code,protocol,actor,approved_at FROM science WHERE scope=? AND access_key=?').get(scope,key); }
   scienceRequest(scope,key) { const row=this.db.prepare('SELECT a.request FROM science s JOIN science_attempts a ON a.approval=s.approval AND a.scope=s.scope WHERE s.scope=? AND s.access_key=?').get(scope,key);return row?.request?decrypt(this.key,row.request,scope).toString():null; }
   summary(scope,key) { const d=this.db.prepare("SELECT content FROM docs WHERE scope=? AND access_key=? AND kind='resumo' ORDER BY length(nsu) DESC,nsu DESC LIMIT 1").get(scope,key);return d?parseXml(decrypt(this.key,d.content,scope).toString()).resNFe:null; }
+  fullInvoice(scope,key) { const d=this.db.prepare("SELECT content FROM docs WHERE scope=? AND access_key=? AND kind='nfe' ORDER BY length(nsu) DESC,nsu DESC LIMIT 1").get(scope,key);return d?parseXml(decrypt(this.key,d.content,scope).toString()).nfeProc:null; }
+  recipientHistory(scope,key) { return this.db.prepare('SELECT approval,event_type,actor,approved_at,state,code,protocol,justification FROM recipient_attempts WHERE scope=? AND access_key=? ORDER BY approved_at DESC, rowid DESC').all(scope,key).map(r=>({eventType:r.event_type,state:r.state,code:r.code??undefined,protocol:r.protocol??undefined,approvedAt:r.approved_at,justification:r.justification?decrypt(this.key,r.justification,scope).toString():''})); }
+  approveRecipient(scope,key,eventType,reason,actor,approval,now) { this.db.prepare("INSERT INTO recipient_attempts(approval,scope,access_key,event_type,actor,approved_at,state,justification) VALUES (?,?,?,?,?,?,'sending',?)").run(approval,scope,key,eventType,actor,now,encrypt(this.key,Buffer.from(reason),scope)); }
+  saveRecipientRequest(scope,approval,xml) { this.db.prepare('UPDATE recipient_attempts SET request=? WHERE scope=? AND approval=?').run(encrypt(this.key,Buffer.from(xml),scope),scope,approval); }
+  finishRecipient(scope,approval,result,xml) { this.db.prepare('UPDATE recipient_attempts SET state=?,code=?,protocol=?,receipt=? WHERE scope=? AND approval=?').run(result.state,result.code??null,result.protocol??null,xml?encrypt(this.key,Buffer.from(xml),scope):null,scope,approval); }
   summaries(scope,cursor='0') {
     if(!/^\d{1,15}$/.test(cursor))throw new Error('Sequência fiscal inválida');
     const rows=this.db.prepare("SELECT d.nsu,d.access_key FROM docs d WHERE d.scope=? AND d.kind='resumo' AND (length(d.nsu)>length(?) OR (length(d.nsu)=length(?) AND d.nsu>?)) AND NOT EXISTS(SELECT 1 FROM docs n WHERE n.scope=d.scope AND n.access_key=d.access_key AND (n.kind='nfe' OR (n.kind='resumo' AND (length(n.nsu)>length(d.nsu) OR (length(n.nsu)=length(d.nsu) AND n.nsu>d.nsu))))) ORDER BY length(d.nsu),d.nsu LIMIT 21").all(scope,cursor,cursor,cursor);

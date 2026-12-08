@@ -56,6 +56,15 @@ export async function eventContract(config,pfx,password) {
   contracts.set(host,{action,expires:Date.now()+3600000});return action;
 }
 export function signScience(config,pfx,password,key,now=Date.now()) {
+  return signManifestation(config,pfx,password,key,'210210','',now);
+}
+export function signManifestation(config,pfx,password,key,eventType,justification='',now=Date.now()) {
+  const descriptions={'210210':'Ciencia da Operacao','210220':'Desconhecimento da Operacao','210240':'Operacao nao Realizada'};
+  if(!Object.hasOwn(descriptions,eventType))throw new Error('Dados fiscais: evento não permitido');
+  const reason=String(justification).trim();
+  if((eventType==='210240'&&(reason.length<15||reason.length>255))||(eventType!=='210240'&&reason))throw new Error('Dados fiscais: justificativa inválida');
+  const escape=value=>value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+  if(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(reason))throw new Error('Dados fiscais: justificativa inválida');
   if(!validKey(key)||!['teste','producao'].includes(config.environment))throw new Error('Chave fiscal inválida');
   validateCertificate(pfx,password,config.cnpj,now);
   const p12=forge.pkcs12.pkcs12FromAsn1(forge.asn1.fromDer(pfx.toString('binary')),false,password);
@@ -64,15 +73,16 @@ export function signScience(config,pfx,password,key,now=Date.now()) {
   const cert=certs.map(b=>b.cert).find(c=>c&&keys.some(k=>k.n?.compareTo(c.publicKey.n)===0));
   const privateKey=keys.find(k=>k.n?.compareTo(cert?.publicKey.n)===0);
   if(!cert||!privateKey)throw new Error('A1 sem chave de assinatura');
-  const id='ID210210'+key+'01',timestamp=new Date(now).toISOString().replace(/\.\d{3}Z$/,'+00:00');
-  const xml=`<envEvento xmlns="${NFE}" versao="1.00"><idLote>${now}</idLote><evento versao="1.00"><infEvento Id="${id}"><cOrgao>91</cOrgao><tpAmb>${config.environment==='producao'?1:2}</tpAmb><CNPJ>${config.cnpj}</CNPJ><chNFe>${key}</chNFe><dhEvento>${timestamp}</dhEvento><tpEvento>210210</tpEvento><nSeqEvento>1</nSeqEvento><verEvento>1.00</verEvento><detEvento versao="1.00"><descEvento>Ciencia da Operacao</descEvento></detEvento></infEvento></evento></envEvento>`;
+  const id='ID'+eventType+key+'01',timestamp=new Date(now).toISOString().replace(/\.\d{3}Z$/,'+00:00');
+  const xml=`<envEvento xmlns="${NFE}" versao="1.00"><idLote>${now}</idLote><evento versao="1.00"><infEvento Id="${id}"><cOrgao>91</cOrgao><tpAmb>${config.environment==='producao'?1:2}</tpAmb><CNPJ>${config.cnpj}</CNPJ><chNFe>${key}</chNFe><dhEvento>${timestamp}</dhEvento><tpEvento>${eventType}</tpEvento><nSeqEvento>1</nSeqEvento><verEvento>1.00</verEvento><detEvento versao="1.00"><descEvento>${descriptions[eventType]}</descEvento>${eventType==='210240'?`<xJust>${escape(reason)}</xJust>`:''}</detEvento></infEvento></evento></envEvento>`;
   const signer=new SignedXml({privateKey:forge.pki.privateKeyToPem(privateKey),publicCert:forge.pki.certificateToPem(cert),canonicalizationAlgorithm:C14N,signatureAlgorithm:DS+'rsa-sha1'});
   signer.addReference({xpath:`//*[local-name()='infEvento' and @Id='${id}']`,transforms:[DS+'enveloped-signature',C14N],digestAlgorithm:DS+'sha1',uri:id});
   signer.computeSignature(xml,{location:{reference:"//*[local-name()='infEvento']",action:'after'}});
   // Reset default namespaces at each SOAP layer; do not inherit extra prefixes into inclusive C14N.
   return `<Envelope xmlns="http://www.w3.org/2003/05/soap-envelope"><Body><nfeDadosMsg xmlns="${SERVICE}">${signer.getSignedXml()}</nfeDadosMsg></Body></Envelope>`;
 }
-export function readScienceResponse(xml,config,key) {
+export function readScienceResponse(xml,config,key) { return readManifestationResponse(xml,config,key,'210210'); }
+export function readManifestationResponse(xml,config,key,eventType) {
   const tree=parseXml(xml);
   function find(node,label) {if(!node||typeof node!=='object')return [];return [...(node[label]?asArray(node[label]):[]),...Object.entries(node).filter(([k])=>k!==label).flatMap(([,v])=>find(v,label))];}
   if(find(tree,'Fault').length)throw new Error('SEFAZ: falha no processamento do evento');
@@ -81,7 +91,7 @@ export function readScienceResponse(xml,config,key) {
   const events=asArray(batches[0].retEvento);
   if(events.length!==1)throw new Error('SEFAZ: resposta de evento ambígua');
   const r=events[0].infEvento;
-  if(!r||r.tpAmb!==(config.environment==='producao'?'1':'2')||r.cOrgao!=='91'||r.chNFe!==key||r.tpEvento!=='210210'||r.nSeqEvento!=='1'||(r.CNPJDest&&r.CNPJDest!==config.cnpj)||!/^[0-9]{3}$/.test(r.cStat??''))throw new Error('SEFAZ: resposta não corresponde à nota aprovada');
+  if(!r||r.tpAmb!==(config.environment==='producao'?'1':'2')||r.cOrgao!=='91'||r.chNFe!==key||r.tpEvento!==eventType||r.nSeqEvento!=='1'||(r.CNPJDest&&r.CNPJDest!==config.cnpj)||!/^[0-9]{3}$/.test(r.cStat??''))throw new Error('SEFAZ: resposta não corresponde à nota aprovada');
   if(['135','136'].includes(r.cStat)) {
     if(!/^\d{15}$/.test(r.nProt??'')||!r.dhRegEvento||!Number.isFinite(Date.parse(r.dhRegEvento)))throw new Error('SEFAZ: recibo do evento incompleto');
     return {state:r.cStat==='135'?'accepted':'unlinked',code:r.cStat,protocol:r.nProt};
@@ -104,6 +114,7 @@ export async function sendScience(store,data,send=eventRequest) {
   if(!store.acquireEvent(scope,Date.now()))throw new Error('Consulta em andamento. Aguarde antes de manifestar');
   let approved=false,received;
   try {
+    if(store.recipientHistory(scope,key).some(event=>event.state!=='rejected'))throw new Error('Aguarde: existe uma manifestação conclusiva registrada ou incerta para esta nota');
     store.approveScience(scope,key,data.actorId,data.approvalId,Date.now());approved=true;
     const credentials=store.credentials(scope);
     validateCertificate(credentials.pfx,credentials.password,data.cnpj);

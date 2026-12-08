@@ -16,7 +16,7 @@ describe('histórico do A1 após operação no conector', () => {
   const companyId = '421082da-6624-43f3-9f4c-c0ad83680062';
   function setup(owner = true) {
     const single = vi.fn(async () => ({ data: { cnpj: '12345678000199' }, error: null }));
-    const rpc = vi.fn(async (name: string) => ({ data: name === 'is_owner' ? owner : name === 'fiscal_science_approval' ? '33333333-3333-4333-8333-333333333333' : false, error: null }));
+    const rpc = vi.fn(async (name: string) => ({ data: name === 'is_owner' ? owner : ['fiscal_science_approval','fiscal_manifestation_approval'].includes(name) ? '33333333-3333-4333-8333-333333333333' : false, error: null }));
     const from = vi.fn(() => ({ select: () => ({ eq: () => ({ single }) }) }));
     const context = { userId: 'authenticated-owner', supabase: { from, rpc } };
     const run = fiscalConnector as unknown as (input: { data: Record<string, unknown>; context: typeof context }) => Promise<{ registered: boolean }>;
@@ -58,5 +58,29 @@ describe('histórico do A1 após operação no conector', () => {
   it('falha no registro da aprovação impede o envio à SEFAZ',async()=>{
     const {run,context,rpc}=setup();rpc.mockImplementation(async(name:string)=>({data:name==='is_owner'?true:false,error:null}));
     await expect(run({data:{companyId,environment:'producao',action:'science',accessKey:'1'.repeat(44),approved:true},context})).rejects.toThrow('Nenhuma ciência foi enviada');expect(command).not.toHaveBeenCalled();
+  });
+  it('desconhecimento exige aprovação e função de proprietário antes de qualquer envio',async()=>{
+    const {run,context}=setup();
+    await expect(run({data:{companyId,environment:'producao',action:'recipient_event',accessKey:'1'.repeat(44),eventType:'210220'},context})).rejects.toThrow('aprovação individual');
+    const other=setup(false);await expect(other.run({data:{companyId,environment:'producao',action:'recipient_event',accessKey:'1'.repeat(44),eventType:'210220',approved:true},context:other.context})).rejects.toThrow('Sem permissão');
+    expect(command).not.toHaveBeenCalled();
+  });
+  it('recusa total exige justificativa válida',async()=>{
+    const {run,context}=setup();
+    await expect(run({data:{companyId,environment:'producao',action:'recipient_event',accessKey:'1'.repeat(44),eventType:'210240',approved:true,justification:'curta'},context})).rejects.toThrow('15 a 255');
+    expect(command).not.toHaveBeenCalled();
+  });
+  it('registra consentimento da chave, tipo e motivo exatos antes do envio',async()=>{
+    const {run,context,rpc}=setup(),reason='Recusei toda a mercadoria porque veio danificada';
+    command.mockResolvedValue({registered:true,eventHistory:[],recipientEvent:{eventType:'210240',state:'accepted'}});
+    await run({data:{companyId,environment:'producao',action:'recipient_event',accessKey:'1'.repeat(44),eventType:'210240',approved:true,justification:reason},context});
+    expect(rpc).toHaveBeenCalledWith('fiscal_manifestation_approval',{p_company:companyId,p_environment:'producao',p_key:'1'.repeat(44),p_event:'210240',p_justification:reason});
+    expect(command).toHaveBeenCalledWith(expect.objectContaining({eventType:'210240',justification:reason,actorId:context.userId,approvalId:'33333333-3333-4333-8333-333333333333'}));
+    expect(rpc.mock.invocationCallOrder.at(-1)).toBeLessThan(command.mock.invocationCallOrder[0]!);
+  });
+  it('falha ao persistir consentimento impede manifestação conclusiva',async()=>{
+    const {run,context,rpc}=setup();rpc.mockImplementation(async(name:string)=>({data:name==='is_owner'?true:false,error:null}));
+    await expect(run({data:{companyId,environment:'producao',action:'recipient_event',accessKey:'1'.repeat(44),eventType:'210220',approved:true},context})).rejects.toThrow('Nenhuma manifestação');
+    expect(command).not.toHaveBeenCalled();
   });
 });

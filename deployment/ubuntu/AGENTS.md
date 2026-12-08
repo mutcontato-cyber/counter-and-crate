@@ -4,7 +4,7 @@
 - Keep Cloud data and authorization intact; never substitute publishable keys for unavailable administrative credentials or claim affected admin operations work externally.
 - Keep environment files root-only and out of source archives; generated encryption material must be transferred privately, never printed.
 - Preserve certificate storage, NSU and keys across upgrades; use consistent SQLite backups and keep keys separate to support recovery.
-- Fiscal service rules remain in services/fiscal-connector/AGENTS.md; the VPS supports owner-approved Science of Issuance only; conclusive manifestation and issuance remain absent.
+- Fiscal service rules remain in services/fiscal-connector/AGENTS.md; the VPS supports individually owner-approved science, unknown operation and operation not performed; issuer cancellation, confirmation and issuance remain absent.
 
 - Keep VPS administrative operations behind the authenticated Cloud operations bridge; dispatch validated inputs to shared server-only helpers, never call server functions from server functions or export managed administrative credentials.
 - Mirror public CDN assets at their original paths on the VPS; keep product and invoice photos private in Cloud storage.

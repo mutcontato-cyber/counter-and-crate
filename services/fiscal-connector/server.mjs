@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { Store } from './store.mjs';
 import { verify, scopeOf, validateCertificate, sefazRequest, readDistribution } from './core.mjs';
 import { sendScience } from './event.mjs';
+import { recipientStatus, sendRecipient } from './recipient.mjs';
 const secret = process.env.FISCAL_CONNECTOR_SECRET, encodedKey = process.env.FISCAL_ENCRYPTION_KEY;
 const encryptionKey=encodedKey?Buffer.from(encodedKey,/^[a-f\d]{64}$/i.test(encodedKey)?'hex':'base64'):null;
 if (!secret || secret.length < 32 || encryptionKey?.length !== 32) throw new Error('Configure as chaves de autenticação e criptografia antes de iniciar');
@@ -30,6 +31,8 @@ createServer(async (req,res) => {
     if(data.action==='status')return reply(200,store.status(scope));
     if(data.action==='summaries')return reply(200,{...store.status(scope),...store.summaries(scope,data.cursor??'0')});
     if(data.action==='science')return reply(200,{...store.status(scope),manifestation:await sendScience(store,data)});
+    if(data.action==='event_history')return reply(200,{...store.status(scope),...recipientStatus(store,data)});
+    if(data.action==='recipient_event')return reply(200,{...store.status(scope),recipientEvent:await sendRecipient(store,data),...recipientStatus(store,data)});
     if(data.action==='certificate'){
       if(typeof data.pfx!=='string'||!/^[A-Za-z0-9+/]+={0,2}$/.test(data.pfx))throw new Error('Arquivo A1 inválido');
       const pfx=Buffer.from(data.pfx,'base64');const meta=validateCertificate(pfx,data.password,data.cnpj);

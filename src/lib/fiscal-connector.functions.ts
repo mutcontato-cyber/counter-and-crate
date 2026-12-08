@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { fiscalActionAllowed, FISCAL_UFS, type FiscalStatus } from './fiscal-connector';
-const schema = z.object({ companyId:z.string().uuid(),environment:z.enum(['teste','producao']),action:z.enum(['status','certificate','query','pending','delete','summaries','science']),storeId:z.string().uuid().optional(),uf:z.string().refine(v=>FISCAL_UFS.some(([code])=>code===v)).optional(),pfx:z.string().max(90000).optional(),password:z.string().max(256).optional(),accessKey:z.string().regex(/^\d{44}$/).optional(),approved:z.literal(true).optional(),cursor:z.string().regex(/^\d{1,15}$/).optional() });
+const schema = z.object({ companyId:z.string().uuid(),environment:z.enum(['teste','producao']),action:z.enum(['status','certificate','query','pending','delete','summaries','science','recipient_event','event_history']),storeId:z.string().uuid().optional(),uf:z.string().refine(v=>FISCAL_UFS.some(([code])=>code===v)).optional(),pfx:z.string().max(90000).optional(),password:z.string().max(256).optional(),accessKey:z.string().regex(/^\d{44}$/).optional(),approved:z.literal(true).optional(),cursor:z.string().regex(/^\d{1,15}$/).optional(),eventType:z.enum(['210220','210240']).optional(),justification:z.string().trim().max(255).optional() });
 export type FiscalConnectorInput = z.input<typeof schema>;
 export const fiscalConnector = createServerFn({ method:'POST' })
   .middleware([requireSupabaseAuth])
@@ -18,6 +18,15 @@ export const fiscalConnector = createServerFn({ method:'POST' })
     if(!cnpj||cnpj.length!==14)throw new Error('Cadastre o CNPJ da empresa antes de conectar a SEFAZ');
     const { connectorCommand }=await import('./fiscal-connector.server');
     let approvalId:string|undefined;
+    if(data.action==='event_history'&&!data.accessKey)throw new Error('Informe a chave da nota para consultar o histórico');
+    if(data.action==='recipient_event') {
+      if(data.approved!==true||!data.accessKey||!data.eventType)throw new Error('A manifestação exige sua aprovação individual para esta nota');
+      const reason=data.justification?.trim()??'';
+      if((data.eventType==='210240'&&(reason.length<15||reason.length>255))||(data.eventType==='210220'&&reason)||/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(reason))throw new Error('Operação não realizada exige justificativa de 15 a 255 caracteres');
+      const {data:approval,error:approvalError}=await context.supabase.rpc('fiscal_manifestation_approval',{p_company:data.companyId,p_environment:data.environment,p_key:data.accessKey,p_event:data.eventType,p_justification:reason});
+      if(approvalError||!approval)throw new Error('Não foi possível registrar sua aprovação. Nenhuma manifestação foi enviada');
+      approvalId=approval;
+    }
     if(data.action==='science') {
       if(data.approved!==true||!data.accessKey)throw new Error('A ciência exige sua aprovação individual para esta nota');
       const {data:approval,error:approvalError}=await context.supabase.rpc('fiscal_science_approval',{p_company:data.companyId,p_environment:data.environment,p_key:data.accessKey});
@@ -50,5 +59,5 @@ export const fiscalConnector = createServerFn({ method:'POST' })
       const {error:auditError}=await context.supabase.rpc('fiscal_connector_audit',{p_company:data.companyId,p_action:data.action,p_environment:data.environment});
       if(auditError)throw new Error('Operação realizada, mas não foi possível registrar o histórico');
     }
-    return {configured:true,registered:result.registered,...(result.validUntil?{validUntil:result.validUntil}:{}),...(result.nextAt!==undefined?{nextAt:result.nextAt}:{}),...(result.nsu!==undefined?{nsu:result.nsu}:{}),...(result.summaries!==undefined?{summaries:result.summaries}:{}),...(result.summaryRows?{summaryRows:result.summaryRows}:{}),...(result.nextCursor?{nextCursor:result.nextCursor}:{}),...(result.manifestation?{manifestation:result.manifestation}:{}),pending:Math.max(0,(result.pending??0)-acked.length),imported,errors};
+    return {configured:true,registered:result.registered,...(result.validUntil?{validUntil:result.validUntil}:{}),...(result.nextAt!==undefined?{nextAt:result.nextAt}:{}),...(result.nsu!==undefined?{nsu:result.nsu}:{}),...(result.summaries!==undefined?{summaries:result.summaries}:{}),...(result.summaryRows?{summaryRows:result.summaryRows}:{}),...(result.nextCursor?{nextCursor:result.nextCursor}:{}),...(result.manifestation?{manifestation:result.manifestation}:{}),...(result.eventHistory?{eventHistory:result.eventHistory}:{}),...(result.eventEligible!==undefined?{eventEligible:result.eventEligible}:{}),...(result.recipientEvent?{recipientEvent:result.recipientEvent}:{}),pending:Math.max(0,(result.pending??0)-acked.length),imported,errors};
   });

@@ -16,9 +16,19 @@ Consulta NF-e de entrada diretamente no Ambiente Nacional, usando o A1 da empres
 - A lista de resumos mostra emitente, valor e chave. Somente o proprietário pode aprovar **uma nota por vez** para enviar Ciência da Emissão (210210), sem confirmar compra ou recebimento. O sistema registra a aprovação antes do envio e guarda pedido/recibo criptografados por empresa e ambiente.
 - Ciência aceita, registrada mas não vinculada, recusada, duplicada e resultado desconhecido têm estados distintos. Um retorno de lote processado não é tratado como aceite. Uma ciência já registrada pelo conector não é reenviada; uma tentativa incerta só pode ser repetida com nova aprovação, usando o evento original.
 
+## Problema com a nota / recusa
+
+- Nas notas e resumos, escolha **Problema com a nota / recusa**. Compra desconhecida envia Desconhecimento da Operação (210220); recusa de toda a entrega / compra não realizada envia Operação não Realizada (210240), com justificativa de 15 a 255 caracteres.
+- Proprietário revisa a chave, empresa, ambiente, tipo e justificativa e autoriza individualmente. Nenhuma opção envia automaticamente. O sistema guarda aprovação antes do envio e pedido/recibo/justificativa criptografados por empresa e ambiente.
+- Produtos errados, faltantes ou danificados em entrega conhecida são ocorrência interna na nota completa, sem evento à SEFAZ. Para recusa total, selecionar expressamente essa opção.
+- A nota precisa estar autorizada nos documentos do conector; XML completo precisa corresponder ao destinatário e ambiente. Notas apenas importadas manualmente e ausentes no conector não podem manifestar por esta entrega.
+- Histórico mostra tipo, código, protocolo, aprovação, justificativa e resultado; aceita/vinculada, não vinculada, duplicada, recusada e incerta são distintos. Tentativa incerta, duplicada ou já registrada não é reenviada nem trocada de tipo; retificação exige avaliação do contador. Ciência posterior a uma manifestação conclusiva é bloqueada.
+- Manifestação do destinatário **não cancela a NF-e do fornecedor**, não altera o estoque e não garante ausência de multas. Prazos e obrigações devem ser confirmados pelo contador. O cancelamento fiscal cabe ao emitente.
+- Testes usam certificados, notas e recibos fictícios; nenhum envio real foi feito nesta atualização.
+
 ## O que NÃO está pronto
 
-Emissão de NF-e/NFC-e, DANFE e manifestações conclusivas (confirmação, desconhecimento e operação não realizada) não estão implementadas. A ciência assinada pode permitir que a SEFAZ disponibilize o XML pela distribuição; não há garantia de liberação imediata. A busca mantém o NSU e o intervalo de consulta existentes. Ciência não confirma compra e não substitui a manifestação conclusiva dentro do prazo fiscal aplicável.
+Emissão de NF-e/NFC-e, DANFE, confirmação da operação (210200), cancelamento pelo emitente e retificação de declarações conclusivas não estão implementados. A ciência assinada pode permitir que a SEFAZ disponibilize o XML pela distribuição; não há garantia de liberação imediata. A busca mantém o NSU e o intervalo de consulta existentes. Ciência não confirma compra e não substitui a manifestação conclusiva dentro do prazo fiscal aplicável.
 
 O primeiro envio real de ciência depende da aprovação individual do proprietário no sistema. Os testes locais usam documentos sintéticos e não demonstram autorização fiscal. O contrato nacional de produção foi consultado por GET autenticado na VPS, com TLS verificado, sem enviar eventos.
 

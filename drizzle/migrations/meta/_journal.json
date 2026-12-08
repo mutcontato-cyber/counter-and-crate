@@ -218,6 +218,13 @@
       "when": 1796757227050,
       "tag": "0030_fiscal_science_approval",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796759410561,
+      "tag": "0031_fiscal_recipient_manifestation_approval",
+      "breakpoints": true
     }
   ]
 }

@@ -29,7 +29,7 @@ A lista de retornos permitidos ainda não inclui a VPS. O proprietário precisa 
 
 ### Situação SEFAZ
 
-Serviço `mutpdv-fiscal` ativo, HTTPS e armazenamento persistente preservados; nenhuma consulta real foi efetuada. A leitura de situação em 08/12/2026 mostrou **zero certificados ativos e zero documentos**. O proprietário já pode abrir Notas de entrada → Conexão direta com a SEFAZ → Cadastrar A1. Enviar o certificado e a senha somente nessa área protegida, nunca no chat. Emissão NF-e/NFC-e e manifestação continuam pendentes; o coletor não movimenta estoque automaticamente.
+Site e conector atualizados com Ciência da Emissão, Desconhecimento da Operação e Operação não Realizada, sempre mediante aprovação individual do proprietário. Histórico real do conector e revisão sem envio foram verificados no preview e no domínio; os testes de assinatura e recibos usam documentos fictícios e não enviam eventos à SEFAZ. Certificados, XML, NSU e intervalos foram preservados na atualização com backup prévio. As cinco opções de problema e a razão social/nome fantasia foram conferidas nas telas. Emissão, confirmação da operação, retificação e cancelamento fiscal pelo emitente permanecem fora desta entrega; o coletor não movimenta estoque automaticamente.
 
 ## Manutenção
 

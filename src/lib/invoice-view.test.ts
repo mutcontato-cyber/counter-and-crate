@@ -26,4 +26,15 @@ describe('Leitura e histórico de notas', () => {
     expect(readInvoiceXml('<resNFe><dhEmi>2026-01-01</dhEmi></resNFe>')).toMatchObject({summary:true,products:[]});
     expect(()=>readInvoiceXml('<!DOCTYPE x><x/>')).toThrow();
   });
+  it('separa razão social e nome fantasia do emitente e destinatário', () => {
+    const result = readInvoiceXml('<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe"><NFe><infNFe><emit><CNPJ>11111111000111</CNPJ><xNome>Fornecedor Ltda</xNome><xFant>Mercado Fornecedor</xFant></emit><dest><CNPJ>22222222000122</CNPJ><xNome>Comprador Ltda</xNome><xFant>Sacolão Comprador</xFant></dest></infNFe></NFe></nfeProc>');
+    expect(result.issuer).toEqual({ legalName: 'Fornecedor Ltda', tradeName: 'Mercado Fornecedor', document: '11111111000111' });
+    expect(result.recipient).toEqual({ legalName: 'Comprador Ltda', tradeName: 'Sacolão Comprador', document: '22222222000122' });
+  });
+  it('não substitui nome fantasia ausente pela razão social ou por outra empresa', () => {
+    const result = readInvoiceXml('<NFe><infNFe><emit><xNome>Fornecedor Ltda</xNome></emit><dest><xNome>Comprador Ltda</xNome><xFant>Sacolão</xFant></dest></infNFe></NFe>');
+    expect(result.issuer.tradeName).toBe('');
+    expect(result.recipient.tradeName).toBe('Sacolão');
+    expect(readInvoiceXml('<resNFe><xNome>Fornecedor Ltda</xNome><CNPJ>11111111000111</CNPJ></resNFe>').issuer).toEqual({ legalName: 'Fornecedor Ltda', tradeName: '', document: '11111111000111' });
+  });
 });

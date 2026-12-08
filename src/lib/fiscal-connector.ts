@@ -1,10 +1,20 @@
 export const FISCAL_UFS = [['11','RO'],['12','AC'],['13','AM'],['14','RR'],['15','PA'],['16','AP'],['17','TO'],['21','MA'],['22','PI'],['23','CE'],['24','RN'],['25','PB'],['26','PE'],['27','AL'],['28','SE'],['29','BA'],['31','MG'],['32','ES'],['33','RJ'],['35','SP'],['41','PR'],['42','SC'],['43','RS'],['50','MS'],['51','MT'],['52','GO'],['53','DF']] as const;
 export function fiscalActionAllowed(action: string, owner: boolean, manager: boolean) {
-  return ['certificate','delete','science'].includes(action) ? owner : owner || manager;
+  return ['certificate','delete','science','recipient_event'].includes(action) ? owner : owner || manager;
 }
 export type FiscalScience = { state: 'sending'|'accepted'|'unlinked'|'duplicate'|'rejected'|'uncertain'; code?: string; protocol?: string; approvedAt?: number };
+export type FiscalRecipientEvent = FiscalScience & { eventType: '210220'|'210240'; justification?: string };
 export type FiscalSummary = { accessKey: string; issuer: string; issuerCnpj: string; issuedAt: string; amount: string; invoiceStatus: string; science?: FiscalScience };
-export type FiscalStatus = { configured: boolean; registered: boolean; validUntil?: string; nextAt?: number; nsu?: string; summaries?: number; pending?: number; imported?: number; errors?: string[]; summaryRows?: FiscalSummary[]; nextCursor?: string; manifestation?: FiscalScience };
+export type FiscalStatus = { configured: boolean; registered: boolean; validUntil?: string; nextAt?: number; nsu?: string; summaries?: number; pending?: number; imported?: number; errors?: string[]; summaryRows?: FiscalSummary[]; nextCursor?: string; manifestation?: FiscalScience; eventEligible?: boolean; eventHistory?: FiscalRecipientEvent[]; recipientEvent?: FiscalRecipientEvent };
+export function recipientEventLabel(eventType: string) { return eventType==='210220' ? 'Desconhecimento da Operação' : 'Operação não Realizada'; }
+export function recipientEventMessage(event: FiscalRecipientEvent) {
+  const label=recipientEventLabel(event.eventType);
+  if(event.state==='accepted')return `${label} registrada e vinculada à nota pela SEFAZ. Isso não cancela a NF-e do fornecedor.`;
+  if(event.state==='unlinked')return `${label} registrada, mas ainda não vinculada à nota pela SEFAZ. Isso não cancela a NF-e do fornecedor.`;
+  if(event.state==='rejected')return `A SEFAZ recusou ${label}${event.code?` (código ${event.code})`:''}. A nota não foi cancelada.`;
+  if(event.state==='duplicate')return 'A SEFAZ informou duplicidade. Não foi comprovado o registro desta tentativa; confira a nota com seu contador.';
+  return 'Resultado ainda não confirmado. O evento pode ter sido recebido pela SEFAZ; não reenvie nem escolha outra declaração antes de verificar.';
+}
 export function scienceMessage(result: FiscalScience) {
   if(result.state==='accepted')return 'Ciência registrada na SEFAZ. Aguarde a liberação do XML e o próximo horário de consulta.';
   if(result.state==='unlinked')return 'Ciência registrada, mas ainda não vinculada à nota pela SEFAZ. O XML ainda pode não estar disponível.';

@@ -25,7 +25,8 @@ export async function allInvoicePages<T>(read: (start: number, end: number) => P
 }
 export type XmlField = { path: string; value: string };
 export type XmlProduct = { line: string; code: string; description: string; unit: string; quantity: string; price: string; total: string; ncm: string; cfop: string };
-export type InvoiceXml = { fields: XmlField[]; products: XmlProduct[]; issuedAt: string; summary: boolean };
+export type InvoiceParty = { legalName: string; tradeName: string; document: string };
+export type InvoiceXml = { fields: XmlField[]; products: XmlProduct[]; issuedAt: string; summary: boolean; issuer: InvoiceParty; recipient: InvoiceParty };
 /** Browser-only: invoke after hydration. XML is displayed as text, never injected as HTML. */
 export function readInvoiceXml(xml: string): InvoiceXml {
   if (/<!DOCTYPE|<!ENTITY/i.test(xml)) throw new Error('XML com declaração externa não pode ser exibido.');
@@ -42,5 +43,11 @@ export function readInvoiceXml(xml: string): InvoiceXml {
   const products = Array.from(doc.getElementsByTagNameNS('*', 'det')).map((node): XmlProduct => ({
     line: node.getAttribute('nItem') ?? '', code: text(node, 'cProd'), description: text(node, 'xProd'), unit: text(node, 'uCom'), quantity: text(node, 'qCom'), price: text(node, 'vUnCom'), total: text(node, 'vProd'), ncm: text(node, 'NCM'), cfop: text(node, 'CFOP'),
   }));
-  return { fields, products, issuedAt: text(doc, 'dhEmi') || text(doc, 'dEmi'), summary: doc.documentElement.localName === 'resNFe' };
+  const party = (tag: string): InvoiceParty => {
+    const node = doc.getElementsByTagNameNS('*', tag)[0];
+    return node ? { legalName: text(node, 'xNome'), tradeName: text(node, 'xFant'), document: text(node, 'CNPJ') || text(node, 'CPF') } : { legalName: '', tradeName: '', document: '' };
+  };
+  const summary = doc.documentElement.localName === 'resNFe';
+  return { fields, products, issuedAt: text(doc, 'dhEmi') || text(doc, 'dEmi'), summary,
+    issuer: summary ? { legalName: text(doc, 'xNome'), tradeName: '', document: text(doc, 'CNPJ') || text(doc, 'CPF') } : party('emit'), recipient: party('dest') };
 }

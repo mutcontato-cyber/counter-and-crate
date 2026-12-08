@@ -1,4 +1,6 @@
 # Trabalho atual
+- [x] Razão social e nome fantasia nos detalhes e XML; conferidos no preview e na VPS com notas fictícias, sem inventar nomes ausentes.
+- [x] Cinco opções por nota: compra desconhecida, recusa total e ocorrência por produtos errados/faltantes/danificados; revisão individual, histórico criptografado e conector atualizado na VPS. 61 testes locais passaram; telas conferidas nas duas versões e histórico real consultado sem envio fiscal.
 - [x] Datas completas, detalhes e leitura do XML com produtos; filtros mensais e histórico sem corte de 500 notas; continuidade sequencial com intervalos preservados.
 - [x] Atualizar e conferir essas melhorias no preview e na VPS com 501 notas fictícias; 12 testes passaram, sem importar notas ou enviar eventos reais.
 - [x] Resumos por nota, aprovação individual e envio somente de Ciência da Emissão com A1; testes de assinatura/isolamento e cancelamento verificado no preview e na VPS, sem eventos reais.
@@ -37,7 +39,9 @@
 - [ ] Validar consulta real à SEFAZ — aguarda certificado A1 de cada empresa
 - [x] Ciência da Emissão (210210) por aprovação individual do proprietário; assinatura A1, registro da autorização, recibos correlacionados e intervalos preservados.
 - [ ] Primeiro envio real de ciência e liberação do XML — aguarda o proprietário aprovar uma nota na tela; nenhum evento foi enviado nos testes.
-- [ ] Manifestações conclusivas do destinatário — confirmação, desconhecimento e operação não realizada ainda não implementados.
+- [x] Desconhecimento da operação (210220) e operação não realizada (210240), com aprovação individual, justificativa e recibos por nota; sem reenvio automático após resultado incerto.
+- [ ] Primeiro envio real de declaração conclusiva — aguarda o proprietário escolher e aprovar uma nota específica; testes não enviaram eventos fiscais.
+- [ ] Confirmação da operação, retificação de declaração e cancelamento fiscal pelo emitente — fora desta entrega.
 - [ ] Emitir NF-e (DANFE A4) e NFC-e (cupom) a partir das vendas — aguarda integração de emissão, CSC da SEFAZ e dados fiscais
 
 ## Instalação Ubuntu VPS

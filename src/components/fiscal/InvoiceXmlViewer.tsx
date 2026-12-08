@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { invoiceDate, readInvoiceXml, type InvoiceXml } from '@/lib/invoice-view';
 import { brl, qty } from '@/lib/format';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { InvoiceParties } from './InvoiceIdentity';
 
 export function InvoiceXmlViewer({ xml }: { xml: string }) {
   const [parsed, setParsed] = useState<InvoiceXml | null>(null);
@@ -13,6 +14,7 @@ export function InvoiceXmlViewer({ xml }: { xml: string }) {
   return <section aria-label="Leitura do XML" className="min-w-0 space-y-4">
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {parsed && <>
+      <InvoiceParties issuer={parsed.issuer} recipient={parsed.recipient} summary={parsed.summary} />
       <p className="font-medium">Data de emissão no XML: {invoiceDate(parsed.issuedAt)}</p>
       {parsed.issuedAt && <p className="break-all text-xs text-muted-foreground">Data e horário originais: {parsed.issuedAt}</p>}
       <h3 className="font-semibold">Produtos no XML ({parsed.products.length})</h3>
