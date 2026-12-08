@@ -1,0 +1,46 @@
+import { createServerFn } from '@tanstack/react-start';
+import { z } from 'zod';
+import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
+import { fiscalActionAllowed, FISCAL_UFS, type FiscalStatus } from './fiscal-connector';
+const schema = z.object({ companyId:z.string().uuid(),environment:z.enum(['teste','producao']),action:z.enum(['status','certificate','query','pending','delete']),storeId:z.string().uuid().optional(),uf:z.string().refine(v=>FISCAL_UFS.some(([code])=>code===v)).optional(),pfx:z.string().max(90000).optional(),password:z.string().max(256).optional() });
+export const fiscalConnector = createServerFn({ method:'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input:unknown)=>schema.parse(input))
+  .handler(async ({ data,context }):Promise<FiscalStatus> => {
+    const { data: owner,error:ownerError }=await context.supabase.rpc('is_owner',{_company:data.companyId});
+    const { data: manager,error:managerError }=await context.supabase.rpc('has_role',{_user_id:context.userId,_company:data.companyId,_role:'gerente_geral'});
+    if(ownerError||managerError||!fiscalActionAllowed(data.action,!!owner,!!manager))throw new Error('Sem permissão para esta operação fiscal');
+    if(data.action==='status' && (!process.env['FISCAL_CONNECTOR_URL']||!process.env['FISCAL_CONNECTOR_SECRET']))return {configured:false,registered:false};
+    const {data:company,error}=await context.supabase.from('companies').select('cnpj').eq('id',data.companyId).single();
+    if(error)throw new Error('Não foi possível consultar a empresa');
+    const cnpj=company.cnpj?.replace(/\D/g,'');
+    if(!cnpj||cnpj.length!==14)throw new Error('Cadastre o CNPJ da empresa antes de conectar a SEFAZ');
+    const { connectorCommand }=await import('./fiscal-connector.server');
+    const payload={...data,cnpj};
+    if(data.action==='certificate' && (!data.pfx||data.password===undefined||!data.uf))throw new Error('Informe o A1, a senha e o estado da empresa');
+    if(['query','pending'].includes(data.action)){
+      if(!data.storeId)throw new Error('Escolha a loja para receber as notas');
+      const {data:store,error:storeError}=await context.supabase.from('stores').select('id').eq('id',data.storeId).eq('company_id',data.companyId).eq('active',true).maybeSingle();
+      if(storeError||!store)throw new Error('Loja inválida');
+    }
+    const result=await connectorCommand(payload);
+    let imported=0;const errors:string[]=[],acked:string[]=[];
+    for(const doc of result.documents??[]){
+      if(!doc.accessKey){errors.push('Nota sem chave de acesso válida');continue;}
+      const {data:existing,error:lookupError}=await context.supabase.from('incoming_invoices').select('id').eq('company_id',data.companyId).eq('access_key',doc.accessKey).maybeSingle();
+      if(lookupError){errors.push('Não foi possível verificar uma nota já recebida');continue;}
+      if(existing){acked.push(doc.nsu);continue;}
+      const {error:importError}=await context.supabase.rpc('import_incoming_invoice',{p_store:data.storeId!,p_xml:doc.xml});
+      if(importError){
+        // Another user may have imported the same note concurrently. Only acknowledge a persisted row.
+        const {data:saved}=await context.supabase.from('incoming_invoices').select('id').eq('company_id',data.companyId).eq('access_key',doc.accessKey).maybeSingle();
+        if(saved)acked.push(doc.nsu);else errors.push('Uma nota não pôde ser importada e permanece no conector para nova tentativa');
+      }else{imported++;acked.push(doc.nsu);}
+    }
+    if(acked.length)await connectorCommand({companyId:data.companyId,cnpj,environment:data.environment,action:'ack',nsus:acked});
+    if(data.action==='certificate'||data.action==='delete'){
+      const {error:auditError}=await context.supabase.from('audit_log').insert({company_id:data.companyId,user_id:context.userId,action:`fiscal_${data.action}`,entity:'fiscal_connector',details:{environment:data.environment}});
+      if(auditError)throw new Error('Operação realizada, mas não foi possível registrar o histórico');
+    }
+    return {configured:true,registered:result.registered,...(result.validUntil?{validUntil:result.validUntil}:{}),...(result.nextAt!==undefined?{nextAt:result.nextAt}:{}),...(result.nsu!==undefined?{nsu:result.nsu}:{}),...(result.summaries!==undefined?{summaries:result.summaries}:{}),pending:Math.max(0,(result.pending??0)-acked.length),imported,errors};
+  });

@@ -1,0 +1,16 @@
+{
+  "name": "mutpdv-fiscal-connector",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.mjs"
+  },
+  "dependencies": {
+    "fast-xml-parser": "^5.3.6",
+    "node-forge": "^1.3.3"
+  }
+}

@@ -27,6 +27,9 @@
 
 ## Notas fiscais (NF-e / NFC-e)
 - [x] Importar XML real de NF-e de entrada, conferência, divergências e entrada no estoque
-- [ ] Conectar Nuvem Fiscal (plano gratuito) — aguarda conta e credenciais do usuário
-- [ ] Certificado digital A1 enviado ao provedor, busca automática de notas (DF-e) e manifestação do destinatário
-- [ ] Emitir NF-e (DANFE A4) e NFC-e (cupom) a partir das vendas — aguarda provedor, CSC da SEFAZ e dados fiscais
+- [x] Conector próprio A1: consulta DF-e, criptografia, NSU persistente e isolamento por empresa
+- [x] Área SEFAZ em Notas de entrada: cadastro do A1 e recebimento dos XML completos sem escolher arquivos
+- [ ] Instalar conector com HTTPS e disco persistente — usuário ainda não tem servidor; aguarda contratação de hospedagem e segredos compartilhados
+- [ ] Validar consulta real à SEFAZ — aguarda instalação e certificado A1 de cada empresa
+- [ ] Manifestação do destinatário e liberação de XML após resumo — depende de validação fiscal e implementação de eventos
+- [ ] Emitir NF-e (DANFE A4) e NFC-e (cupom) a partir das vendas — aguarda integração de emissão, CSC da SEFAZ e dados fiscais

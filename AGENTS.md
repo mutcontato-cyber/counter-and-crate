@@ -61,3 +61,5 @@ use the editor.
 - All user-facing error alerts go through errMsg -> toPtBr (src/lib/error-pt.ts) so service messages show in pt-BR.
 - Cashier/checker roles never enter the admin panel (_app guard via hasPanelAccess in src/lib/roles.ts); checkers use /conferencia, writes via role-checked RPCs.
 - NF-e XML is parsed/validated in SQL (import_incoming_invoice); conference and stock entry only via role-checked RPCs with idempotency key nfe:<item id>.
+
+- Fiscal connector architecture and isolation rules: see services/fiscal-connector/AGENTS.md.

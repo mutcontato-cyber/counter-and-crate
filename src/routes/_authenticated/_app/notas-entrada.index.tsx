@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { FileUp } from "lucide-react";
+import { FiscalConnectorPanel } from "@/components/fiscal/FiscalConnectorPanel";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
@@ -80,6 +81,7 @@ function Notas() {
             <Button onClick={() => file.current?.click()} disabled={busy}><FileUp /> {busy ? "Importando…" : "Importar XML"}</Button>
           </div>
         )} />
+      {canImport && <FiscalConnectorPanel companyId={ctx.company_id} storeId={store} owner={ctx.roles.includes("proprietario")} />}
       <div className="mb-5 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {[
           ["Recebidas", all.length],
@@ -119,7 +121,7 @@ function Notas() {
             {rows.length === 0 && <TableRow><TableCell colSpan={9} className="py-8 text-center text-muted-foreground">{all.length ? "Nenhuma nota com esses filtros." : "Nenhuma nota ainda. Importe o XML que o fornecedor enviou."}</TableCell></TableRow>}
           </TableBody>
         </Table>
-        <p className="mt-4 text-xs text-muted-foreground">A situação fiscal vem do protocolo dentro do XML. A consulta ao vivo na SEFAZ e a busca automática de notas chegam com a conexão do serviço fiscal.</p>
+        <p className="mt-4 text-xs text-muted-foreground">A situação fiscal vem do protocolo dentro do XML. A busca direta depende do conector instalado e de um A1 válido. Conferência e entrada no estoque continuam exigindo aprovação.</p>
       </Panel>
     </>
   );
