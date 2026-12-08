@@ -1,16 +1,4 @@
-import { z } from "zod";
 import { CIELO_BASE, cieloStatusFromHttp, cieloOrderResult, type CieloOrder } from "./cielo";
-
-const schema = z.object({
-  companyId: z.string().uuid(), accountId: z.string().uuid().optional(),
-  displayName: z.string().trim().min(2).max(80), environment: z.enum(["teste", "producao"]),
-  clientId: z.string().trim().min(4).max(200), accessToken: z.string().trim().max(500).optional(),
-  merchantCode: z.string().trim().min(4).max(40), methods: z.array(z.enum(["debito", "credito", "credito_parcelado", "pix", "tef"])).min(1),
-});
-
-
-
-
 
 type Cred = { client_id: string; access_token: string; merchant_code: string };
 const cieloHeaders = (c: Cred) => ({ "Client-Id": c.client_id, "Access-Token": c.access_token, "Merchant-Id": c.merchant_code, Accept: "application/json", "Content-Type": "application/json" });
@@ -25,12 +13,6 @@ async function loadTx(ctx: { supabase: any; userId: string }, companyId: string,
   if (!cred) throw new Error("Cielo sem credenciais");
   return { db, t, cred: cred as Cred };
 }
-
-
-
-
-
-
 
 import type { BridgeContext } from "./cloud-bridge.server";
 import { connectCieloInput, cieloCredentialInfoInput, cieloChargeInput, cieloChargeStatusInput, cieloChargeCancelInput } from "./cielo.inputs";

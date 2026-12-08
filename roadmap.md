@@ -30,7 +30,7 @@
 - [x] Conector próprio A1: consulta DF-e, criptografia, NSU persistente e isolamento por empresa
 - [x] Área SEFAZ em Notas de entrada: cadastro do A1 e recebimento dos XML completos sem escolher arquivos
 - [x] Instalar conector na VPS Ubuntu com HTTPS, disco persistente e segredos protegidos
-- [ ] Validar consulta real à SEFAZ — aguarda instalação e certificado A1 de cada empresa
+- [ ] Validar consulta real à SEFAZ — aguarda certificado A1 de cada empresa
 - [ ] Manifestação do destinatário e liberação de XML após resumo — depende de validação fiscal e implementação de eventos
 - [ ] Emitir NF-e (DANFE A4) e NFC-e (cupom) a partir das vendas — aguarda integração de emissão, CSC da SEFAZ e dados fiscais
 
@@ -39,8 +39,9 @@
 - [x] Instalar site e conector como serviços isolados na VPS, sem migrar dados
 - [x] Conferir página HTTPS, assinaturas, bloqueio de repetição e backup consistente
 - [x] Ativar HTTPS em mutpdv.com.br e www; conector pelo mesmo domínio
-- [ ] Disponibilizar imagens da marca no domínio da VPS
-- [ ] Adaptar telefone, funcionários e Cielo na VPS via conexão autenticada com Lovable Cloud
-- [ ] Publicar e verificar a conexão protegida, atualizar a VPS e testar acessos
-- [ ] Verificar login real, recuperação e redirecionamentos na VPS — aguarda adaptação administrativa e teste autenticado
+- [x] Disponibilizar imagens da marca no domínio da VPS
+- [x] Adaptar telefone, funcionários e Cielo na VPS via conexão autenticada com Lovable Cloud
+- [x] Publicar e verificar conexão protegida; VPS autenticada, imagens, funcionários e SEFAZ testados
+- [ ] Liberar retornos de mutpdv.com.br e www no Cloud — alteração disponível apenas ao proprietário
+- [ ] Verificar login com senha real, criação/redefinição de contas, entrega de recuperação e Google — aguarda liberação e teste real
 - [ ] Backup fora da VPS — aguarda destino externo do usuário

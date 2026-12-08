@@ -8,11 +8,6 @@ const schema = z.object({
   merchantCode: z.string().trim().min(4).max(40), methods: z.array(z.enum(["debito", "credito", "credito_parcelado", "pix", "tef"])).min(1),
 });
 
-
-
-
-
-
 export const connectCieloInput = (d: unknown) => schema.parse(d);
 export const cieloCredentialInfoInput = (d: unknown) => z.object({ companyId: z.string().uuid(), accountId: z.string().uuid() }).parse(d);
 export const cieloChargeInput = (d: unknown) => z.object({ companyId: z.string().uuid(), sessionId: z.string().uuid(), accountId: z.string().uuid(), modality: z.enum(["debito", "credito"]), amount: z.number().positive().max(999999), terminalId: z.string().uuid().optional() }).parse(d);

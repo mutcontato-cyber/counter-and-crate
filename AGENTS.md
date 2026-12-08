@@ -63,4 +63,3 @@ use the editor.
 - NF-e XML is parsed/validated in SQL (import_incoming_invoice); conference and stock entry only via role-checked RPCs with idempotency key nfe:<item id>.
 
 - Deployment rules: deployment/ubuntu/AGENTS.md.
-

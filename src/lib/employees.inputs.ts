@@ -1,4 +1,4 @@
-import { phoneDigits, randomPassword } from "./login-id";
+import { phoneDigits } from "./login-id";
 import { z } from "zod";
 
 const schema = z.object({
@@ -13,15 +13,11 @@ const schema = z.object({
   jobTitle: z.string().trim().max(80).optional(),
 });
 
-
-
 const roleSchema = z.object({
   companyId: z.string().uuid(),
   userId: z.string().uuid(),
   role: schema.shape.role,
 });
-
-
 
 const resetSchema = z.object({
   companyId: z.string().uuid(),
@@ -29,9 +25,6 @@ const resetSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(255),
   phone: z.string().trim().transform(phoneDigits).pipe(z.string().min(10).max(13)),
 });
-
-/** Owner resets an employee's access: new random password plus updated email/phone. */
-
 
 export const createEmployeeInput = (input: unknown) => schema.parse(input);
 export const changeEmployeeRoleInput = (input: unknown) => roleSchema.parse(input);

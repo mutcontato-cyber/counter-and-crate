@@ -14,15 +14,22 @@
 - Firewall permite SSH e Nginx; usuário de serviço sem login, reinício automático, atualizações de segurança e renovação HTTPS agendados.
 - Backup SQLite consistente diário às 03:00 UTC em `/var/backups/mutpdv-fiscal`, com dados criptografados e arquivos de acesso root. Integridade do primeiro backup verificada. Ainda não há cópia externa do servidor: planeje armazenamento externo e política de retenção.
 
-## Limitação importante: não é uma migração funcional completa
+## Acesso funcional pela VPS
 
-O site abre na VPS, mas as funções que importam o cliente administrativo gerado dependem de uma credencial gerenciada do Lovable Cloud que não pode ser exportada. A instalação **não** colocou a chave pública no lugar dessa credencial nem reduziu permissões.
+- A VPS executa o aplicativo Node completo, não apenas páginas estáticas. As contas e os dados continuam no Lovable Cloud.
+- Telefone, funcionários e Cielo usam `CLOUD_OPERATIONS_URL=https://counter-and-crate.lovable.app/api/public/cloud-operations`, definido somente em `/etc/mutpdv/web.env`. A conexão publicada verifica a sessão do usuário e as permissões de cada operação; telefone só retorna sessão após senha válida. Nenhuma chave administrativa foi copiada para a VPS.
+- Os mesmos validadores e operações protegidas são compartilhados pelo site no Cloud e pela conexão externa. Não chamar funções de servidor dentro de outra função de servidor.
+- Imagens públicas da marca estão espelhadas em `/var/www/mutpdv-assets/__l5e/assets-v1/`, preservando os caminhos originais. Para novas imagens públicas, executar `python3 deployment/ubuntu/sync-public-assets.py --origin <origem-que-serve-os-assets> --destination /var/www/mutpdv-assets`; não mover fotos privadas de produtos e notas para essa pasta.
+- Verificado no navegador: imagens na página de acesso, abas de entrada/cadastro, página de recuperação, sessão autenticada no domínio, funcionários, comunicação fiscal e formulário A1. Login por telefone com senha inválida alcançou a conexão protegida e foi recusado; regras de cadastro de funcionário e cobrança Cielo foram exercitadas sem alterar dados.
+- Ainda não verificado: login com uma senha real, criação de conta real, entrega/uso do e-mail de recuperação, redefinição real de funcionário e cobrança real Cielo.
 
-Afetados: login por telefone, criação/redefinição de funcionários, alteração de telefone e operações Cielo. Não foram declarados funcionando na VPS. Para preservá-los mantendo os dados no Cloud, é necessária uma adaptação que mantenha as operações administrativas em um serviço autorizado no Cloud e as chame da VPS; não há uma chave administrativa disponível para simplesmente copiar ao servidor. Essa adaptação não faz parte da instalação concluída.
+### Liberação do domínio para recuperação e Google
 
-Acesso por e-mail, recuperação de senha, login social, redirecionamentos e telas autenticadas na VPS ainda precisam de validação ponta a ponta. A verificação no navegador cobriu a página pública de acesso e a verificação autorizada do conector pelo preview do MutPDV. Não foram usadas senhas de usuários da loja no teste.
+A lista de retornos permitidos ainda não inclui a VPS. O proprietário precisa abrir **Lovable Cloud → Usuários → Configurações de autenticação → Avançado → URLs de redirecionamento** e adicionar `https://mutpdv.com.br/**` e `https://www.mutpdv.com.br/**`. Só o usuário pode alterar essa lista; nenhum segredo é necessário. Sem isso, recuperação pode voltar ao endereço Lovable e Google pode recusar o retorno. O Nginx encaminha `/~oauth/` para o serviço publicado, mas o fluxo Google ainda precisa de teste após a liberação.
 
-Não houve consulta fiscal real. Cadastre um A1 válido de cada empresa e teste a SEFAZ depois de resolver as pendências. Emissão NF-e/NFC-e e manifestação continuam fora do coletor.
+### Situação SEFAZ
+
+Serviço `mutpdv-fiscal` ativo, HTTPS e armazenamento persistente preservados; nenhuma consulta real foi efetuada. A leitura de situação em 08/12/2026 mostrou **zero certificados ativos e zero documentos**. O proprietário já pode abrir Notas de entrada → Conexão direta com a SEFAZ → Cadastrar A1. Enviar o certificado e a senha somente nessa área protegida, nunca no chat. Emissão NF-e/NFC-e e manifestação continuam pendentes; o coletor não movimenta estoque automaticamente.
 
 ## Manutenção
 
