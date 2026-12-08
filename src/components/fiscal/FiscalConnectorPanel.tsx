@@ -11,9 +11,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from '@/components/ui/select';
+import { FiscalSummaries } from './FiscalSummaries';
 export function FiscalConnectorPanel({companyId,storeId,owner}:{companyId:string;storeId:string;owner:boolean}){
   const call=useServerFn(fiscalConnector),qc=useQueryClient();
   const [environment,setEnvironment]=useState<'teste'|'producao'>('producao'),[uf,setUf]=useState(''),[password,setPassword]=useState(''),[file,setFile]=useState<File|null>(null),[form,setForm]=useState(false);
+  const [showSummaries,setShowSummaries]=useState(false);
   const key=['fiscal_connector',companyId,environment];
   const status=useQuery({queryKey:key,queryFn:()=>call({data:{companyId,environment,action:'status'}}),retry:false});
   const mutation=useMutation({mutationFn:call,onSuccess:async(result)=>{
@@ -36,12 +38,14 @@ export function FiscalConnectorPanel({companyId,storeId,owner}:{companyId:string
     {status.isPending?<p className="text-sm">Verificando a conexão…</p>:status.error?<p className="text-sm text-destructive">{errMsg(status.error)}</p>:!configured?<p className="text-sm text-muted-foreground">O conector fiscal ainda não foi instalado. A hospedagem segura precisa ser configurada antes de enviar seu certificado.</p>:<>
       <p className="text-sm">{registered?`A1 cadastrado — validade: ${status.data?.validUntil?new Date(status.data.validUntil).toLocaleDateString('pt-BR'):'—'}`:'Nenhum certificado cadastrado para este ambiente.'}</p>
       {!!status.data?.nextAt && status.data.nextAt>Date.now() && <p className="text-sm">Próxima consulta permitida: {new Date(status.data.nextAt).toLocaleString('pt-BR')}.</p>}
-      {!!status.data?.summaries && <p className="text-sm">{status.data.summaries} resumo(s) recebido(s). A liberação do XML completo pode exigir manifestação; o sistema não manifesta automaticamente.</p>}
+      {!!status.data?.summaries && <p className="text-sm">{status.data.summaries} resumo(s) aguardando XML. Revise cada nota e autorize a ciência individualmente; nada será manifestado automaticamente.</p>}
       <div className="flex flex-wrap gap-2">{owner&&<Button variant="outline" disabled={mutation.isPending} onClick={()=>setForm(!form)}>{registered?'Substituir A1':'Cadastrar A1'}</Button>}
         {registered&&<><Button disabled={mutation.isPending||!storeId} onClick={()=>mutation.mutate({data:{companyId,environment,storeId,action:'query'}})}>Buscar notas na SEFAZ</Button>
         {!!status.data?.pending&&<Button variant="outline" disabled={mutation.isPending||!storeId} onClick={()=>mutation.mutate({data:{companyId,environment,storeId,action:'pending'}})}>Receber notas pendentes ({status.data.pending})</Button>}
+        <Button variant="outline" onClick={()=>setShowSummaries(!showSummaries)}>{showSummaries?'Ocultar resumos':'Ver resumos e autorizar ciência'}</Button>
         {owner&&<Button variant="outline" disabled={mutation.isPending} onClick={()=>{if(confirm('Remover o A1 e os documentos guardados neste conector? As notas já importadas no MutPDV serão mantidas.'))mutation.mutate({data:{companyId,environment,action:'delete'}});}}>Remover A1</Button>}</>}
       </div>{registered&&!storeId&&<p className="text-sm text-muted-foreground">Escolha a loja acima para receber as notas.</p>}
+      {showSummaries&&registered&&<FiscalSummaries key={`${companyId}:${environment}`} companyId={companyId} environment={environment} owner={owner}/>}
       {form&&owner&&<div className="grid gap-3 border-t pt-3 sm:grid-cols-3"><div className="min-w-0 space-y-2">
         <Label htmlFor="fiscal-pfx">Arquivo A1 (.pfx ou .p12)</Label>
         <div className={`relative rounded-md border focus-within:ring-2 focus-within:ring-ring ${file?'border-success bg-success/10 text-success':'border-input bg-transparent text-foreground'}`}>
@@ -56,6 +60,6 @@ export function FiscalConnectorPanel({companyId,storeId,owner}:{companyId:string
         </div>
       </div><div className="space-y-1"><Label htmlFor="fiscal-password">Senha do certificado</Label><Input id="fiscal-password" type="password" autoComplete="off" value={password} onChange={e=>setPassword(e.target.value)}/></div><div className="space-y-1"><Label>Estado da empresa</Label><Select value={uf} onValueChange={setUf}><SelectTrigger aria-label="Estado da empresa"><SelectValue placeholder="Escolha o estado"/></SelectTrigger><SelectContent>{FISCAL_UFS.map(([code,name])=><SelectItem key={code} value={code}>{name}</SelectItem>)}</SelectContent></Select></div><p className="text-xs text-muted-foreground sm:col-span-3">O A1 deve pertencer ao CNPJ cadastrado na empresa. Salvar valida o arquivo, mas a autorização real depende da SEFAZ.</p><Button disabled={mutation.isPending||!file||!uf} onClick={()=>{void save().catch(e=>toast.error(errMsg(e)));}}>Salvar A1 com segurança</Button></div>}
     </>}
-    <p className="text-xs text-muted-foreground">Busca de notas de entrada. Emissão de NF-e/NFC-e e manifestação ainda não estão disponíveis nesta conexão.</p>
+    <p className="text-xs text-muted-foreground">Busca de notas de entrada e ciência por aprovação individual. Emissão de NF-e/NFC-e e confirmação conclusiva da operação ainda não estão disponíveis nesta conexão.</p>
   </Panel>;
 }

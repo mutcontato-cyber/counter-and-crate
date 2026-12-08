@@ -16,7 +16,7 @@ describe('histórico do A1 após operação no conector', () => {
   const companyId = '421082da-6624-43f3-9f4c-c0ad83680062';
   function setup(owner = true) {
     const single = vi.fn(async () => ({ data: { cnpj: '12345678000199' }, error: null }));
-    const rpc = vi.fn(async (name: string) => ({ data: name === 'is_owner' ? owner : false, error: null }));
+    const rpc = vi.fn(async (name: string) => ({ data: name === 'is_owner' ? owner : name === 'fiscal_science_approval' ? '33333333-3333-4333-8333-333333333333' : false, error: null }));
     const from = vi.fn(() => ({ select: () => ({ eq: () => ({ single }) }) }));
     const context = { userId: 'authenticated-owner', supabase: { from, rpc } };
     const run = fiscalConnector as unknown as (input: { data: Record<string, unknown>; context: typeof context }) => Promise<{ registered: boolean }>;
@@ -36,5 +36,27 @@ describe('histórico do A1 após operação no conector', () => {
     await expect(run({ data: { companyId, environment: 'producao', action: 'certificate' }, context })).rejects.toThrow('Sem permissão');
     expect(command).not.toHaveBeenCalled();
     expect(rpc).not.toHaveBeenCalledWith('fiscal_connector_audit', expect.anything());
+  });
+  it('não envia ciência sem aprovação individual', async () => {
+    const { run, context, rpc }=setup();
+    await expect(run({data:{companyId,environment:'producao',action:'science',accessKey:'1'.repeat(44)},context})).rejects.toThrow('aprovação individual');
+    expect(command).not.toHaveBeenCalled();expect(rpc).not.toHaveBeenCalledWith('fiscal_science_approval',expect.anything());
+  });
+  it('recusa ciência de usuário sem função de proprietário antes de qualquer envio', async () => {
+    const { run, context }=setup(false);
+    await expect(run({data:{companyId,environment:'producao',action:'science',accessKey:'1'.repeat(44),approved:true},context})).rejects.toThrow('Sem permissão');
+    expect(command).not.toHaveBeenCalled();
+  });
+  it('registra aprovação da chave exata antes do pedido assinado de ciência', async () => {
+    const { run, context, rpc }=setup();command.mockResolvedValue({registered:true,manifestation:{state:'accepted',protocol:'123456789012345'}});
+    const accessKey='1'.repeat(44);
+    await run({data:{companyId,environment:'producao',action:'science',accessKey,approved:true},context});
+    expect(rpc).toHaveBeenCalledWith('fiscal_science_approval',{p_company:companyId,p_environment:'producao',p_key:accessKey});
+    expect(command).toHaveBeenCalledWith(expect.objectContaining({action:'science',accessKey,approved:true,actorId:context.userId,approvalId:'33333333-3333-4333-8333-333333333333'}));
+    expect(rpc.mock.invocationCallOrder.at(-1)).toBeLessThan(command.mock.invocationCallOrder[0]!);
+  });
+  it('falha no registro da aprovação impede o envio à SEFAZ',async()=>{
+    const {run,context,rpc}=setup();rpc.mockImplementation(async(name:string)=>({data:name==='is_owner'?true:false,error:null}));
+    await expect(run({data:{companyId,environment:'producao',action:'science',accessKey:'1'.repeat(44),approved:true},context})).rejects.toThrow('Nenhuma ciência foi enviada');expect(command).not.toHaveBeenCalled();
   });
 });

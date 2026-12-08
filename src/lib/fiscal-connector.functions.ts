@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { fiscalActionAllowed, FISCAL_UFS, type FiscalStatus } from './fiscal-connector';
-const schema = z.object({ companyId:z.string().uuid(),environment:z.enum(['teste','producao']),action:z.enum(['status','certificate','query','pending','delete']),storeId:z.string().uuid().optional(),uf:z.string().refine(v=>FISCAL_UFS.some(([code])=>code===v)).optional(),pfx:z.string().max(90000).optional(),password:z.string().max(256).optional() });
+const schema = z.object({ companyId:z.string().uuid(),environment:z.enum(['teste','producao']),action:z.enum(['status','certificate','query','pending','delete','summaries','science']),storeId:z.string().uuid().optional(),uf:z.string().refine(v=>FISCAL_UFS.some(([code])=>code===v)).optional(),pfx:z.string().max(90000).optional(),password:z.string().max(256).optional(),accessKey:z.string().regex(/^\d{44}$/).optional(),approved:z.literal(true).optional(),cursor:z.string().regex(/^\d{1,15}$/).optional() });
 export const fiscalConnector = createServerFn({ method:'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((input:unknown)=>schema.parse(input))
@@ -16,7 +16,14 @@ export const fiscalConnector = createServerFn({ method:'POST' })
     const cnpj=company.cnpj?.replace(/\D/g,'');
     if(!cnpj||cnpj.length!==14)throw new Error('Cadastre o CNPJ da empresa antes de conectar a SEFAZ');
     const { connectorCommand }=await import('./fiscal-connector.server');
-    const payload={...data,cnpj};
+    let approvalId:string|undefined;
+    if(data.action==='science') {
+      if(data.approved!==true||!data.accessKey)throw new Error('A ciência exige sua aprovação individual para esta nota');
+      const {data:approval,error:approvalError}=await context.supabase.rpc('fiscal_science_approval',{p_company:data.companyId,p_environment:data.environment,p_key:data.accessKey});
+      if(approvalError||!approval)throw new Error('Não foi possível registrar sua aprovação. Nenhuma ciência foi enviada');
+      approvalId=approval;
+    }
+    const payload={...data,cnpj,...(approvalId?{actorId:context.userId,approvalId}:{})};
     if(data.action==='certificate' && (!data.pfx||data.password===undefined||!data.uf))throw new Error('Informe o A1, a senha e o estado da empresa');
     if(['query','pending'].includes(data.action)){
       if(!data.storeId)throw new Error('Escolha a loja para receber as notas');
@@ -42,5 +49,5 @@ export const fiscalConnector = createServerFn({ method:'POST' })
       const {error:auditError}=await context.supabase.rpc('fiscal_connector_audit',{p_company:data.companyId,p_action:data.action,p_environment:data.environment});
       if(auditError)throw new Error('Operação realizada, mas não foi possível registrar o histórico');
     }
-    return {configured:true,registered:result.registered,...(result.validUntil?{validUntil:result.validUntil}:{}),...(result.nextAt!==undefined?{nextAt:result.nextAt}:{}),...(result.nsu!==undefined?{nsu:result.nsu}:{}),...(result.summaries!==undefined?{summaries:result.summaries}:{}),pending:Math.max(0,(result.pending??0)-acked.length),imported,errors};
+    return {configured:true,registered:result.registered,...(result.validUntil?{validUntil:result.validUntil}:{}),...(result.nextAt!==undefined?{nextAt:result.nextAt}:{}),...(result.nsu!==undefined?{nsu:result.nsu}:{}),...(result.summaries!==undefined?{summaries:result.summaries}:{}),...(result.summaryRows?{summaryRows:result.summaryRows}:{}),...(result.nextCursor?{nextCursor:result.nextCursor}:{}),...(result.manifestation?{manifestation:result.manifestation}:{}),pending:Math.max(0,(result.pending??0)-acked.length),imported,errors};
   });

@@ -2694,6 +2694,10 @@ export type Database = {
         Args: { p_action: string; p_company: string; p_environment: string }
         Returns: undefined
       }
+      fiscal_science_approval: {
+        Args: { p_company: string; p_environment: string; p_key: string }
+        Returns: string
+      }
       flag_count_issue: {
         Args: {
           p_barcode: string

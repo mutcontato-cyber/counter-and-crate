@@ -1,4 +1,5 @@
 # Trabalho atual
+- [x] Resumos por nota, aprovação individual e envio somente de Ciência da Emissão com A1; testes de assinatura/isolamento e cancelamento verificado no preview e na VPS, sem eventos reais.
 - [x] A1 com seleção verde e nome do arquivo; histórico por operação protegida, testes de cadastro/remoção e verificação no domínio da VPS sem substituir o certificado real.
 - [x] Abertura por funcionário: retomar caixa existente, indicar ocupação e preservar caixas simultâneos.
 - [x] Conferir administrador e gerente acompanhando os itens ao vivo.
@@ -32,7 +33,9 @@
 - [x] Área SEFAZ em Notas de entrada: cadastro do A1 e recebimento dos XML completos sem escolher arquivos
 - [x] Instalar conector na VPS Ubuntu com HTTPS, disco persistente e segredos protegidos
 - [ ] Validar consulta real à SEFAZ — aguarda certificado A1 de cada empresa
-- [ ] Manifestação do destinatário e liberação de XML após resumo — depende de validação fiscal e implementação de eventos
+- [x] Ciência da Emissão (210210) por aprovação individual do proprietário; assinatura A1, registro da autorização, recibos correlacionados e intervalos preservados.
+- [ ] Primeiro envio real de ciência e liberação do XML — aguarda o proprietário aprovar uma nota na tela; nenhum evento foi enviado nos testes.
+- [ ] Manifestações conclusivas do destinatário — confirmação, desconhecimento e operação não realizada ainda não implementados.
 - [ ] Emitir NF-e (DANFE A4) e NFC-e (cupom) a partir das vendas — aguarda integração de emissão, CSC da SEFAZ e dados fiscais
 
 ## Instalação Ubuntu VPS

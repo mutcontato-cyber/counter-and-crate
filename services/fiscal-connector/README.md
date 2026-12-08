@@ -13,12 +13,14 @@ Consulta NF-e de entrada diretamente no Ambiente Nacional, usando o A1 da empres
 - Busca automática a cada hora enquanto o serviço está ligado (desative com `AUTOMATIC_SYNC=false`). A coleta automática guarda os documentos no conector; a transferência para uma loja do MutPDV ocorre pelo botão Buscar notas/Receber notas pendentes. Não é necessário escolher arquivos XML.
 - Ao esgotar documentos, receber 137/656 ou ocorrer erro de comunicação, aguarda pelo menos uma hora. Remover/recolocar A1 preserva o NSU e o intervalo; não reinicia consultas antigas.
 - Nenhuma manifestação automática, nenhum lançamento automático no estoque, nenhuma emissão simulada.
+- A lista de resumos mostra emitente, valor e chave. Somente o proprietário pode aprovar **uma nota por vez** para enviar Ciência da Emissão (210210), sem confirmar compra ou recebimento. O sistema registra a aprovação antes do envio e guarda pedido/recibo criptografados por empresa e ambiente.
+- Ciência aceita, registrada mas não vinculada, recusada, duplicada e resultado desconhecido têm estados distintos. Um retorno de lote processado não é tratado como aceite. Uma ciência já registrada pelo conector não é reenviada; uma tentativa incerta só pode ser repetida com nova aprovação, usando o evento original.
 
 ## O que NÃO está pronto
 
-Emissão de NF-e/NFC-e, DANFE, assinatura de eventos de manifestação e busca de XML completo a partir de um resumo não estão implementadas. A SEFAZ pode entregar apenas resumos até a manifestação. Esta entrega não resolve esse desbloqueio; não confirme uma operação fiscal apenas para obter um arquivo.
+Emissão de NF-e/NFC-e, DANFE e manifestações conclusivas (confirmação, desconhecimento e operação não realizada) não estão implementadas. A ciência assinada pode permitir que a SEFAZ disponibilize o XML pela distribuição; não há garantia de liberação imediata. A busca mantém o NSU e o intervalo de consulta existentes. Ciência não confirma compra e não substitui a manifestação conclusiva dentro do prazo fiscal aplicável.
 
-Não houve consulta real à SEFAZ: ainda é preciso instalar o serviço, cadastrar um A1 real, testar os endereços/cadeias de confiança e validar um retorno real. Os testes locais usam documentos sintéticos e não demonstram autorização fiscal.
+O primeiro envio real de ciência depende da aprovação individual do proprietário no sistema. Os testes locais usam documentos sintéticos e não demonstram autorização fiscal. O contrato nacional de produção foi consultado por GET autenticado na VPS, com TLS verificado, sem enviar eventos.
 
 ## Instalação
 
@@ -35,6 +37,9 @@ Use um servidor Linux ou hospedagem de contêineres **sempre ligada**, com Node 
 7. No Lovable Cloud, cadastre `FISCAL_CONNECTOR_URL` (endereço HTTPS do conector) e `FISCAL_CONNECTOR_SECRET` (mesmo segredo do servidor). A chave de criptografia não deve ser copiada para o MutPDV. Publique o app para aplicar os segredos no site publicado.
 8. Em **Notas fiscais de entrada → Conexão direta com a SEFAZ**, escolha o ambiente, cadastre o A1 e a senha e selecione o estado da empresa. O CNPJ deve estar correto no cadastro da empresa.
 9. Escolha a loja e clique em **Buscar notas na SEFAZ**. Verifique as notas recebidas, os resumos e o horário permitido. Conferência e aprovação do estoque permanecem nos fluxos existentes.
+10. Clique em **Ver resumos e autorizar ciência**, revise emitente/valor/chave e clique em **Revisar e autorizar ciência**. Só **Autorizar e enviar ciência** envia o evento da nota indicada. Cancelar não envia nada. Aguarde o retorno; depois consulte novamente no horário permitido para receber o XML completo.
+
+O serviço de eventos usa `www.nfe.fazenda.gov.br` em produção e `hom1.nfe.fazenda.gov.br` em homologação, separados dos endereços de distribuição. Lê o WSDL com A1 e usa somente a ação SOAP 1.2 do contrato nacional verificado. Nunca desative TLS. Na VPS, a cadeia pública Root YR cruzada por ISRG Root X1 foi verificada com `openssl verify` antes de ser adicionada somente ao conector por `NODE_EXTRA_CA_CERTS=/etc/mutpdv/sefaz-chain.pem`; fonte oficial: https://letsencrypt.org/certificates/.
 
 Não use ao mesmo tempo outro coletor com um cursor diferente para o mesmo CNPJ/ambiente: a SEFAZ pode bloquear as consultas por sequência divergente. Planeje a migração do coletor existente antes da ativação.
 
@@ -49,6 +54,6 @@ Não use ao mesmo tempo outro coletor com um cursor diferente para o mesmo CNPJ/
 
 ## Testes
 
-`npm ci` e `npm test` nesta pasta. Testes de criptografia, isolamento de empresas, assinatura, repetição, concorrência, NSU, limites e XML. `src/lib/fiscal-connector.test.ts` cobre as regras de permissão no MutPDV.
+`npm ci` e `npm test` nesta pasta. Testes de criptografia, isolamento de empresas, assinatura XML válida após SOAP, aprovação individual, recibos correlacionados, repetição, concorrência, NSU, limites e XML. `src/lib/fiscal-connector.test.ts` e `src/lib/fiscal-connector.functions.test.ts` cobrem as regras de permissão e a aprovação antes do envio no MutPDV.
 
 Referências: https://developers.cloudflare.com/workers/runtime-apis/nodejs/https/ e NT 2014.002 v1.40: https://amis.org.br/wp-content/uploads/2026/07/218.-PUBLICADA-NOTA-TECNICA-2014.002-V.1.40-E-RESPECTIVO-SCHEMA.pdf

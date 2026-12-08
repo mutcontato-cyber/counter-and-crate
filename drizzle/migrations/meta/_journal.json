@@ -211,6 +211,13 @@
       "when": 1796756573096,
       "tag": "0029_fiscal_connector_audit",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796757227050,
+      "tag": "0030_fiscal_science_approval",
+      "breakpoints": true
     }
   ]
 }
