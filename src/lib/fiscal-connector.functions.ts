@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { fiscalActionAllowed, FISCAL_UFS, type FiscalStatus } from './fiscal-connector';
-const schema = z.object({ companyId:z.string().uuid(),environment:z.enum(['teste','producao']),action:z.enum(['status','certificate','query','pending','delete','summaries','science','recipient_event','event_history','cadastro']),storeId:z.string().uuid().optional(),uf:z.string().refine(v=>FISCAL_UFS.some(([code])=>code===v)).optional(),pfx:z.string().max(90000).optional(),password:z.string().max(256).optional(),accessKey:z.string().regex(/^\d{44}$/).optional(),approved:z.literal(true).optional(),cursor:z.string().regex(/^\d{1,15}$/).optional(),eventType:z.enum(['210220','210240']).optional(),justification:z.string().trim().max(255).optional() });
+const schema = z.object({ companyId:z.string().uuid(),environment:z.enum(['teste','producao']),action:z.enum(['status','certificate','query','pending','delete','summaries','science','recipient_event','event_history','cadastro','csc']),cscId:z.string().regex(/^\d{1,6}$/).optional(),csc:z.string().regex(/^[A-Za-z0-9]{16,36}$/).optional(),storeId:z.string().uuid().optional(),uf:z.string().refine(v=>FISCAL_UFS.some(([code])=>code===v)).optional(),pfx:z.string().max(90000).optional(),password:z.string().max(256).optional(),accessKey:z.string().regex(/^\d{44}$/).optional(),approved:z.literal(true).optional(),cursor:z.string().regex(/^\d{1,15}$/).optional(),eventType:z.enum(['210220','210240']).optional(),justification:z.string().trim().max(255).optional() });
 export type FiscalConnectorInput = z.input<typeof schema>;
 export const fiscalConnector = createServerFn({ method:'POST' })
   .middleware([requireSupabaseAuth])
@@ -34,6 +34,7 @@ export const fiscalConnector = createServerFn({ method:'POST' })
       approvalId=approval;
     }
     const payload={...data,cnpj,...(approvalId?{actorId:context.userId,approvalId}:{})};
+    if(data.action==='csc' && (!data.cscId||!data.csc))throw new Error('Informe o ID do CSC e o código CSC');
     if(data.action==='certificate' && (!data.pfx||data.password===undefined||!data.uf))throw new Error('Informe o A1, a senha e o estado da empresa');
     if(['query','pending'].includes(data.action)){
       if(!data.storeId)throw new Error('Escolha a loja para receber as notas');
@@ -59,5 +60,5 @@ export const fiscalConnector = createServerFn({ method:'POST' })
       const {error:auditError}=await context.supabase.rpc('fiscal_connector_audit',{p_company:data.companyId,p_action:data.action,p_environment:data.environment});
       if(auditError)throw new Error('Operação realizada, mas não foi possível registrar o histórico');
     }
-    return {configured:true,registered:result.registered,...(result.validUntil?{validUntil:result.validUntil}:{}),...(result.nextAt!==undefined?{nextAt:result.nextAt}:{}),...(result.nsu!==undefined?{nsu:result.nsu}:{}),...(result.summaries!==undefined?{summaries:result.summaries}:{}),...(result.summaryRows?{summaryRows:result.summaryRows}:{}),...(result.nextCursor?{nextCursor:result.nextCursor}:{}),...(result.manifestation?{manifestation:result.manifestation}:{}),...(result.eventHistory?{eventHistory:result.eventHistory}:{}),...(result.eventEligible!==undefined?{eventEligible:result.eventEligible}:{}),...(result.recipientEvent?{recipientEvent:result.recipientEvent}:{}),...(result.cadastro?{cadastro:result.cadastro}:{}),pending:Math.max(0,(result.pending??0)-acked.length),imported,errors};
+    return {configured:true,registered:result.registered,...(result.cscId?{cscId:result.cscId,cscUpdatedAt:result.cscUpdatedAt}:{}),...(result.validUntil?{validUntil:result.validUntil}:{}),...(result.nextAt!==undefined?{nextAt:result.nextAt}:{}),...(result.nsu!==undefined?{nsu:result.nsu}:{}),...(result.summaries!==undefined?{summaries:result.summaries}:{}),...(result.summaryRows?{summaryRows:result.summaryRows}:{}),...(result.nextCursor?{nextCursor:result.nextCursor}:{}),...(result.manifestation?{manifestation:result.manifestation}:{}),...(result.eventHistory?{eventHistory:result.eventHistory}:{}),...(result.eventEligible!==undefined?{eventEligible:result.eventEligible}:{}),...(result.recipientEvent?{recipientEvent:result.recipientEvent}:{}),...(result.cadastro?{cadastro:result.cadastro}:{}),pending:Math.max(0,(result.pending??0)-acked.length),imported,errors};
   });

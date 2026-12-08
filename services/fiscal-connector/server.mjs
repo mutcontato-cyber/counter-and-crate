@@ -41,6 +41,7 @@ createServer(async (req,res) => {
       // Validate the UF and the request fields without sending a request.
       const { envelope }=await import('./core.mjs');envelope(data,'0');store.save(scope,data,pfx,meta.validUntil);return reply(200,store.status(scope));
     }
+    if(data.action==='csc'){if(typeof data.cscId!=='string'||!/^\d{1,6}$/.test(data.cscId)||typeof data.csc!=='string'||!/^[A-Za-z0-9]{16,36}$/.test(data.csc))throw new Error('Dados fiscais do CSC inválidos');store.saveCsc(scope,data.cscId,data.csc);return reply(200,store.status(scope));}
     if(data.action==='delete'){store.remove(scope);return reply(200,{registered:false});}
     if(data.action==='ack'){
       if(!Array.isArray(data.nsus)||data.nsus.length>10||data.nsus.some(n=>!/^\d{1,15}$/.test(n)))throw new Error('Documentos inválidos');store.ack(scope,data.nsus);return reply(200,{ok:true});

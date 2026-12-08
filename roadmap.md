@@ -59,6 +59,7 @@
 
 ## Venda com e sem nota + NFC-e (em andamento)
 - [ ] Permissões por função, com ajuste individual por funcionário
-- [ ] Tela para cadastrar CSC e ID do CSC (guardados no conector, por empresa)
+- [x] Tela para cadastrar CSC e ID do CSC (guardados no conector, por empresa)
+- [ ] Aguardando: usuário cadastrar o CSC de homologação na tela
 - [ ] Emissão NFC-e em homologação SEFAZ-GO (XML, assinatura A1, QR Code, cupom)
 - [ ] Modalidades no caixa, estoque único, histórico e relatórios separados

@@ -10,3 +10,5 @@
 
 - Keep conclusive recipient attempts in recipient_attempts with encrypted justification/request/receipt; block resend or type changes after non-rejected outcomes and check the same tenant lease before approving, so uncertain events never become duplicate fiscal declarations.
 - Never delete received documents when removing or replacing a certificate; the NSU is never rewound, so deleted documents would be lost permanently.
+
+- Store the NFC-e CSC encrypted in the connector per company/CNPJ/environment (nfce_csc), owner-only, never returned to the app; only its ID is shown.

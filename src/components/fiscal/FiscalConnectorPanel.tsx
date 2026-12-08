@@ -14,14 +14,14 @@ import { Label } from '@/components/ui/label';
 import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from '@/components/ui/select';
 export function FiscalConnectorPanel({companyId,storeId,owner}:{companyId:string;storeId:string;owner:boolean;from?:string|undefined;to?:string|undefined}){
   const call=useServerFn(fiscalConnector),qc=useQueryClient();
-  const [environment,setEnvironment]=useState<'teste'|'producao'>('producao'),[uf,setUf]=useState(''),[password,setPassword]=useState(''),[file,setFile]=useState<File|null>(null),[form,setForm]=useState(false);
+  const [environment,setEnvironment]=useState<'teste'|'producao'>('producao'),[uf,setUf]=useState(''),[password,setPassword]=useState(''),[file,setFile]=useState<File|null>(null),[form,setForm]=useState(false),[cscId,setCscId]=useState(''),[csc,setCsc]=useState(''),[cscForm,setCscForm]=useState(false);
     const key=['fiscal_connector',companyId,environment];
   const status=useQuery({queryKey:key,queryFn:()=>call({data:{companyId,environment,action:'status'}}),retry:false});
   const mutation=useMutation({mutationFn:async (input: { data: FiscalConnectorInput }) => {
     if(input.data.action==='query'||input.data.action==='pending')return collectAvailableInvoices(action=>call({data:{...input.data,action}}),input.data.action);
     return call(input);
   },onSuccess:async(result)=>{
-    setPassword('');setFile(null);setForm(false);
+    setPassword('');setFile(null);setForm(false);setCsc('');setCscId('');setCscForm(false);
     await Promise.all([qc.invalidateQueries({queryKey:key}),qc.invalidateQueries({queryKey:['incoming_invoices',companyId]}),qc.invalidateQueries({queryKey:['fiscal_summaries',companyId,environment]})]);
     if(result.errors?.length)toast.error(result.errors.join('. '));
     else if(result.imported)toast.success(`${result.imported} nota(s) recebida(s) da SEFAZ`);
@@ -45,7 +45,11 @@ export function FiscalConnectorPanel({companyId,storeId,owner}:{companyId:string
         {registered&&<><Button disabled={mutation.isPending||!storeId} onClick={()=>mutation.mutate({data:{companyId,environment,storeId,action:'query'}})}>{mutation.isPending?'Recebendo notas…':'Buscar notas na SEFAZ'}</Button>
         {!!status.data?.pending&&<Button variant="outline" disabled={mutation.isPending||!storeId} onClick={()=>mutation.mutate({data:{companyId,environment,storeId,action:'pending'}})}>Receber notas pendentes ({status.data.pending})</Button>}
         {owner&&<Button variant="outline" disabled={mutation.isPending} onClick={()=>{if(confirm('Remover o A1 e os documentos guardados neste conector? As notas já importadas no MutPDV serão mantidas.'))mutation.mutate({data:{companyId,environment,action:'delete'}});}}>Remover A1</Button>}</>}
-      </div>{registered&&!storeId&&<p className="text-sm text-muted-foreground">Escolha a loja acima para receber as notas.</p>}
+      </div>
+      {registered&&<div className="rounded-md border p-3 space-y-2"><div className="flex flex-wrap items-center justify-between gap-2"><div className="min-w-0"><p className="text-sm font-medium">CSC da NFC-e (cupom do caixa)</p><p className={status.data?.cscId?'text-sm text-emerald-700':'text-sm text-muted-foreground'}>{status.data?.cscId?`Cadastrado — ID ${status.data.cscId}. O código fica guardado com segurança e não é exibido.`:'Ainda não cadastrado. Sem ele não é possível emitir NFC-e neste ambiente.'}</p></div>{owner&&<Button variant="outline" size="sm" disabled={mutation.isPending} onClick={()=>setCscForm(!cscForm)}>{status.data?.cscId?'Substituir CSC':'Cadastrar CSC'}</Button>}</div>
+        {cscForm&&owner&&<div className="grid gap-3 sm:grid-cols-[8rem_minmax(0,1fr)_auto] sm:items-end"><div className="space-y-1"><Label htmlFor="csc-id">ID do CSC</Label><Input id="csc-id" inputMode="numeric" autoComplete="off" value={cscId} onChange={e=>setCscId(e.target.value.replace(/\D/g,'').slice(0,6))}/></div><div className="space-y-1"><Label htmlFor="csc-code">Código CSC</Label><Input id="csc-code" type="password" autoComplete="off" value={csc} onChange={e=>setCsc(e.target.value.replace(/[^A-Za-z0-9]/g,'').slice(0,36))}/></div><Button disabled={mutation.isPending||!cscId||csc.length<16} onClick={()=>mutation.mutate({data:{companyId,environment,action:'csc',cscId,csc}})}>Salvar CSC com segurança</Button><p className="text-xs text-muted-foreground sm:col-span-3">Gere o CSC no site da SEFAZ-GO para o ambiente escolhido acima (homologação ou produção). Cada ambiente tem o seu.</p></div>}
+      </div>}
+      {registered&&!storeId&&<p className="text-sm text-muted-foreground">Escolha a loja acima para receber as notas.</p>}
       {form&&owner&&<div className="grid gap-3 border-t pt-3 sm:grid-cols-3"><div className="min-w-0 space-y-2">
         <Label htmlFor="fiscal-pfx">Arquivo A1 (.pfx ou .p12)</Label>
         <div className={`relative rounded-md border focus-within:ring-2 focus-within:ring-ring ${file?'border-success bg-success/10 text-success':'border-input bg-transparent text-foreground'}`}>
