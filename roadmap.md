@@ -56,3 +56,9 @@
 - [ ] Liberar retornos de mutpdv.com.br e www no Cloud — alteração disponível apenas ao proprietário
 - [ ] Verificar login com senha real, criação/redefinição de contas, entrega de recuperação e Google — aguarda liberação e teste real
 - [ ] Backup fora da VPS — aguarda destino externo do usuário
+
+## Venda com e sem nota + NFC-e (em andamento)
+- [ ] Aguardando: permissões por funcionário ou por função
+- [ ] Tela para cadastrar CSC e ID do CSC (guardados no conector, por empresa)
+- [ ] Emissão NFC-e em homologação SEFAZ-GO (XML, assinatura A1, QR Code, cupom)
+- [ ] Modalidades no caixa, estoque único, histórico e relatórios separados
