@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { Store } from './store.mjs';
 import { verify, scopeOf, validateCertificate, sefazRequest, readDistribution } from './core.mjs';
 import { sendScience } from './event.mjs';
+import { consultCadastro } from './cadastro.mjs';
 import { recipientStatus, sendRecipient } from './recipient.mjs';
 const secret = process.env.FISCAL_CONNECTOR_SECRET, encodedKey = process.env.FISCAL_ENCRYPTION_KEY;
 const encryptionKey=encodedKey?Buffer.from(encodedKey,/^[a-f\d]{64}$/i.test(encodedKey)?'hex':'base64'):null;
@@ -29,6 +30,7 @@ createServer(async (req,res) => {
     const body=Buffer.concat(chunks).toString('utf8'); const nonce=verify(secret,req.headers,body);store.nonce(nonce,Date.now());
     const data=JSON.parse(body),scope=scopeOf(data);
     if(data.action==='status')return reply(200,store.status(scope));
+    if(data.action==='cadastro')return reply(200,{...store.status(scope),cadastro:await consultCadastro(store,scope,data.force===true)});
     if(data.action==='summaries')return reply(200,{...store.status(scope),...store.summaries(scope,data.cursor??'0')});
     if(data.action==='science')return reply(200,{...store.status(scope),manifestation:await sendScience(store,data)});
     if(data.action==='event_history')return reply(200,{...store.status(scope),...recipientStatus(store,data)});

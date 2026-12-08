@@ -38,18 +38,43 @@ export function sefazSituation(status: FiscalStatus | undefined, error: string |
       impact: 'Por enquanto tudo funciona. Se vencer, a busca de notas e os envios para a SEFAZ param.',
     });
   }
-  if (status.pending) issues.push({
-    title: `${status.pending} nota(s) pendente(s) para receber`,
-    reason: 'Existem notas que a SEFAZ avisou, mas que ainda não terminaram de ser baixadas.',
-    fix: 'Não precisa fazer nada: o sistema continua buscando sozinho, respeitando o intervalo exigido pela SEFAZ. Se quiser, use Buscar notas na SEFAZ mais tarde.',
-    impact: 'Essas notas ainda não aparecem completas e não podem dar entrada no estoque até chegarem.',
+  const cad = status.cadastro;
+  if (cad && !cad.supported) issues.push({
+    title: 'Consulta de cadastro indisponível para o seu estado',
+    reason: 'A consulta automática da situação cadastral foi feita para a SEFAZ de Goiás. O estado da empresa usa outro serviço.',
+    fix: 'Peça aqui no chat para incluir o serviço do seu estado.',
+    impact: 'A busca de notas continua funcionando; apenas a situação cadastral não é mostrada aqui.',
   });
-  if (status.summaries) issues.push({
-    title: `${status.summaries} nota(s) aguardando o XML completo`,
-    reason: 'A SEFAZ enviou só o resumo dessas notas (fornecedor, valor e data). O arquivo completo, com os produtos, só é liberado depois que a Ciência da Emissão é registrada e a SEFAZ processa o pedido.',
-    fix: 'O sistema envia a Ciência sozinho e busca o XML nas próximas consultas, o que pode levar algumas horas. Se demorar mais de um dia, abra Notas fiscais de entrada e veja se alguma nota está em amarelo (precisa de atenção). Se a nota tiver mais de 90 dias, peça o XML ao fornecedor e importe manualmente.',
-    impact: 'Enquanto o XML não chega, não dá para ver os produtos, fazer a conferência nem dar entrada no estoque dessas notas. Vendas, caixa e o restante do sistema não são afetados.',
-  });
+  if (cad?.supported) {
+    const regs = cad.registros ?? [];
+    if (!['111', '112'].includes(cad.cStat ?? '') || !regs.length) issues.push({
+      title: 'A SEFAZ não retornou o cadastro da empresa',
+      reason: `Resposta da SEFAZ: ${cad.cStat ?? '—'} – ${cad.motivo ?? 'sem descrição'}.`,
+      fix: 'Confira se o CNPJ da empresa está correto e se há Inscrição Estadual ativa em Goiás. Se estiver tudo certo, procure seu contador para verificar o cadastro na SEFAZ.',
+      impact: 'Sem cadastro ativo no estado, a empresa pode ficar impedida de emitir NF-e/NFC-e e fornecedores podem ter notas rejeitadas.',
+    });
+    for (const r of regs) {
+      const ie = r.ie ? `IE ${r.ie}` : 'a inscrição estadual';
+      if (r.baixa) issues.push({
+        title: `Inscrição estadual baixada (${ie})`,
+        reason: `A SEFAZ registra baixa da inscrição em ${r.baixa}.`,
+        fix: 'Procure seu contador para reativar a inscrição ou atualizar o cadastro da empresa no sistema.',
+        impact: 'Com a inscrição baixada a empresa não pode emitir notas fiscais por ela e pode receber notas rejeitadas.',
+      });
+      else if (r.situacao === '0') issues.push({
+        title: `Empresa não habilitada na SEFAZ (${ie})`,
+        reason: `A situação cadastral está como NÃO HABILITADO${r.ultimaSituacao ? ` desde ${r.ultimaSituacao}` : ''}. Isso costuma acontecer por suspensão, pendência de declarações (EFD, DIEF), débitos ou dados cadastrais desatualizados.`,
+        fix: 'Consulte o contador ou o portal da SEFAZ-GO (Pendências do contribuinte) para saber o motivo exato e regularizar. Depois da regularização, esta tela volta a ficar OK na próxima verificação.',
+        impact: 'Enquanto não estiver habilitada, a empresa não consegue emitir NF-e/NFC-e, fornecedores podem ter as notas para você recusadas e pode haver bloqueio de crédito de ICMS.',
+      });
+      if (!r.baixa && r.situacao !== '0' && r.credNFe === '0') issues.push({
+        title: `Não credenciada para NF-e (${ie})`,
+        reason: 'A SEFAZ informa que esta inscrição não está credenciada para emitir NF-e.',
+        fix: 'Solicite o credenciamento para emissão de NF-e/NFC-e na SEFAZ-GO, normalmente feito pelo contador.',
+        impact: 'Não será possível emitir NF-e/NFC-e por esta inscrição. Receber notas de fornecedores continua funcionando.',
+      });
+    }
+  }
   for (const e of status.errors ?? []) issues.push({
     title: 'Aviso do conector',
     reason: e,
