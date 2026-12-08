@@ -69,3 +69,19 @@ const CAPS: Record<AppRole, Capability[]> = {
 export function can(roles: AppRole[] | undefined, cap: Capability): boolean {
   return (roles ?? []).some((r) => CAPS[r]?.includes(cap));
 }
+
+// Roles that work only in their own operational screen, never in the admin panel.
+const OPERATIONAL_ONLY: AppRole[] = ["operador_caixa", "conferente"];
+
+/** True when at least one role grants the web admin panel. */
+export function hasPanelAccess(roles: AppRole[] | undefined): boolean {
+  return (roles ?? []).some((r) => !OPERATIONAL_ONLY.includes(r));
+}
+
+/** Where a signed-in member lands when the admin panel is not allowed. */
+export function operationalHome(roles: AppRole[] | undefined): "/pdv" | "/conferencia" | null {
+  if (hasPanelAccess(roles)) return null;
+  if ((roles ?? []).includes("operador_caixa")) return "/pdv";
+  if ((roles ?? []).includes("conferente")) return "/conferencia";
+  return null;
+}

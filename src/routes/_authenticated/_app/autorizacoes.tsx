@@ -49,6 +49,14 @@ function Autorizacoes() {
     queryFn: async () => { const { data, error } = await supabase.rpc("inventory_divergence", { p_count: inv! }); if (error) throw error; return data; },
   });
 
+  const invFlags = useQuery({
+    queryKey: ["inventory_count_flags", inv], enabled: !!inv,
+    queryFn: async () => { const { data, error } = await supabase.from("inventory_count_flags").select("*").eq("count_id", inv!).order("created_at"); if (error) throw error; return data; },
+  });
+  const invNotes = useQuery({
+    queryKey: ["inventory_count_items", inv], enabled: !!inv,
+    queryFn: async () => { const { data, error } = await supabase.from("inventory_count_items").select("product_id, note").eq("count_id", inv!).not("note", "is", null); if (error) throw error; return data; },
+  });
   const name = (id: string | null) => emps.data?.find((e) => e.user_id === id)?.name ?? "—";
   const prod = (id: unknown) => products.data?.find((p) => p.id === id);
 
@@ -121,6 +129,10 @@ function Autorizacoes() {
               <tr key={d.product_id} className="border-t"><td className="py-1.5">{d.description}</td><td className="tabular text-right">{qty(d.expected)}</td><td className="tabular text-right">{qty(d.counted)}</td>
                 <td className={`tabular text-right font-semibold ${Number(d.difference) < 0 ? "text-destructive" : Number(d.difference) > 0 ? "text-success" : ""}`}>{qty(d.difference)}</td></tr>
             ))}</tbody></table>
+          {(invNotes.data?.length ?? 0) > 0 && (<div className="mt-4"><h3 className="text-sm font-semibold">Observações do conferente</h3>
+            <ul className="mt-1 space-y-1 text-sm">{invNotes.data!.map((n) => <li key={n.product_id}>{prod(n.product_id)?.description}: <span className="text-muted-foreground">{n.note}</span></li>)}</ul></div>)}
+          {(invFlags.data?.length ?? 0) > 0 && (<div className="mt-4"><h3 className="text-sm font-semibold">Divergências sinalizadas</h3>
+            <ul className="mt-1 space-y-1 text-sm">{invFlags.data!.map((f) => <li key={f.id}>{({ nao_cadastrado: "Não cadastrado", info_incorreta: "Informação incorreta", quantidade: "Quantidade", outro: "Outro" } as Record<string, string>)[f.kind] ?? f.kind}{f.product_id ? ` · ${prod(f.product_id)?.description ?? ""}` : ""}{f.barcode ? ` · ${f.barcode}` : ""} — {name(f.created_by)}: <span className="text-muted-foreground">{f.note}</span></li>)}</ul></div>)}
         </DialogContent>
       </Dialog>
       {dialog}

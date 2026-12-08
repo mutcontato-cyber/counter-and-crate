@@ -59,3 +59,4 @@ use the editor.
 - Employees can sign in with a phone number: it maps to <digits>@tel.mutpdv.app via src/lib/login-id.ts; no SMS is involved.
 - New employees keep a real auth email (password recovery) plus a unique employees.phone; phone sign-in goes through signInWithPhone server fn so emails are never exposed. Owner resets via resetEmployeeAccess (random password).
 - All user-facing error alerts go through errMsg -> toPtBr (src/lib/error-pt.ts) so service messages show in pt-BR.
+- Cashier (operador_caixa) and checker (conferente) roles never enter the admin panel: _app guard redirects via hasPanelAccess/operationalHome in src/lib/roles.ts; checkers work in /conferencia (outside AppShell), whose writes go through role-checked RPCs (upsert_count_item, count_item_note, flag_count_issue), so access is enforced in the database, not only the UI.

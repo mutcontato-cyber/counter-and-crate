@@ -746,6 +746,65 @@ export type Database = {
           },
         ]
       }
+      inventory_count_flags: {
+        Row: {
+          barcode: string | null
+          company_id: string
+          count_id: string
+          created_at: string
+          created_by: string
+          id: string
+          kind: string
+          note: string
+          product_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          barcode?: string | null
+          company_id: string
+          count_id: string
+          created_at?: string
+          created_by: string
+          id?: string
+          kind: string
+          note: string
+          product_id?: string | null
+        }
+        Update: {
+          barcode?: string | null
+          company_id?: string
+          count_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          kind?: string
+          note?: string
+          product_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_count_flags_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_count_flags_count_id_fkey"
+            columns: ["count_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_counts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_count_flags_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       inventory_count_items: {
         Row: {
           company_id: string
@@ -755,6 +814,7 @@ export type Database = {
           counted_qty: number
           expected_qty: number | null
           id: string
+          note: string | null
           product_id: string
         }
         ComputedFields: never
@@ -766,6 +826,7 @@ export type Database = {
           counted_qty: number
           expected_qty?: number | null
           id?: string
+          note?: string | null
           product_id: string
         }
         Update: {
@@ -776,6 +837,7 @@ export type Database = {
           counted_qty?: number
           expected_qty?: number | null
           id?: string
+          note?: string | null
           product_id?: string
         }
         Relationships: [
@@ -2281,6 +2343,10 @@ export type Database = {
         Args: { p_declared: number; p_session: string }
         Returns: Json
       }
+      count_item_note: {
+        Args: { p_count: string; p_note: string; p_product: string }
+        Returns: undefined
+      }
       create_company: {
         Args: {
           p_cnpj: string
@@ -2339,6 +2405,16 @@ export type Database = {
           p_suspend: boolean
         }
         Returns: Json
+      }
+      flag_count_issue: {
+        Args: {
+          p_barcode: string
+          p_count: string
+          p_kind: string
+          p_note: string
+          p_product: string
+        }
+        Returns: string
       }
       has_any_role: {
         Args: {

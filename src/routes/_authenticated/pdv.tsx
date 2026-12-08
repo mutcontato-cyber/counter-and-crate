@@ -46,6 +46,7 @@ import {
   type PdvPayment,
 } from "@/lib/pdv-model";
 import { BrandLogo } from "@/components/app/BrandLogo";
+import { hasPanelAccess } from "@/lib/roles";
 import { CartTable } from "@/components/pdv/CartTable";
 import { Receipt } from "@/components/pdv/Receipt";
 import { Button } from "@/components/ui/button";
@@ -82,7 +83,7 @@ export const Route = createFileRoute("/_authenticated/pdv")({
         ["proprietario", "gerente_geral", "operador_caixa", "fiscal"].includes(r),
       )
     )
-      throw redirect({ to: "/painel" });
+      throw redirect({ to: c.roles?.includes("conferente") ? "/conferencia" : "/painel" });
     return { pdvCompany: c.company_id };
   },
   loaderDeps: ({ search }) => search,
@@ -459,9 +460,13 @@ function PdvPage() {
       <header className="border-b bg-sidebar text-sidebar-foreground">
         <div className="mx-auto flex max-w-[1920px] flex-wrap items-center justify-between gap-4 px-5 py-4">
           <div className="flex items-center gap-5">
-            <Link to="/painel" aria-label="Voltar ao MutPDV">
+            {hasPanelAccess(ctx.roles) ? (
+              <Link to="/painel" aria-label="Voltar ao MutPDV">
+                <BrandLogo surface="dark" height={34} />
+              </Link>
+            ) : (
               <BrandLogo surface="dark" height={34} />
-            </Link>
+            )}
             <div className="hidden h-8 w-px bg-sidebar-border sm:block" />
             <div>
               <h1 className="text-sm font-semibold">Frente de Caixa · {business.segment}</h1>
@@ -506,12 +511,22 @@ function PdvPage() {
           aria-label="Áreas do Frente de Caixa"
           className="mx-auto flex max-w-[1920px] items-center gap-1 overflow-x-auto px-4 py-2"
         >
-          <Link
-            to="/painel"
-            className="mr-3 flex shrink-0 items-center gap-2 px-2 text-xs text-muted-foreground"
-          >
-            <ArrowLeft className="size-4" /> Sistema
-          </Link>
+          {hasPanelAccess(ctx.roles) ? (
+            <Link
+              to="/painel"
+              className="mr-3 flex shrink-0 items-center gap-2 px-2 text-xs text-muted-foreground"
+            >
+              <ArrowLeft className="size-4" /> Sistema
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={async () => { await supabase.auth.signOut(); window.location.href = "/auth"; }}
+              className="mr-3 flex shrink-0 items-center gap-2 px-2 text-xs text-muted-foreground"
+            >
+              <ArrowLeft className="size-4" /> Sair
+            </button>
+          )}
           {[
             { id: "venda", label: "Atendimento", icon: ShoppingBasket },
             ...(supervisor
