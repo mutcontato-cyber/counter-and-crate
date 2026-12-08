@@ -55,7 +55,7 @@ function AuthPage() {
       ({ error } = await supabase.auth.signInWithPassword({ email: toLoginEmail(email), password }));
     }
     setBusy(false);
-    if (error) { toast.error(error.message === "Invalid login credentials" ? "Login ou senha incorretos" : error.message); return; }
+    if (error) { toast.error(errMsg(error)); return; }
     navigate({ to: "/painel", replace: true });
   }
   async function signUp(e: React.FormEvent) {
