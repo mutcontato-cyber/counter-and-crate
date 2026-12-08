@@ -39,7 +39,7 @@ export const fiscalConnector = createServerFn({ method:'POST' })
     }
     if(acked.length)await connectorCommand({companyId:data.companyId,cnpj,environment:data.environment,action:'ack',nsus:acked});
     if(data.action==='certificate'||data.action==='delete'){
-      const {error:auditError}=await context.supabase.from('audit_log').insert({company_id:data.companyId,user_id:context.userId,action:`fiscal_${data.action}`,entity:'fiscal_connector',details:{environment:data.environment}});
+      const {error:auditError}=await context.supabase.rpc('fiscal_connector_audit',{p_company:data.companyId,p_action:data.action,p_environment:data.environment});
       if(auditError)throw new Error('Operação realizada, mas não foi possível registrar o histórico');
     }
     return {configured:true,registered:result.registered,...(result.validUntil?{validUntil:result.validUntil}:{}),...(result.nextAt!==undefined?{nextAt:result.nextAt}:{}),...(result.nsu!==undefined?{nsu:result.nsu}:{}),...(result.summaries!==undefined?{summaries:result.summaries}:{}),pending:Math.max(0,(result.pending??0)-acked.length),imported,errors};

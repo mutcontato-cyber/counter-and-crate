@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CheckCircle2, Upload } from 'lucide-react';
 import { useServerFn } from '@tanstack/react-start';
 import { useMutation,useQuery,useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -41,7 +42,19 @@ export function FiscalConnectorPanel({companyId,storeId,owner}:{companyId:string
         {!!status.data?.pending&&<Button variant="outline" disabled={mutation.isPending||!storeId} onClick={()=>mutation.mutate({data:{companyId,environment,storeId,action:'pending'}})}>Receber notas pendentes ({status.data.pending})</Button>}
         {owner&&<Button variant="outline" disabled={mutation.isPending} onClick={()=>{if(confirm('Remover o A1 e os documentos guardados neste conector? As notas já importadas no MutPDV serão mantidas.'))mutation.mutate({data:{companyId,environment,action:'delete'}});}}>Remover A1</Button>}</>}
       </div>{registered&&!storeId&&<p className="text-sm text-muted-foreground">Escolha a loja acima para receber as notas.</p>}
-      {form&&owner&&<div className="grid gap-3 border-t pt-3 sm:grid-cols-3"><div className="space-y-1"><Label htmlFor="fiscal-pfx">Arquivo A1 (.pfx ou .p12)</Label><Input id="fiscal-pfx" type="file" accept=".pfx,.p12" onChange={e=>setFile(e.target.files?.[0]??null)}/></div><div className="space-y-1"><Label htmlFor="fiscal-password">Senha do certificado</Label><Input id="fiscal-password" type="password" autoComplete="off" value={password} onChange={e=>setPassword(e.target.value)}/></div><div className="space-y-1"><Label>Estado da empresa</Label><Select value={uf} onValueChange={setUf}><SelectTrigger aria-label="Estado da empresa"><SelectValue placeholder="Escolha o estado"/></SelectTrigger><SelectContent>{FISCAL_UFS.map(([code,name])=><SelectItem key={code} value={code}>{name}</SelectItem>)}</SelectContent></Select></div><p className="text-xs text-muted-foreground sm:col-span-3">O A1 deve pertencer ao CNPJ cadastrado na empresa. Salvar valida o arquivo, mas a autorização real depende da SEFAZ.</p><Button disabled={mutation.isPending||!file||!uf} onClick={()=>{void save().catch(e=>toast.error(errMsg(e)));}}>Salvar A1 com segurança</Button></div>}
+      {form&&owner&&<div className="grid gap-3 border-t pt-3 sm:grid-cols-3"><div className="min-w-0 space-y-2">
+        <Label htmlFor="fiscal-pfx">Arquivo A1 (.pfx ou .p12)</Label>
+        <div className={`relative rounded-md border focus-within:ring-2 focus-within:ring-ring ${file?'border-success bg-success/10 text-success':'border-input bg-transparent text-foreground'}`}>
+          <input id="fiscal-pfx" type="file" accept=".pfx,.p12" aria-describedby="fiscal-file-status" className="peer sr-only" disabled={mutation.isPending} onChange={e=>setFile(e.target.files?.[0]??null)}/>
+          <label htmlFor="fiscal-pfx" className="flex min-h-10 cursor-pointer items-center gap-2 px-3 py-2 text-sm font-medium peer-disabled:cursor-not-allowed peer-disabled:opacity-50">
+            {file?<CheckCircle2 className="size-4 shrink-0" aria-hidden="true"/>:<Upload className="size-4 shrink-0" aria-hidden="true"/>}
+            {file?'Arquivo selecionado — trocar':'Escolher arquivo A1'}
+          </label>
+        </div>
+        <div id="fiscal-file-status" role="status" aria-live="polite" className={file?'space-y-1 text-sm text-success':'text-xs text-muted-foreground'}>
+          {file?<><p className="font-medium">Arquivo A1 selecionado</p><p className="break-all">{file.name}</p><p className="text-xs">O certificado será validado ao salvar.</p></>:<p>Nenhum arquivo selecionado.</p>}
+        </div>
+      </div><div className="space-y-1"><Label htmlFor="fiscal-password">Senha do certificado</Label><Input id="fiscal-password" type="password" autoComplete="off" value={password} onChange={e=>setPassword(e.target.value)}/></div><div className="space-y-1"><Label>Estado da empresa</Label><Select value={uf} onValueChange={setUf}><SelectTrigger aria-label="Estado da empresa"><SelectValue placeholder="Escolha o estado"/></SelectTrigger><SelectContent>{FISCAL_UFS.map(([code,name])=><SelectItem key={code} value={code}>{name}</SelectItem>)}</SelectContent></Select></div><p className="text-xs text-muted-foreground sm:col-span-3">O A1 deve pertencer ao CNPJ cadastrado na empresa. Salvar valida o arquivo, mas a autorização real depende da SEFAZ.</p><Button disabled={mutation.isPending||!file||!uf} onClick={()=>{void save().catch(e=>toast.error(errMsg(e)));}}>Salvar A1 com segurança</Button></div>}
     </>}
     <p className="text-xs text-muted-foreground">Busca de notas de entrada. Emissão de NF-e/NFC-e e manifestação ainda não estão disponíveis nesta conexão.</p>
   </Panel>;

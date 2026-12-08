@@ -1,4 +1,5 @@
 # Trabalho atual
+- [x] A1 com seleção verde e nome do arquivo; histórico por operação protegida, testes de cadastro/remoção e verificação no domínio da VPS sem substituir o certificado real.
 - [x] Abertura por funcionário: retomar caixa existente, indicar ocupação e preservar caixas simultâneos.
 - [x] Conferir administrador e gerente acompanhando os itens ao vivo.
 - [x] Fiado com cliente e vencimento no PDV.

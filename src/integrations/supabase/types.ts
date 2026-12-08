@@ -2690,6 +2690,10 @@ export type Database = {
         Args: { p_invoice: string }
         Returns: string
       }
+      fiscal_connector_audit: {
+        Args: { p_action: string; p_company: string; p_environment: string }
+        Returns: undefined
+      }
       flag_count_issue: {
         Args: {
           p_barcode: string
