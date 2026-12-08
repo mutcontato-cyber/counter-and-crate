@@ -31,3 +31,4 @@ test('decodifica nota e resumo sem transformar resumo em nota completa',()=>{
 });
 test('rejeita XML com entidades externas e dados injetados no pedido',()=>{assert.throws(()=>parseXml('<!DOCTYPE a [<!ENTITY x SYSTEM "file:///etc/passwd">]><a>&x;</a>'));assert.throws(()=>envelope({...config(),uf:'35</uf>'},'0'));assert.match(envelope(config(),'7'),/<ultNSU>000000000000007<\/ultNSU>/);});
 test('arquivo que não é um A1 é recusado antes de persistir',()=>assert.throws(()=>validateCertificate(Buffer.from('invalid'),'fixture','12345678000199')));
+test('remoção do A1 não apaga notas já recebidas',()=>{const {db,a}=setup();db.finish(a,{nsu:'5',nextAt:Date.now()+HOUR,documents:[{nsu:'5',kind:'evento',accessKey:null,xml:'<x/>'}]});db.remove(a);assert.equal(db.db.prepare('SELECT count(*) n FROM docs WHERE scope=?').get(a).n,1);db.db.close();});

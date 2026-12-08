@@ -9,3 +9,4 @@
 - Never log request bodies, certificates, passwords, encryption keys or invoice XML; keep external responses data-free unless the HMAC caller was verified.
 
 - Keep conclusive recipient attempts in recipient_attempts with encrypted justification/request/receipt; block resend or type changes after non-rejected outcomes and check the same tenant lease before approving, so uncertain events never become duplicate fiscal declarations.
+- Never delete received documents when removing or replacing a certificate; the NSU is never rewound, so deleted documents would be lost permanently.
