@@ -20,7 +20,7 @@ export function readCadastro(xml) {
   return { cStat: txt(inf.cStat), motivo: txt(inf.xMotivo), registros: list(inf.infCad).map(c => ({
     ie: txt(c.IE), uf: txt(c.UF), situacao: txt(c.cSit), credNFe: txt(c.indCredNFe), credCTe: txt(c.indCredCTe),
     nome: txt(c.xNome), fantasia: txt(c.xFant), regime: txt(c.xRegApur), cnae: txt(c.CNAE), inicio: txt(c.dIniAtiv),
-    ultimaSituacao: txt(c.dUltSit), baixa: txt(c.dBaixa), ieUnica: txt(c.IEUnica), ieAtual: txt(c.IEAtual) })) };
+    ultimaSituacao: txt(c.dUltSit), endereco: c.ender ? { logradouro: txt(c.ender.xLgr), numero: txt(c.ender.nro), complemento: txt(c.ender.xCpl), bairro: txt(c.ender.xBairro), codigoMunicipio: txt(c.ender.cMun), municipio: txt(c.ender.xMun), cep: txt(c.ender.CEP) } : null, baixa: txt(c.dBaixa), ieUnica: txt(c.IEUnica), ieAtual: txt(c.IEAtual) })) };
 }
 function post(host, path, pfx, password, body) {
   return new Promise((resolve, reject) => {

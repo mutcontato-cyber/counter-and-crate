@@ -5,6 +5,7 @@ import { Store } from './store.mjs';
 import { verify, scopeOf, validateCertificate, sefazRequest, readDistribution } from './core.mjs';
 import { sendScience } from './event.mjs';
 import { consultCadastro } from './cadastro.mjs';
+import { emitNfce } from './nfce.mjs';
 import { recipientStatus, sendRecipient } from './recipient.mjs';
 const secret = process.env.FISCAL_CONNECTOR_SECRET, encodedKey = process.env.FISCAL_ENCRYPTION_KEY;
 const encryptionKey=encodedKey?Buffer.from(encodedKey,/^[a-f\d]{64}$/i.test(encodedKey)?'hex':'base64'):null;
@@ -42,6 +43,8 @@ createServer(async (req,res) => {
       const { envelope }=await import('./core.mjs');envelope(data,'0');store.save(scope,data,pfx,meta.validUntil);return reply(200,store.status(scope));
     }
     if(data.action==='csc'){if(typeof data.cscId!=='string'||!/^\d{1,6}$/.test(data.cscId)||typeof data.csc!=='string'||!/^[A-Za-z0-9]{16,36}$/.test(data.csc))throw new Error('Dados fiscais do CSC inválidos');store.saveCsc(scope,data.cscId,data.csc);return reply(200,store.status(scope));}
+    if(data.action==='nfce_test'){if(data.environment!=='teste')throw new Error('Operação inválida');return reply(200,{...store.status(scope),nfce:await emitNfce(store,{...data,saleRef:'test:'+data.testId,sale:{items:[{code:'TESTE',description:'Teste',ncm:'21069090',unit:'UN',quantity:1,unitPrice:1}],payments:[{method:'01',amount:1}]}})});}
+    if(data.action==='nfce')return reply(200,{...store.status(scope),nfce:await emitNfce(store,data)});
     if(data.action==='delete'){store.remove(scope);return reply(200,{registered:false});}
     if(data.action==='ack'){
       if(!Array.isArray(data.nsus)||data.nsus.length>10||data.nsus.some(n=>!/^\d{1,15}$/.test(n)))throw new Error('Documentos inválidos');store.ack(scope,data.nsus);return reply(200,{ok:true});
