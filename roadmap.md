@@ -58,7 +58,7 @@
 - [ ] Backup fora da VPS — aguarda destino externo do usuário
 
 ## Venda com e sem nota + NFC-e (em andamento)
-- [ ] Aguardando: permissões por funcionário ou por função
+- [ ] Permissões por função, com ajuste individual por funcionário
 - [ ] Tela para cadastrar CSC e ID do CSC (guardados no conector, por empresa)
 - [ ] Emissão NFC-e em homologação SEFAZ-GO (XML, assinatura A1, QR Code, cupom)
 - [ ] Modalidades no caixa, estoque único, histórico e relatórios separados
