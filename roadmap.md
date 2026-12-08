@@ -1,4 +1,5 @@
 # Trabalho atual
+- [x] Nome fantasia ausente consultado pelo CNPJ público nos resumos e detalhes, com origem identificada e XML preservado; 15 testes passaram e consulta real conferida no preview e na VPS, sem eventos fiscais.
 - [x] Razão social e nome fantasia nos detalhes e XML; conferidos no preview e na VPS com notas fictícias, sem inventar nomes ausentes.
 - [x] Cinco opções por nota: compra desconhecida, recusa total e ocorrência por produtos errados/faltantes/danificados; revisão individual, histórico criptografado e conector atualizado na VPS. 61 testes locais passaram; telas conferidas nas duas versões e histórico real consultado sem envio fiscal.
 - [x] Datas completas, detalhes e leitura do XML com produtos; filtros mensais e histórico sem corte de 500 notas; continuidade sequencial com intervalos preservados.
