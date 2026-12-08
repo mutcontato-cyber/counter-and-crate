@@ -5,3 +5,6 @@
 - Keep environment files root-only and out of source archives; generated encryption material must be transferred privately, never printed.
 - Preserve certificate storage, NSU and keys across upgrades; use consistent SQLite backups and keep keys separate to support recovery.
 - Fiscal service rules remain in services/fiscal-connector/AGENTS.md; a VPS install does not implement manifestation or issuance.
+
+- Keep VPS administrative operations behind the authenticated Cloud operations bridge; dispatch validated inputs to shared server-only helpers, never call server functions from server functions or export managed administrative credentials.
+- Mirror public CDN assets at their original paths on the VPS; keep product and invoice photos private in Cloud storage.

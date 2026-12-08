@@ -39,6 +39,8 @@
 - [x] Instalar site e conector como serviços isolados na VPS, sem migrar dados
 - [x] Conferir página HTTPS, assinaturas, bloqueio de repetição e backup consistente
 - [x] Ativar HTTPS em mutpdv.com.br e www; conector pelo mesmo domínio
-- [ ] Adaptar telefone, funcionários e Cielo na VPS — dependem de acesso administrativo Cloud não exportável; exige ponte autorizada no Cloud
+- [ ] Disponibilizar imagens da marca no domínio da VPS
+- [ ] Adaptar telefone, funcionários e Cielo na VPS via conexão autenticada com Lovable Cloud
+- [ ] Publicar e verificar a conexão protegida, atualizar a VPS e testar acessos
 - [ ] Verificar login real, recuperação e redirecionamentos na VPS — aguarda adaptação administrativa e teste autenticado
 - [ ] Backup fora da VPS — aguarda destino externo do usuário

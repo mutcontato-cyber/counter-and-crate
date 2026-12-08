@@ -33,6 +33,7 @@ import { Route as AuthenticatedAppLojasRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedAppNotasEntradaRouteImport } from './routes/_authenticated/_app/notas-entrada'
 import { Route as AuthenticatedAppPagamentosRouteImport } from './routes/_authenticated/_app/pagamentos'
 import { Route as AuthenticatedAppPainelRouteImport } from './routes/_authenticated/_app/painel'
+import { Route as ApiPublicCloudOperationsRouteImport } from './routes/api/public/cloud-operations'
 import { Route as AuthenticatedAppModuloSlugRouteImport } from './routes/_authenticated/_app/modulo.$slug'
 import { Route as AuthenticatedAppNotasEntradaIndexRouteImport } from './routes/_authenticated/_app/notas-entrada.index'
 import { Route as AuthenticatedAppNotasEntradaIdRouteImport } from './routes/_authenticated/_app/notas-entrada.$id'
@@ -168,6 +169,12 @@ const AuthenticatedAppPainelRoute = AuthenticatedAppPainelRouteImport.update({
   path: '/painel',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const ApiPublicCloudOperationsRoute =
+  ApiPublicCloudOperationsRouteImport.update({
+    id: '/api/public/cloud-operations',
+    path: '/api/public/cloud-operations',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedAppModuloSlugRoute =
   AuthenticatedAppModuloSlugRouteImport.update({
     id: '/modulo/$slug',
@@ -234,6 +241,7 @@ export interface FileRoutesByFullPath {
   '/notas-entrada': typeof AuthenticatedAppNotasEntradaRouteWithChildren
   '/pagamentos': typeof AuthenticatedAppPagamentosRoute
   '/painel': typeof AuthenticatedAppPainelRoute
+  '/api/public/cloud-operations': typeof ApiPublicCloudOperationsRoute
   '/modulo/$slug': typeof AuthenticatedAppModuloSlugRoute
   '/notas-entrada/$id': typeof AuthenticatedAppNotasEntradaIdRoute
   '/pagamentos/cielo': typeof AuthenticatedAppPagamentosCieloRoute
@@ -264,6 +272,7 @@ export interface FileRoutesByTo {
   '/lojas': typeof AuthenticatedAppLojasRoute
   '/pagamentos': typeof AuthenticatedAppPagamentosRoute
   '/painel': typeof AuthenticatedAppPainelRoute
+  '/api/public/cloud-operations': typeof ApiPublicCloudOperationsRoute
   '/modulo/$slug': typeof AuthenticatedAppModuloSlugRoute
   '/notas-entrada/$id': typeof AuthenticatedAppNotasEntradaIdRoute
   '/pagamentos/cielo': typeof AuthenticatedAppPagamentosCieloRoute
@@ -298,6 +307,7 @@ export interface FileRoutesById {
   '/_authenticated/_app/notas-entrada': typeof AuthenticatedAppNotasEntradaRouteWithChildren
   '/_authenticated/_app/pagamentos': typeof AuthenticatedAppPagamentosRoute
   '/_authenticated/_app/painel': typeof AuthenticatedAppPainelRoute
+  '/api/public/cloud-operations': typeof ApiPublicCloudOperationsRoute
   '/_authenticated/_app/modulo/$slug': typeof AuthenticatedAppModuloSlugRoute
   '/_authenticated/_app/notas-entrada/$id': typeof AuthenticatedAppNotasEntradaIdRoute
   '/_authenticated/_app/pagamentos_/cielo': typeof AuthenticatedAppPagamentosCieloRoute
@@ -331,6 +341,7 @@ export interface FileRouteTypes {
     | '/notas-entrada'
     | '/pagamentos'
     | '/painel'
+    | '/api/public/cloud-operations'
     | '/modulo/$slug'
     | '/notas-entrada/$id'
     | '/pagamentos/cielo'
@@ -361,6 +372,7 @@ export interface FileRouteTypes {
     | '/lojas'
     | '/pagamentos'
     | '/painel'
+    | '/api/public/cloud-operations'
     | '/modulo/$slug'
     | '/notas-entrada/$id'
     | '/pagamentos/cielo'
@@ -394,6 +406,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/notas-entrada'
     | '/_authenticated/_app/pagamentos'
     | '/_authenticated/_app/painel'
+    | '/api/public/cloud-operations'
     | '/_authenticated/_app/modulo/$slug'
     | '/_authenticated/_app/notas-entrada/$id'
     | '/_authenticated/_app/pagamentos_/cielo'
@@ -410,6 +423,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiPublicCloudOperationsRoute: typeof ApiPublicCloudOperationsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -582,6 +596,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppPainelRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/api/public/cloud-operations': {
+      id: '/api/public/cloud-operations'
+      path: '/api/public/cloud-operations'
+      fullPath: '/api/public/cloud-operations'
+      preLoaderRoute: typeof ApiPublicCloudOperationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/_app/modulo/$slug': {
       id: '/_authenticated/_app/modulo/$slug'
       path: '/modulo/$slug'
@@ -723,6 +744,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiPublicCloudOperationsRoute: ApiPublicCloudOperationsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
