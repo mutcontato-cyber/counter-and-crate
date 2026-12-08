@@ -9,3 +9,4 @@
 - Keep VPS administrative operations behind the authenticated Cloud operations bridge; dispatch validated inputs to shared server-only helpers, never call server functions from server functions or export managed administrative credentials.
 - Mirror public CDN assets at their original paths on the VPS; keep product and invoice photos private in Cloud storage.
 - Keep fiscal TLS verification enabled; add extra certificate chains only from the official CA after verifying their signatures against existing trusted roots, scoped to the fiscal service so event connectivity never weakens other services.
+- Keep extra SEFAZ CA roots in /etc/mutpdv-ca (755/644) referenced by NODE_EXTRA_CA_CERTS; /etc/mutpdv is root-only, so the mutpdv service user cannot read certificates there and event TLS fails.
