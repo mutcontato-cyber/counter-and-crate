@@ -16,8 +16,7 @@ import { FiscalSummaries } from './FiscalSummaries';
 export function FiscalConnectorPanel({companyId,storeId,owner,from,to}:{companyId:string;storeId:string;owner:boolean;from?:string|undefined;to?:string|undefined}){
   const call=useServerFn(fiscalConnector),qc=useQueryClient();
   const [environment,setEnvironment]=useState<'teste'|'producao'>('producao'),[uf,setUf]=useState(''),[password,setPassword]=useState(''),[file,setFile]=useState<File|null>(null),[form,setForm]=useState(false);
-  const [showSummaries,setShowSummaries]=useState(false);
-  const key=['fiscal_connector',companyId,environment];
+    const key=['fiscal_connector',companyId,environment];
   const status=useQuery({queryKey:key,queryFn:()=>call({data:{companyId,environment,action:'status'}}),retry:false});
   const mutation=useMutation({mutationFn:async (input: { data: FiscalConnectorInput }) => {
     if(input.data.action==='query'||input.data.action==='pending')return collectAvailableInvoices(action=>call({data:{...input.data,action}}),input.data.action);
@@ -46,10 +45,9 @@ export function FiscalConnectorPanel({companyId,storeId,owner,from,to}:{companyI
       <div className="flex flex-wrap gap-2">{owner&&<Button variant="outline" disabled={mutation.isPending} onClick={()=>setForm(!form)}>{registered?'Substituir A1':'Cadastrar A1'}</Button>}
         {registered&&<><Button disabled={mutation.isPending||!storeId} onClick={()=>mutation.mutate({data:{companyId,environment,storeId,action:'query'}})}>{mutation.isPending?'Recebendo notas…':'Buscar notas na SEFAZ'}</Button>
         {!!status.data?.pending&&<Button variant="outline" disabled={mutation.isPending||!storeId} onClick={()=>mutation.mutate({data:{companyId,environment,storeId,action:'pending'}})}>Receber notas pendentes ({status.data.pending})</Button>}
-        <Button variant="outline" onClick={()=>setShowSummaries(!showSummaries)}>{showSummaries?'Ocultar resumos':'Ver resumos e autorizar ciência'}</Button>
         {owner&&<Button variant="outline" disabled={mutation.isPending} onClick={()=>{if(confirm('Remover o A1 e os documentos guardados neste conector? As notas já importadas no MutPDV serão mantidas.'))mutation.mutate({data:{companyId,environment,action:'delete'}});}}>Remover A1</Button>}</>}
       </div>{registered&&!storeId&&<p className="text-sm text-muted-foreground">Escolha a loja acima para receber as notas.</p>}
-      {showSummaries&&registered&&<FiscalSummaries key={`${companyId}:${environment}`} companyId={companyId} environment={environment} owner={owner} from={from} to={to}/>}
+      {registered&&<FiscalSummaries key={`${companyId}:${environment}`} companyId={companyId} environment={environment} owner={owner} from={from} to={to}/>}
       {form&&owner&&<div className="grid gap-3 border-t pt-3 sm:grid-cols-3"><div className="min-w-0 space-y-2">
         <Label htmlFor="fiscal-pfx">Arquivo A1 (.pfx ou .p12)</Label>
         <div className={`relative rounded-md border focus-within:ring-2 focus-within:ring-ring ${file?'border-success bg-success/10 text-success':'border-input bg-transparent text-foreground'}`}>
