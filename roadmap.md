@@ -1,4 +1,6 @@
 # Trabalho atual
+- [x] Datas completas, detalhes e leitura do XML com produtos; filtros mensais e histórico sem corte de 500 notas; continuidade sequencial com intervalos preservados.
+- [x] Atualizar e conferir essas melhorias no preview e na VPS com 501 notas fictícias; 12 testes passaram, sem importar notas ou enviar eventos reais.
 - [x] Resumos por nota, aprovação individual e envio somente de Ciência da Emissão com A1; testes de assinatura/isolamento e cancelamento verificado no preview e na VPS, sem eventos reais.
 - [x] A1 com seleção verde e nome do arquivo; histórico por operação protegida, testes de cadastro/remoção e verificação no domínio da VPS sem substituir o certificado real.
 - [x] Abertura por funcionário: retomar caixa existente, indicar ocupação e preservar caixas simultâneos.

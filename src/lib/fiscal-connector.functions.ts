@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { fiscalActionAllowed, FISCAL_UFS, type FiscalStatus } from './fiscal-connector';
 const schema = z.object({ companyId:z.string().uuid(),environment:z.enum(['teste','producao']),action:z.enum(['status','certificate','query','pending','delete','summaries','science']),storeId:z.string().uuid().optional(),uf:z.string().refine(v=>FISCAL_UFS.some(([code])=>code===v)).optional(),pfx:z.string().max(90000).optional(),password:z.string().max(256).optional(),accessKey:z.string().regex(/^\d{44}$/).optional(),approved:z.literal(true).optional(),cursor:z.string().regex(/^\d{1,15}$/).optional() });
+export type FiscalConnectorInput = z.input<typeof schema>;
 export const fiscalConnector = createServerFn({ method:'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((input:unknown)=>schema.parse(input))

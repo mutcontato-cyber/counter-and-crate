@@ -3,7 +3,8 @@ import { CheckCircle2, Upload } from 'lucide-react';
 import { useServerFn } from '@tanstack/react-start';
 import { useMutation,useQuery,useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { fiscalConnector } from '@/lib/fiscal-connector.functions';
+import { fiscalConnector, type FiscalConnectorInput } from '@/lib/fiscal-connector.functions';
+import { collectAvailableInvoices } from '@/lib/fiscal-collection';
 import { FISCAL_UFS } from '@/lib/fiscal-connector';
 import { errMsg } from '@/lib/format';
 import { Panel } from '@/components/app/AppShell';
@@ -12,15 +13,18 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from '@/components/ui/select';
 import { FiscalSummaries } from './FiscalSummaries';
-export function FiscalConnectorPanel({companyId,storeId,owner}:{companyId:string;storeId:string;owner:boolean}){
+export function FiscalConnectorPanel({companyId,storeId,owner,from,to}:{companyId:string;storeId:string;owner:boolean;from?:string|undefined;to?:string|undefined}){
   const call=useServerFn(fiscalConnector),qc=useQueryClient();
   const [environment,setEnvironment]=useState<'teste'|'producao'>('producao'),[uf,setUf]=useState(''),[password,setPassword]=useState(''),[file,setFile]=useState<File|null>(null),[form,setForm]=useState(false);
   const [showSummaries,setShowSummaries]=useState(false);
   const key=['fiscal_connector',companyId,environment];
   const status=useQuery({queryKey:key,queryFn:()=>call({data:{companyId,environment,action:'status'}}),retry:false});
-  const mutation=useMutation({mutationFn:call,onSuccess:async(result)=>{
+  const mutation=useMutation({mutationFn:async (input: { data: FiscalConnectorInput }) => {
+    if(input.data.action==='query'||input.data.action==='pending')return collectAvailableInvoices(action=>call({data:{...input.data,action}}),input.data.action);
+    return call(input);
+  },onSuccess:async(result)=>{
     setPassword('');setFile(null);setForm(false);
-    await Promise.all([qc.invalidateQueries({queryKey:key}),qc.invalidateQueries({queryKey:['incoming_invoices',companyId]})]);
+    await Promise.all([qc.invalidateQueries({queryKey:key}),qc.invalidateQueries({queryKey:['incoming_invoices',companyId]}),qc.invalidateQueries({queryKey:['fiscal_summaries',companyId,environment]})]);
     if(result.errors?.length)toast.error(result.errors.join('. '));
     else if(result.imported)toast.success(`${result.imported} nota(s) recebida(s) da SEFAZ`);
     else toast.success(result.nextAt && result.nextAt>Date.now()?'Consulta registrada. Aguarde o próximo horário permitido pela SEFAZ':'Operação fiscal concluída');
@@ -40,12 +44,12 @@ export function FiscalConnectorPanel({companyId,storeId,owner}:{companyId:string
       {!!status.data?.nextAt && status.data.nextAt>Date.now() && <p className="text-sm">Próxima consulta permitida: {new Date(status.data.nextAt).toLocaleString('pt-BR')}.</p>}
       {!!status.data?.summaries && <p className="text-sm">{status.data.summaries} resumo(s) aguardando XML. Revise cada nota e autorize a ciência individualmente; nada será manifestado automaticamente.</p>}
       <div className="flex flex-wrap gap-2">{owner&&<Button variant="outline" disabled={mutation.isPending} onClick={()=>setForm(!form)}>{registered?'Substituir A1':'Cadastrar A1'}</Button>}
-        {registered&&<><Button disabled={mutation.isPending||!storeId} onClick={()=>mutation.mutate({data:{companyId,environment,storeId,action:'query'}})}>Buscar notas na SEFAZ</Button>
+        {registered&&<><Button disabled={mutation.isPending||!storeId} onClick={()=>mutation.mutate({data:{companyId,environment,storeId,action:'query'}})}>{mutation.isPending?'Recebendo notas…':'Buscar notas na SEFAZ'}</Button>
         {!!status.data?.pending&&<Button variant="outline" disabled={mutation.isPending||!storeId} onClick={()=>mutation.mutate({data:{companyId,environment,storeId,action:'pending'}})}>Receber notas pendentes ({status.data.pending})</Button>}
         <Button variant="outline" onClick={()=>setShowSummaries(!showSummaries)}>{showSummaries?'Ocultar resumos':'Ver resumos e autorizar ciência'}</Button>
         {owner&&<Button variant="outline" disabled={mutation.isPending} onClick={()=>{if(confirm('Remover o A1 e os documentos guardados neste conector? As notas já importadas no MutPDV serão mantidas.'))mutation.mutate({data:{companyId,environment,action:'delete'}});}}>Remover A1</Button>}</>}
       </div>{registered&&!storeId&&<p className="text-sm text-muted-foreground">Escolha a loja acima para receber as notas.</p>}
-      {showSummaries&&registered&&<FiscalSummaries key={`${companyId}:${environment}`} companyId={companyId} environment={environment} owner={owner}/>}
+      {showSummaries&&registered&&<FiscalSummaries key={`${companyId}:${environment}`} companyId={companyId} environment={environment} owner={owner} from={from} to={to}/>}
       {form&&owner&&<div className="grid gap-3 border-t pt-3 sm:grid-cols-3"><div className="min-w-0 space-y-2">
         <Label htmlFor="fiscal-pfx">Arquivo A1 (.pfx ou .p12)</Label>
         <div className={`relative rounded-md border focus-within:ring-2 focus-within:ring-ring ${file?'border-success bg-success/10 text-success':'border-input bg-transparent text-foreground'}`}>
@@ -60,6 +64,7 @@ export function FiscalConnectorPanel({companyId,storeId,owner}:{companyId:string
         </div>
       </div><div className="space-y-1"><Label htmlFor="fiscal-password">Senha do certificado</Label><Input id="fiscal-password" type="password" autoComplete="off" value={password} onChange={e=>setPassword(e.target.value)}/></div><div className="space-y-1"><Label>Estado da empresa</Label><Select value={uf} onValueChange={setUf}><SelectTrigger aria-label="Estado da empresa"><SelectValue placeholder="Escolha o estado"/></SelectTrigger><SelectContent>{FISCAL_UFS.map(([code,name])=><SelectItem key={code} value={code}>{name}</SelectItem>)}</SelectContent></Select></div><p className="text-xs text-muted-foreground sm:col-span-3">O A1 deve pertencer ao CNPJ cadastrado na empresa. Salvar valida o arquivo, mas a autorização real depende da SEFAZ.</p><Button disabled={mutation.isPending||!file||!uf} onClick={()=>{void save().catch(e=>toast.error(errMsg(e)));}}>Salvar A1 com segurança</Button></div>}
     </>}
+    <p className="text-xs text-muted-foreground">A busca percorre os lotes disponíveis de todos os meses, respeitando o próximo horário da SEFAZ. O filtro mensal organiza o histórico recebido, não muda a sequência fiscal. A distribuição mantém documentos por até 90 dias após recepção no Ambiente Nacional; notas mais antigas precisam de XML arquivado ou fornecido pelo emitente.</p>
     <p className="text-xs text-muted-foreground">Busca de notas de entrada e ciência por aprovação individual. Emissão de NF-e/NFC-e e confirmação conclusiva da operação ainda não estão disponíveis nesta conexão.</p>
   </Panel>;
 }

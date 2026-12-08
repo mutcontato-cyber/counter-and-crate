@@ -7,6 +7,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
 import { productsQuery } from "@/lib/queries";
 import { brl, dt, errMsg, qty } from "@/lib/format";
+import { invoiceDate } from "@/lib/invoice-view";
+import { InvoiceXmlViewer } from "@/components/fiscal/InvoiceXmlViewer";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { CHECK_LABELS, CONF_LABELS, STOCK_LABELS, fiscalLabel } from "@/lib/nfe";
 import { PageHeader, Panel } from "@/components/app/AppShell";
 import { Button } from "@/components/ui/button";
@@ -25,7 +28,7 @@ const invoiceQuery = (id: string) => ({
 
 export const Route = createFileRoute("/_authenticated/_app/notas-entrada/$id")({
   loader: ({ context, params }) => context.queryClient.ensureQueryData(invoiceQuery(params.id)),
-  head: () => ({ meta: [{ title: "Nota fiscal de entrada — MutPDV" }] }),
+  head: () => ({ meta: [{ title: "Nota fiscal de entrada — MutPDV" }, { name: "description", content: "Leia produtos, datas e todos os detalhes do XML da nota de entrada." }, { property: "og:title", content: "Detalhes da nota — MutPDV" }, { property: "og:description", content: "Produtos e XML completo da nota fiscal de entrada." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   errorComponent: ({ error }) => <p className="p-6">Erro: {error instanceof Error ? error.message : "falha ao carregar"}</p>,
   notFoundComponent: () => <p className="p-6">Nota não encontrada.</p>,
   component: Detalhe,
@@ -37,7 +40,7 @@ const EVENT_LABELS: Record<string, string> = {
   entrada_aprovada: "Entrada no estoque aprovada", ocorrencia_fornecedor: "Ocorrência para o fornecedor",
 };
 const MANIF = [
-  ["Ciência da Emissão", "Informa à SEFAZ que você sabe que a nota existe. Libera o download do XML completo. Não confirma o recebimento."],
+  ["Ciência da Emissão", "Informa à SEFAZ que você sabe que a nota existe. Pode permitir a liberação do XML completo. Não confirma o recebimento."],
   ["Confirmação da Operação", "Confirma que a compra aconteceu e a mercadoria foi recebida. Só deve ser feita após a conferência e sua aprovação."],
   ["Desconhecimento da Operação", "Use quando você não reconhece essa compra (nota emitida indevidamente contra seu CNPJ). Não use por falta ou avaria de produtos."],
   ["Operação não Realizada", "Use quando a compra foi combinada, mas não aconteceu (ex.: mercadoria recusada inteira e devolvida no ato). Exige justificativa."],
@@ -51,6 +54,7 @@ function Detalhe() {
   const { data: products } = useSuspenseQuery(productsQuery(ctx.company_id));
   const owner = ctx.roles.includes("proprietario");
   const manager = owner || ctx.roles.includes("gerente_geral");
+  const [showXml, setShowXml] = useState(false);
   const [occ, setOcc] = useState("");
   const items = useQuery({
     queryKey: ["incoming_invoice_items", id],
@@ -94,13 +98,15 @@ function Detalhe() {
     <>
       <Link to="/notas-entrada" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground print:hidden"><ArrowLeft className="size-4" /> Notas de entrada</Link>
       <PageHeader title={`NF-e ${inv.number}${inv.series ? "/" + inv.series : ""} · ${inv.supplier_name}`}
-        description={`CNPJ ${inv.supplier_cnpj ?? "—"} · Emissão ${inv.issued_at ? dt(inv.issued_at) : "—"} · Chave ${inv.access_key}`}
+        description={`CNPJ ${inv.supplier_cnpj ?? "—"} · Emissão ${invoiceDate(inv.issued_at)} · Chave ${inv.access_key}`}
         actions={<div className="flex flex-wrap gap-2 print:hidden">
+          <Button variant="outline" onClick={() => setShowXml(true)}>Ver detalhes do XML</Button>
           <Button variant="outline" onClick={downloadXml}><Download /> XML</Button>
           <Button variant="outline" onClick={() => window.print()}><Printer /> Relatório</Button>
           {manager && inv.conference_status === "nao_iniciada" && <Button onClick={() => call(() => supabase.rpc("start_invoice_conference", { p_invoice: id }), "Conferência liberada para o conferente")}><Play /> Iniciar conferência</Button>}
         </div>} />
 
+      <Dialog open={showXml} onOpenChange={setShowXml}><DialogContent className="max-h-[90dvh] max-w-5xl overflow-y-auto"><DialogHeader><DialogTitle>Detalhes do XML — NF-e {inv.number}</DialogTitle><DialogDescription>Produtos, data de emissão e conteúdo integral do arquivo recebido.</DialogDescription></DialogHeader><InvoiceXmlViewer xml={inv.xml} /></DialogContent></Dialog>
       <div className="mb-5 grid gap-3 sm:grid-cols-4">
         <Panel className="p-4"><p className="text-xs text-muted-foreground">Valor total</p><p className="mt-1 text-xl font-semibold">{brl(Number(inv.total))}</p></Panel>
         <Panel className="p-4"><p className="text-xs text-muted-foreground">Situação fiscal</p><p className="mt-1 font-medium">{fiscalLabel(inv.fiscal_status)}</p>{inv.protocol && <p className="text-xs text-muted-foreground">Protocolo {inv.protocol}</p>}</Panel>
@@ -110,6 +116,8 @@ function Detalhe() {
 
       <Panel className="mb-5">
         <h2 className="mb-3 font-semibold">Produtos ({items.data?.length ?? 0}) {divergent.length > 0 && <Badge variant="destructive" className="ml-2">{divergent.length} divergência(s)</Badge>}</h2>
+        {items.isPending && <p role="status" className="mb-3 text-sm">Carregando produtos da nota…</p>}
+        {items.error && <p role="alert" className="mb-3 text-sm text-destructive">{errMsg(items.error)}</p>}
         <div className="overflow-x-auto">
         <Table>
           <TableHeader><TableRow><TableHead>#</TableHead><TableHead>Produto na nota</TableHead><TableHead>Un.</TableHead><TableHead className="text-right">Faturado</TableHead><TableHead className="text-right">Recebido</TableHead><TableHead className="text-right">Unitário</TableHead><TableHead className="text-right">Desc.</TableHead><TableHead className="text-right">Total</TableHead><TableHead>Conferência</TableHead><TableHead>Produto no sistema</TableHead></TableRow></TableHeader>
