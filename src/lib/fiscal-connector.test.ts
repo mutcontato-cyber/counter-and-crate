@@ -1,8 +1,9 @@
 import { describe,it,expect } from 'vitest';
-import { fiscalActionAllowed, scienceMessage, recipientEventMessage } from './fiscal-connector';
+import { fiscalActionAllowed, scienceMessage, recipientEventMessage, nfceMessage } from './fiscal-connector';
 describe('permissões do conector fiscal',()=>{
   it('somente proprietário envia declaração conclusiva; gerente lê histórico',()=>{expect(fiscalActionAllowed('recipient_event',false,true)).toBe(false);expect(fiscalActionAllowed('recipient_event',true,false)).toBe(true);expect(fiscalActionAllowed('event_history',false,true)).toBe(true);expect(fiscalActionAllowed('event_history',false,false)).toBe(false);});
   it('recusa não promete cancelamento nem trata resultado incerto como aceite',()=>{expect(recipientEventMessage({eventType:'210240',state:'accepted'})).toContain('não cancela');expect(recipientEventMessage({eventType:'210220',state:'uncertain'})).toContain('não reenvie');expect(recipientEventMessage({eventType:'210240',state:'rejected',code:'596'})).toContain('recusou');});
+  it('NFC-e incerta não é mostrada como autorizada e só o proprietário emite teste',()=>{expect(nfceMessage({number:1,accessKey:'',total:'1.00',qrCode:'',state:'uncertain'})).toContain('Não emita de novo');expect(nfceMessage({number:3,accessKey:'',total:'1.00',qrCode:'',state:'authorized',protocol:'1'})).toContain('autorizada');expect(fiscalActionAllowed('nfce_test',false,true)).toBe(false);});
   it('somente proprietário cadastra o CSC da NFC-e',()=>{expect(fiscalActionAllowed('csc',false,true)).toBe(false);expect(fiscalActionAllowed('csc',true,false)).toBe(true);});
   it('somente proprietário cadastra ou remove A1',()=>{expect(fiscalActionAllowed('certificate',false,true)).toBe(false);expect(fiscalActionAllowed('delete',false,true)).toBe(false);expect(fiscalActionAllowed('certificate',true,false)).toBe(true);});
   it('gerente consulta notas, sem abrir acesso a operadores e conferentes',()=>{expect(fiscalActionAllowed('query',false,true)).toBe(true);expect(fiscalActionAllowed('query',false,false)).toBe(false);});

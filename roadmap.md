@@ -60,6 +60,7 @@
 ## Venda com e sem nota + NFC-e (em andamento)
 - [ ] Permissões por função, com ajuste individual por funcionário
 - [x] Tela para cadastrar CSC e ID do CSC (guardados no conector, por empresa)
-- [ ] Aguardando: usuário cadastrar o CSC de homologação na tela
-- [ ] Emissão NFC-e em homologação SEFAZ-GO (XML, assinatura A1, QR Code, cupom)
+- [ ] Aguardando: usuário cadastrar A1 + CSC em Homologação e clicar em Emitir NFC-e de teste
+- [x] Emissão NFC-e no conector (XML, assinatura A1, QR Code v2, envio SEFAZ-GO) — falta validar com a SEFAZ
+- [ ] Cupom impresso (DANFE NFC-e)
 - [ ] Modalidades no caixa, estoque único, histórico e relatórios separados

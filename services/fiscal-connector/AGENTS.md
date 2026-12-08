@@ -12,3 +12,4 @@
 - Never delete received documents when removing or replacing a certificate; the NSU is never rewound, so deleted documents would be lost permanently.
 
 - Store the NFC-e CSC encrypted in the connector per company/CNPJ/environment (nfce_csc), owner-only, never returned to the app; only its ID is shown.
+- NFC-e: one document per sale reference; uncertain results are never re-sent with a new number, and production emission stays blocked until a homologation NFC-e is authorized.
