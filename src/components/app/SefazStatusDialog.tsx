@@ -29,11 +29,17 @@ export function SefazStatusDialog({ companyId }: { companyId: string }) {
         <span className="sr-only">{s?.title ?? "Verificando"}</span>
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle>Situação Sefaz</DialogTitle></DialogHeader>
           {!s ? <p className="text-sm">Verificando…</p> : <div className="space-y-3">
             <div className="flex items-center gap-2 text-lg font-semibold"><span className={cn("size-3 rounded-full", COLORS[s.level])} />{s.title}</div>
-            {s.issues.length ? <ul className="list-disc space-y-1 pl-5 text-sm">{s.issues.map((i) => <li key={i}>{i}</li>)}</ul> : <p className="text-sm text-muted-foreground">Certificado válido e nenhuma pendência.</p>}
+            {s.issues.length ? <div className="max-h-[60vh] space-y-3 overflow-y-auto">{s.issues.map((i) => (
+              <div key={i.title} className="rounded-md border border-warning/40 bg-warning/5 p-3 text-sm">
+                <p className="font-semibold">{i.title}</p>
+                <p className="mt-2"><span className="font-medium">Motivo: </span>{i.reason}</p>
+                <p className="mt-1"><span className="font-medium">Como resolver: </span>{i.fix}</p>
+                <p className="mt-1"><span className="font-medium">O que isso afeta: </span>{i.impact}</p>
+              </div>))}</div> : <p className="text-sm text-muted-foreground">Certificado válido e nenhuma pendência.</p>}
             <p className="text-xs text-muted-foreground">Verificado {q.dataUpdatedAt ? `às ${new Date(q.dataUpdatedAt).toLocaleTimeString("pt-BR")}` : "agora"}. Atualiza sozinho a cada 30 minutos.</p>
           </div>}
         </DialogContent>
