@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { phoneDigits } from "./login-id";
 
 /** Signs an employee in by phone without revealing which email belongs to it. */
@@ -32,4 +33,18 @@ export const signInWithPhone = createServerFn({ method: "POST" })
       if (!error && s.session) return { ok: true as const, access_token: s.session.access_token, refresh_token: s.session.refresh_token };
     }
     return fail;
+  });
+
+/** Any signed-in staff member sets the phone they use to sign in. */
+export const setMyLoginPhone = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ phone: z.string().trim().transform(phoneDigits).pipe(z.string().min(10).max(13)) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: other } = await supabaseAdmin.from("employees").select("id").eq("phone", data.phone).neq("user_id", context.userId).maybeSingle();
+    if (other) throw new Error("Este telefone já está em uso por outra pessoa");
+    const { data: rows, error } = await supabaseAdmin.from("employees").update({ phone: data.phone }).eq("user_id", context.userId).select("id");
+    if (error) throw new Error(error.message);
+    if (!rows?.length) throw new Error("Cadastro de funcionário não encontrado");
+    return { ok: true };
   });
