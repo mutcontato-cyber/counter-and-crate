@@ -7,6 +7,7 @@ import { MagicLinkEmail } from '@/lib/email-templates/magic-link'
 import { RecoveryEmail } from '@/lib/email-templates/recovery'
 import { EmailChangeEmail } from '@/lib/email-templates/email-change'
 import { ReauthenticationEmail } from '@/lib/email-templates/reauthentication'
+import { recoveryLink } from '@/lib/password-recovery'
 
 // Configuration
 const SITE_NAME = "MutPDV"
@@ -55,11 +56,14 @@ export const Route = createFileRoute("/lovable/email/auth/webhook")({
                 }),
             },
             recovery: {
-              subject: 'MutPDV — Altere sua senha',
+              subject: 'MutPDV — Crie sua nova senha',
               render: (data) =>
                 React.createElement(RecoveryEmail, {
                   siteName: SITE_NAME,
-                  confirmationUrl: data.url,
+                  siteUrl: SITE_URL,
+                  recipient: data.email,
+                  // O link abre no nosso site; a página valida o código de uso único.
+                  confirmationUrl: recoveryLink(data.url, SITE_URL),
                 }),
             },
             email_change: {

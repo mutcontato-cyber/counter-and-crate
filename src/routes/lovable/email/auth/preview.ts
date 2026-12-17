@@ -41,7 +41,9 @@ const SAMPLE_DATA: Record<string, object> = {
   },
   recovery: {
     siteName: SITE_NAME,
-    confirmationUrl: SAMPLE_PROJECT_URL,
+    siteUrl: `https://${ROOT_DOMAIN}`,
+    recipient: SAMPLE_EMAIL,
+    confirmationUrl: `https://${ROOT_DOMAIN}/reset-password`,
   },
   invite: {
     siteName: SITE_NAME,

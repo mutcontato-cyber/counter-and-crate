@@ -19,6 +19,18 @@ export const Route = createFileRoute("/reset-password")({
   component: ResetPasswordPage,
 });
 
+// O código do e-mail vale uma única vez: guardamos a verificação em andamento
+// para que uma segunda montagem da tela não tente usá-lo de novo.
+const verifications = new Map<string, Promise<boolean>>();
+function verifyOnce(tokenHash: string): Promise<boolean> {
+  let pending = verifications.get(tokenHash);
+  if (!pending) {
+    pending = supabase.auth.verifyOtp({ token_hash: tokenHash, type: "recovery" }).then(({ error }) => !error, () => false);
+    verifications.set(tokenHash, pending);
+  }
+  return pending;
+}
+
 function ResetPasswordPage() {
   const queryClient = useQueryClient();
   const { data: recovery } = useQuery({ queryKey: ["auth", "password-recovery"], queryFn: () => false, enabled: false, initialData: false });
@@ -33,11 +45,17 @@ function ResetPasswordPage() {
     const hash = new URLSearchParams(window.location.hash.slice(1));
     // The URL alone never authorizes recovery: PASSWORD_RECOVERY is emitted
     // by Auth after it validates the link and is captured by the root listener.
-    if (hash.get("type") === "recovery" || hash.has("error")) {
-      if (hash.has("error")) setError("Este link é inválido ou expirou. Solicite um novo link.");
-    }
+    if (hash.has("error")) setError("Este link é inválido ou expirou. Solicite um novo link.");
     let active = true;
-    void supabase.auth.getSession().finally(() => { if (active) setChecking(false); });
+    const query = new URLSearchParams(window.location.search);
+    const tokenHash = query.get("token_hash");
+    const check = tokenHash && query.get("type") === "recovery"
+      ? verifyOnce(tokenHash).then((ok) => {
+          window.history.replaceState(null, "", window.location.pathname);
+          if (!ok && active) setError("Este link é inválido, já foi usado ou expirou. Solicite um novo link.");
+        })
+      : supabase.auth.getSession().then(() => undefined);
+    void check.catch(() => undefined).finally(() => { if (active) setChecking(false); });
     return () => { active = false; };
   }, []);
 
