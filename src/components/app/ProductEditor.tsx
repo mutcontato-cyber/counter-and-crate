@@ -9,6 +9,7 @@ import { useCompany } from "@/hooks/use-company";
 import { can } from "@/lib/roles";
 import { businessQuery } from "@/lib/business-queries";
 import { productsQuery } from "@/lib/queries";
+import { PRODUCT_UNITS, isWeightUnit } from "@/lib/product-units";
 import { brl } from "@/lib/format";
 import { DEFAULT_BUSINESS } from "@/lib/business";
 import { errMsg } from "@/lib/format";
@@ -432,16 +433,25 @@ export function ProductEditor({
                 <Input value={form.subcategory} onChange={set("subcategory")} />
               </F>
               <F label="Unidade de compra">
-                <Input value={form.purchase_unit} onChange={set("purchase_unit")} list="product-units" />
+                <UnitSelect
+                  ariaLabel="Unidade de compra"
+                  value={form.purchase_unit}
+                  onChange={(unit) => setForm((f) => ({ ...f, purchase_unit: unit }))}
+                />
               </F>
               <F label="Unidade de venda">
-                <Input value={form.sale_unit} onChange={set("sale_unit")} list="product-units" />
+                <UnitSelect
+                  ariaLabel="Unidade de venda"
+                  value={form.sale_unit}
+                  onChange={(unit) =>
+                    setForm((f) => ({
+                      ...f,
+                      sale_unit: unit,
+                      sold_by_weight: isWeightUnit(unit),
+                    }))
+                  }
+                />
               </F>
-              <datalist id="product-units">
-                {["UN", "KG", "G", "CX", "PCT", "FD", "LT", "ML", "M", "DZ"].map((unit) => (
-                  <option key={unit} value={unit} />
-                ))}
-              </datalist>
               <F label="Fator de conversão">
                 <Input
                   type="number"
@@ -450,6 +460,11 @@ export function ProductEditor({
                   value={form.conversion_factor}
                   onChange={set("conversion_factor")}
                 />
+                <p className="text-xs text-muted-foreground">
+                  {form.purchase_unit === form.sale_unit
+                    ? `Compra e venda em ${form.sale_unit}: fator 1.`
+                    : `Quantas ${form.sale_unit} vêm em 1 ${form.purchase_unit}. Ex.: caixa com 12 unidades = 12.`}
+                </p>
               </F>
               {form.item_kind === "product" && (
                 <F label="Estoque mínimo">
@@ -462,23 +477,39 @@ export function ProductEditor({
                   />
                 </F>
               )}
-              <div className="flex flex-wrap items-center gap-6">
-                <label className="flex items-center gap-2 text-sm">
-                  <Switch
-                    checked={form.sold_by_weight}
-                    onCheckedChange={(v) => setForm({ ...form, sold_by_weight: v })}
-                  />{" "}
-                  {form.item_kind === "service"
-                    ? "Quantidade fracionada (horas / m²)"
-                    : "Vendido por peso"}
-                </label>
-                <label className="flex items-center gap-2 text-sm">
-                  <Switch
-                    checked={form.active}
-                    onCheckedChange={(v) => setForm({ ...form, active: v })}
-                  />{" "}
-                  Ativo
-                </label>
+              <div className="space-y-3 sm:col-span-2">
+                <div className="flex flex-wrap items-center gap-6">
+                  <label className="flex items-center gap-2 text-sm">
+                    <Switch
+                      checked={form.sold_by_weight}
+                      onCheckedChange={(v) =>
+                        setForm((f) => ({
+                          ...f,
+                          sold_by_weight: v,
+                          sale_unit: v ? "KG" : isWeightUnit(f.sale_unit) ? "UN" : f.sale_unit,
+                          purchase_unit: v && f.purchase_unit === "UN" ? "KG" : f.purchase_unit,
+                        }))
+                      }
+                    />{" "}
+                    {form.item_kind === "service"
+                      ? "Quantidade fracionada (horas / m²)"
+                      : "Vendido por peso (KG)"}
+                  </label>
+                  <label className="flex items-center gap-2 text-sm">
+                    <Switch
+                      checked={form.active}
+                      onCheckedChange={(v) => setForm({ ...form, active: v })}
+                    />{" "}
+                    Ativo
+                  </label>
+                </div>
+                {form.sold_by_weight && form.item_kind === "product" && (
+                  <p className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
+                    Venda por peso ativada: unidade de venda <strong>KG</strong>, custo e preço
+                    passam a ser <strong>por quilo</strong> e no caixa a quantidade é o peso
+                    (ex.: 0,350 kg).
+                  </p>
+                )}
               </div>
             </div>
           </section>
@@ -549,6 +580,7 @@ export function ProductEditor({
           </div>
           <ProductProfit
             productId={product?.id}
+            saleUnit={form.sale_unit}
             margin={form.target_margin_percent}
             onMargin={(v) => setForm((f) => ({ ...f, target_margin_percent: v }))}
             cost={form.cost}
@@ -708,6 +740,43 @@ export function ProductEditor({
         </div>
       </form>
     </>
+  );
+}
+function UnitSelect({
+  value,
+  onChange,
+  ariaLabel,
+}: {
+  value: string;
+  onChange: (unit: string) => void;
+  ariaLabel: string;
+}) {
+  const known = PRODUCT_UNITS.some((unit) => unit.code === value);
+  return (
+    <div className="space-y-2">
+      <Select value={known ? value : "OUTRA"} onValueChange={(v) => onChange(v === "OUTRA" ? "" : v)}>
+        <SelectTrigger aria-label={ariaLabel}>
+          <SelectValue placeholder="Selecione a unidade" />
+        </SelectTrigger>
+        <SelectContent>
+          {PRODUCT_UNITS.map((unit) => (
+            <SelectItem key={unit.code} value={unit.code}>
+              {unit.code} — {unit.label}
+            </SelectItem>
+          ))}
+          <SelectItem value="OUTRA">Outra (digitar)</SelectItem>
+        </SelectContent>
+      </Select>
+      {!known && (
+        <Input
+          aria-label={`${ariaLabel} personalizada`}
+          value={value}
+          placeholder="Digite a sigla, ex.: BALDE"
+          maxLength={10}
+          onChange={(e) => onChange(e.target.value.toUpperCase())}
+        />
+      )}
+    </div>
   );
 }
 function StepBadge({ children }: { children: ReactNode }) {

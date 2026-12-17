@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 
 type Props = {
   productId?: string | undefined;
+  saleUnit?: string | undefined;
   margin: string;
   onMargin: (v: string) => void;
   cost: string;
@@ -83,6 +84,7 @@ function MoneyInput({
 
 export function ProductProfit({
   productId,
+  saleUnit = "UN",
   margin,
   onMargin,
   cost,
@@ -122,6 +124,64 @@ export function ProductProfit({
     targetMarginPercent: parseNumber(margin),
   });
   const ready = expenses.isSuccess && base.isSuccess && settings.isSuccess;
+
+  // Margem e preço são a mesma informação vista de dois lados: mexeu no
+  // preço (ou no custo/imposto), a margem acompanha; mexeu na margem, o
+  // preço é recalculado para entregar aquela margem.
+  const compute = (overrides: {
+    cost?: number | null;
+    price?: number;
+    margin?: number | null;
+    taxPercent?: number;
+  }) => {
+    const nextCost = overrides.cost !== undefined ? overrides.cost : c;
+    return calculateProductProfit({
+      monthlyExpenses: total,
+      totalWeight: others + allocationWeight(active, nextCost, u),
+      active,
+      units: u,
+      purchaseCost: nextCost,
+      taxPercent: overrides.taxPercent ?? taxPercent,
+      salePrice: overrides.price ?? salePrice,
+      targetMarginPercent: overrides.margin !== undefined ? overrides.margin : parseNumber(margin),
+    });
+  };
+  const formatPercent = (value: number) =>
+    String(Math.round(value * 100) / 100).replace(".", ",");
+  const syncMarginFromPrice = (next: ReturnType<typeof compute>) => {
+    const actual = next.margin ?? next.grossMargin;
+    if (actual != null) onMargin(formatPercent(actual));
+  };
+  const handleCost = (value: string) => {
+    onCost(value);
+    const nextCost = parseNumber(value);
+    if (salePrice > 0 && nextCost != null) syncMarginFromPrice(compute({ cost: nextCost }));
+    else if (parseNumber(margin) != null && nextCost != null) {
+      const suggested = compute({ cost: nextCost }).suggestedPrice;
+      if (suggested != null) onPrice(String(suggested));
+    }
+  };
+  const handlePrice = (value: string) => {
+    onPrice(value);
+    const nextPrice = parseNumber(value);
+    if (nextPrice != null && nextPrice > 0 && c != null)
+      syncMarginFromPrice(compute({ price: nextPrice }));
+  };
+  const handleMargin = (value: string) => {
+    onMargin(value);
+    const nextMargin = parseNumber(value);
+    if (nextMargin != null && c != null) {
+      const suggested = compute({ margin: nextMargin }).suggestedPrice;
+      if (suggested != null) onPrice(String(suggested));
+    }
+  };
+  const handleTax = (value: string) => {
+    onTax(value);
+    const nextTax = parseNumber(value);
+    if (nextTax != null && salePrice > 0 && c != null)
+      syncMarginFromPrice(compute({ taxPercent: nextTax }));
+  };
+
   const hasSale = c != null && salePrice > 0;
   // Com rateio de despesas mostramos o lucro líquido estimado; sem ele
   // (produto novo, sem estoque nem previsão) mostramos o ganho da venda
@@ -162,29 +222,29 @@ export function ProductProfit({
       <div className="grid gap-4 sm:grid-cols-2">
         <MoneyInput
           id="product-cost"
-          label="Custo de compra (por unidade de venda)"
+          label={`Custo de compra (por ${saleUnit})`}
           hint="Quanto você paga por cada unidade que vende."
           value={cost}
-          onChange={onCost}
+          onChange={handleCost}
         />
         <MoneyInput
           id="sale-price"
-          label="Preço de venda *"
+          label={`Preço de venda (por ${saleUnit}) *`}
           hint="Preço que o cliente paga no caixa."
           value={price}
-          onChange={onPrice}
+          onChange={handlePrice}
           required
           highlight
         />
         <div className="space-y-2">
-          <Label htmlFor="target-margin">Margem de lucro desejada (%)</Label>
+          <Label htmlFor="target-margin">Margem de lucro (%)</Label>
           <Input
             id="target-margin"
             inputMode="decimal"
             placeholder="Ex.: 30"
             className="tabular"
             value={margin}
-            onChange={(e) => onMargin(e.target.value)}
+            onChange={(e) => handleMargin(e.target.value)}
           />
           <div className="flex flex-wrap gap-1.5">
             {MARGIN_PRESETS.map((preset) => (
@@ -194,15 +254,16 @@ export function ProductProfit({
                 size="sm"
                 variant={parseNumber(margin) === preset ? "default" : "outline"}
                 className="h-7 px-2.5 text-xs"
-                onClick={() => onMargin(String(preset))}
+                onClick={() => handleMargin(String(preset))}
               >
                 {preset}%
               </Button>
             ))}
           </div>
           <p className="text-xs text-muted-foreground">
-            Margem é a parte do preço que vira lucro. Com 30%, de cada R$ 100 vendidos sobram
-            R$ 30 depois de custo, imposto e despesas.
+            Margem e preço andam juntos: mudou o preço, a margem atualiza; mudou a margem, o
+            preço é recalculado. Com 30%, de cada R$ 100 vendidos sobram R$ 30 depois de custo,
+            imposto e despesas.
           </p>
         </div>
         <div className="space-y-2">
@@ -226,11 +287,18 @@ export function ProductProfit({
             className="tabular"
             disabled={usesDefaultTax}
             value={usesDefaultTax ? String(settings.data?.defaultTax ?? 0) : tax}
-            onChange={(e) => onTax(e.target.value)}
+            onChange={(e) => handleTax(e.target.value)}
           />
-          {usesDefaultTax && (
-            <p className="text-xs text-muted-foreground">
-              Usando o imposto padrão do Financeiro.
+          <p className="text-xs text-muted-foreground">
+            {usesDefaultTax ? "Usando o imposto padrão do Financeiro. " : ""}
+            {salePrice > 0
+              ? `${taxPercent}% sobre ${brl(salePrice)} = ${brl(result.tax)} de imposto por venda, já descontado do lucro.`
+              : "Percentual sobre o preço de venda, já descontado do lucro."}
+          </p>
+          {parseNumber(margin) != null && taxPercent + (parseNumber(margin) ?? 0) >= 100 && (
+            <p className="text-xs font-medium text-destructive">
+              Imposto + margem somam 100% ou mais: nenhum preço entrega essa margem. Reduza a
+              margem ou o imposto.
             </p>
           )}
         </div>
@@ -307,7 +375,7 @@ export function ProductProfit({
               </div>
               <div>
                 <dt className="text-muted-foreground">
-                  Preço para {margin.trim() ? `${margin}%` : "a margem"} de lucro
+                  Preço da margem atual
                 </dt>
                 <dd className="mt-0.5 flex items-center gap-2 text-lg font-semibold tabular">
                   {result.suggestedPrice == null ? "—" : brl(result.suggestedPrice)}

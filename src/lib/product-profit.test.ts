@@ -26,3 +26,9 @@ it('shows the sale itself even without expense allocation', () => {
 it('projects monthly profit from the units considered', () => {
   expect(calculateProductProfit(base).monthlyProfit).toBe(700);
 });
+
+it('prices from the margin even without expense allocation', () => {
+  const r = calculateProductProfit({ ...base, units: null, targetMarginPercent: 20 });
+  expect(r.suggestedPrice).toBe(14.29); // 10 / (1 - 10% imposto - 20% margem)
+  expect(r.breakEven).toBe(11.12); // 10 / (1 - 10% imposto)
+});

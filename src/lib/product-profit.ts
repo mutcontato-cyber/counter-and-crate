@@ -10,7 +10,9 @@ export function calculateProductProfit(input: { monthlyExpenses: number; totalWe
   const tax = input.salePrice * input.taxPercent / 100;
   const totalCost = input.purchaseCost == null || overhead == null ? null : input.purchaseCost + overhead + tax;
   const profit = totalCost == null ? null : input.salePrice - totalCost;
-  const priceFor = (margin: number) => input.purchaseCost == null || overhead == null || input.taxPercent + margin >= 100 ? null : Math.ceil((input.purchaseCost + overhead) / (1 - (input.taxPercent + margin) / 100) * 100 - 1e-8) / 100;
+  // Sem rateio de despesas (produto novo), o preço da margem considera só
+  // custo + imposto, igual à visão de ganho antes das despesas da loja.
+  const priceFor = (margin: number) => input.purchaseCost == null || input.taxPercent + margin >= 100 ? null : Math.ceil((input.purchaseCost + (overhead ?? 0)) / (1 - (input.taxPercent + margin) / 100) * 100 - 1e-8) / 100;
   const m = input.targetMarginPercent;
   // Visão da venda em si, disponível mesmo sem rateio de despesas (produto
   // novo, ainda sem estoque): quanto sobra do preço depois do custo de
