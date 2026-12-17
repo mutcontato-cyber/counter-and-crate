@@ -10,3 +10,4 @@
 - Mirror public CDN assets at their original paths on the VPS; keep product and invoice photos private in Cloud storage.
 - Keep fiscal TLS verification enabled; add extra certificate chains only from the official CA after verifying their signatures against existing trusted roots, scoped to the fiscal service so event connectivity never weakens other services.
 - Keep extra SEFAZ CA roots in /etc/mutpdv-ca (755/644) referenced by NODE_EXTRA_CA_CERTS; /etc/mutpdv is root-only, so the mutpdv service user cannot read certificates there and event TLS fails.
+- Send recovery mail from the VPS over its own SMTP (password base64 in the root-only env file); fetch the one-time token from the Cloud bridge with an Ed25519-signed request whose private key exists only on the VPS, and let other hosts relay through /api/public/recovery-mail, so nobody else can obtain a token and every host sends the same branded mail.

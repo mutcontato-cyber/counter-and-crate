@@ -34,6 +34,7 @@ import { Route as AuthenticatedAppNotasEntradaRouteImport } from './routes/_auth
 import { Route as AuthenticatedAppPagamentosRouteImport } from './routes/_authenticated/_app/pagamentos'
 import { Route as AuthenticatedAppPainelRouteImport } from './routes/_authenticated/_app/painel'
 import { Route as ApiPublicCloudOperationsRouteImport } from './routes/api/public/cloud-operations'
+import { Route as ApiPublicRecoveryMailRouteImport } from './routes/api/public/recovery-mail'
 import { Route as AuthenticatedAppModuloSlugRouteImport } from './routes/_authenticated/_app/modulo.$slug'
 import { Route as AuthenticatedAppNotasEntradaIndexRouteImport } from './routes/_authenticated/_app/notas-entrada.index'
 import { Route as AuthenticatedAppNotasEntradaIdRouteImport } from './routes/_authenticated/_app/notas-entrada.$id'
@@ -177,6 +178,11 @@ const ApiPublicCloudOperationsRoute =
     path: '/api/public/cloud-operations',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicRecoveryMailRoute = ApiPublicRecoveryMailRouteImport.update({
+  id: '/api/public/recovery-mail',
+  path: '/api/public/recovery-mail',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAppModuloSlugRoute =
   AuthenticatedAppModuloSlugRouteImport.update({
     id: '/modulo/$slug',
@@ -254,6 +260,7 @@ export interface FileRoutesByFullPath {
   '/pagamentos': typeof AuthenticatedAppPagamentosRoute
   '/painel': typeof AuthenticatedAppPainelRoute
   '/api/public/cloud-operations': typeof ApiPublicCloudOperationsRoute
+  '/api/public/recovery-mail': typeof ApiPublicRecoveryMailRoute
   '/modulo/$slug': typeof AuthenticatedAppModuloSlugRoute
   '/notas-entrada/$id': typeof AuthenticatedAppNotasEntradaIdRoute
   '/pagamentos/cielo': typeof AuthenticatedAppPagamentosCieloRoute
@@ -287,6 +294,7 @@ export interface FileRoutesByTo {
   '/pagamentos': typeof AuthenticatedAppPagamentosRoute
   '/painel': typeof AuthenticatedAppPainelRoute
   '/api/public/cloud-operations': typeof ApiPublicCloudOperationsRoute
+  '/api/public/recovery-mail': typeof ApiPublicRecoveryMailRoute
   '/modulo/$slug': typeof AuthenticatedAppModuloSlugRoute
   '/notas-entrada/$id': typeof AuthenticatedAppNotasEntradaIdRoute
   '/pagamentos/cielo': typeof AuthenticatedAppPagamentosCieloRoute
@@ -324,6 +332,7 @@ export interface FileRoutesById {
   '/_authenticated/_app/pagamentos': typeof AuthenticatedAppPagamentosRoute
   '/_authenticated/_app/painel': typeof AuthenticatedAppPainelRoute
   '/api/public/cloud-operations': typeof ApiPublicCloudOperationsRoute
+  '/api/public/recovery-mail': typeof ApiPublicRecoveryMailRoute
   '/_authenticated/_app/modulo/$slug': typeof AuthenticatedAppModuloSlugRoute
   '/_authenticated/_app/notas-entrada/$id': typeof AuthenticatedAppNotasEntradaIdRoute
   '/_authenticated/_app/pagamentos_/cielo': typeof AuthenticatedAppPagamentosCieloRoute
@@ -360,6 +369,7 @@ export interface FileRouteTypes {
     | '/pagamentos'
     | '/painel'
     | '/api/public/cloud-operations'
+    | '/api/public/recovery-mail'
     | '/modulo/$slug'
     | '/notas-entrada/$id'
     | '/pagamentos/cielo'
@@ -393,6 +403,7 @@ export interface FileRouteTypes {
     | '/pagamentos'
     | '/painel'
     | '/api/public/cloud-operations'
+    | '/api/public/recovery-mail'
     | '/modulo/$slug'
     | '/notas-entrada/$id'
     | '/pagamentos/cielo'
@@ -429,6 +440,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/pagamentos'
     | '/_authenticated/_app/painel'
     | '/api/public/cloud-operations'
+    | '/api/public/recovery-mail'
     | '/_authenticated/_app/modulo/$slug'
     | '/_authenticated/_app/notas-entrada/$id'
     | '/_authenticated/_app/pagamentos_/cielo'
@@ -448,6 +460,7 @@ export interface RootRouteChildren {
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiPublicCloudOperationsRoute: typeof ApiPublicCloudOperationsRoute
+  ApiPublicRecoveryMailRoute: typeof ApiPublicRecoveryMailRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
 }
@@ -629,6 +642,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCloudOperationsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/recovery-mail': {
+      id: '/api/public/recovery-mail'
+      path: '/api/public/recovery-mail'
+      fullPath: '/api/public/recovery-mail'
+      preLoaderRoute: typeof ApiPublicRecoveryMailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/_app/modulo/$slug': {
       id: '/_authenticated/_app/modulo/$slug'
       path: '/modulo/$slug'
@@ -785,6 +805,7 @@ const rootRouteChildren: RootRouteChildren = {
   ForgotPasswordRoute: ForgotPasswordRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiPublicCloudOperationsRoute: ApiPublicCloudOperationsRoute,
+  ApiPublicRecoveryMailRoute: ApiPublicRecoveryMailRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
 }

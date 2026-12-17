@@ -1,9 +1,10 @@
 import * as React from "react";
 import { recoveryEmailInput } from "./recovery-mail.inputs";
 import { signRecoveryRequest } from "./recovery-signature";
+import { PUBLIC_SITE_URL } from "./site";
 
 const SITE_NAME = "MutPDV";
-const SITE_URL = "https://mutpdv.com.br";
+const SITE_URL = PUBLIC_SITE_URL;
 export type RecoveryResult = { mode: "sent" | "default" };
 
 /** Roda no serviço de contas: cria o código de uso único sem enviar nenhum e-mail. */
@@ -26,15 +27,29 @@ function smtpConfig() {
   return { host, port: Number(process.env["SMTP_PORT"] ?? 465), user, password: Buffer.from(password, "base64").toString("utf8"), fromName: SITE_NAME, key, url };
 }
 
+/** Fora do domínio próprio, pede a ele que envie o e-mail, para a mensagem ser sempre a mesma. */
+async function relayRecovery(email: string): Promise<RecoveryResult> {
+  try {
+    const response = await fetch(`${SITE_URL}/api/public/recovery-mail`, {
+      method: "POST", body: JSON.stringify({ email }), redirect: "error", signal: AbortSignal.timeout(40000),
+      headers: { "Content-Type": "application/json" },
+    });
+    const payload = (await response.json().catch(() => null)) as { mode?: string } | null;
+    return { mode: response.ok && payload?.mode === "sent" ? "sent" : "default" };
+  } catch {
+    return { mode: "default" };
+  }
+}
+
 /**
  * Roda no servidor do domínio próprio: pede o código ao serviço de contas e envia
  * o e-mail pelo servidor de e-mail da empresa. Onde esse envio não está
  * configurado, devolve "default" e a tela usa o envio padrão.
  */
-export async function requestRecoveryOperation(input: unknown): Promise<RecoveryResult> {
+export async function requestRecoveryOperation(input: unknown, relay = true): Promise<RecoveryResult> {
   const { email } = recoveryEmailInput(input);
   const config = smtpConfig();
-  if (!config) return { mode: "default" };
+  if (!config) return relay ? relayRecovery(email) : { mode: "default" };
   const body = JSON.stringify({ action: "recoveryToken", data: { email } });
   const { timestamp, signature } = await signRecoveryRequest(config.key, body);
   let tokenHash: string | null;

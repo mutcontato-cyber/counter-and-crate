@@ -7,6 +7,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { commercialQuery } from "@/lib/business-queries";
 import { RECORD_KINDS, type Business, type RecordKind } from "@/lib/business";
 import { dt, errMsg } from "@/lib/format";
+import { PUBLIC_SITE_URL } from "@/lib/site";
 import { maskCpf, maskPhone } from "@/lib/input-masks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -60,7 +61,7 @@ export function CommercialModules({
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
   const [inviteLink,setInviteLink]=useState("");
-  const invite=useMutation({mutationFn:async(id:string)=>{const r=await supabase.rpc("credit_invite",{p_customer:id});if(r.error)throw r.error;return r.data;},onSuccess:token=>{setInviteLink(window.location.origin+"/acesso-cliente?convite="+encodeURIComponent(token));toast.success("Convite criado. Compartilhe somente com este cliente");},onError:e=>toast.error(errMsg(e))});
+  const invite=useMutation({mutationFn:async(id:string)=>{const r=await supabase.rpc("credit_invite",{p_customer:id});if(r.error)throw r.error;return r.data;},onSuccess:token=>{setInviteLink(PUBLIC_SITE_URL+"/acesso-cliente?convite="+encodeURIComponent(token));toast.success("Convite criado. Compartilhe somente com este cliente");},onError:e=>toast.error(errMsg(e))});
   const save = useMutation({
     mutationFn: async () => {
       if (!kind) throw new Error("Recurso desativado");

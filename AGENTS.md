@@ -62,5 +62,4 @@ use the editor.
 - Cashier/checker roles never enter the admin panel (_app guard via hasPanelAccess in src/lib/roles.ts); checkers use /conferencia, writes via role-checked RPCs.
 - NF-e XML is parsed/validated in SQL (import_incoming_invoice); conference and stock entry only via role-checked RPCs with idempotency key nfe:<item id>.
 
-- Send recovery mail from the VPS over its own SMTP: the VPS asks the Cloud bridge for a one-time token with an Ed25519-signed request (private key only on the VPS, public key in code) and falls back to the default sender when SMTP is not configured, so no caller without that key can obtain another account's token.
 - Deployment rules: deployment/ubuntu/AGENTS.md.
