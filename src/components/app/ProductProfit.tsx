@@ -109,8 +109,8 @@ export function ProductProfit({
     .filter((e) => e.active)
     .reduce((s, e) => s + Number(e.monthly_amount), 0);
   const stock = productId ? (base.data?.stock.get(productId) ?? 0) : 0;
-  // Sem previsão de vendas: a contribuição por unidade só é estimada com o
-  // estoque atual; sem estoque, mostramos só o valor mensal atribuído.
+  // A contribuição é por venda (percentual sobre o lucro bruto de 1 item):
+  // não depende de estoque nem de previsão.
   const u = stock > 0 ? stock : null;
   const c = parseNumber(cost);
   const salePrice = parseNumber(price) ?? 0;
@@ -382,7 +382,7 @@ export function ProductProfit({
             {manualShare === 0
               ? "Fora do rateio: R$ 0,00/mês de custos fixos, mesmo com os demais no automático."
               : total > 0
-                ? `${formatPercent(sharePercent)}% dos ${brl(total)} de custos fixos do mês = ${brl(result.monthlyShare)}/mês${manualShare == null ? " (automático, conforme o valor do produto; os manuais saem da divisão e o restante é repartido)" : " (manual)"}. O rateio não muda o preço: ele mostra quanto do lucro ajuda a pagar a loja.`
+                ? `${formatPercent(sharePercent)}% dos ${brl(total)} de custos fixos do mês = ${brl(result.monthlyShare)}/mês${manualShare == null ? " (automático, conforme o valor do produto; os manuais saem da divisão e o restante é repartido)" : " (manual)"}. Em cada venda, esse mesmo percentual incide sobre o lucro bruto do item: é quanto 1 item vendido paga da despesa fixa. O rateio não muda o preço.`
                 : "Cadastre os custos fixos em Custos mensais para ratear entre os produtos."}
           </p>
         </div>
@@ -484,16 +484,6 @@ export function ProductProfit({
                     )}
                 </dd>
               </div>
-              {result.monthlyProfit != null && u != null && (
-                <div className="col-span-2">
-                  <dt className="text-muted-foreground">
-                    Se vender o estoque atual ({qty(u)} un.), resultado após custos fixos de
-                  </dt>
-                  <dd className="mt-0.5 text-lg font-semibold tabular">
-                    {brl(result.monthlyProfit)}
-                  </dd>
-                </div>
-              )}
             </dl>
           </div>
 
@@ -553,8 +543,8 @@ export function ProductProfit({
                 {manualShare === 0
                   ? "Produto fora do rateio (0%)."
                   : contribution == null
-                    ? `${brl(result.monthlyShare)}/mês atribuídos (${formatPercent(sharePercent)}%). Sem estoque registrado não dá para estimar por unidade.`
-                    : `${brl(result.monthlyShare)}/mês (${formatPercent(sharePercent)}% de ${brl(total)}) ÷ ${qty(u ?? 0)} un./mês.`}
+                    ? "Informe custo e preço para calcular."
+                    : `${formatPercent(sharePercent)}% do lucro bruto de ${brl(gain ?? 0)} em cada item vendido.${contribution > 0 && result.monthlyShare > 0 ? ` Para cobrir a parte dele no mês (${brl(result.monthlyShare)}), são ${Math.ceil(result.monthlyShare / contribution)} vendas.` : ""}`}
               </p>
             </div>
             <div className="rounded-lg border bg-background/60 p-4">
@@ -579,7 +569,7 @@ export function ProductProfit({
                 {manualShare === 0
                   ? "Sem desconto de custos fixos neste produto."
                   : resultAfter == null
-                    ? "Aparece quando houver estoque para estimar a contribuição por unidade."
+                    ? "Informe custo e preço para calcular."
                     : "O que sobra do lucro depois de ajudar a pagar a loja."}
               </p>
             </div>
@@ -621,12 +611,6 @@ export function ProductProfit({
                   </strong>
                 </li>
               </ul>
-              {contribution > gain && (
-                <p className="mt-2 text-sm font-medium text-destructive">
-                  A contribuição por venda passa do lucro bruto: este produto, sozinho, não
-                  cobre a parte dos custos fixos atribuída a ele.
-                </p>
-              )}
             </div>
           )}
         </div>

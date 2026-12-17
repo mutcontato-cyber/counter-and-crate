@@ -6,10 +6,10 @@ it('allocates expenses proportionally to purchase cost', () => {
   expect(calculateProductProfit(base).monthlyShare).toBe(100);
   expect(calculateProductProfit({ ...base, purchaseCost: 30 }).monthlyShare).toBe(300);
 });
-it('computes per-unit overhead, tax and profit', () => { expect(calculateProductProfit(base)).toMatchObject({ overhead: 1, tax: 2, totalCost: 13, profit: 7, grossProfit: 8, margin: 40, breakEven: 11.12 }); });
+it('computes per-unit overhead, tax and profit', () => { expect(calculateProductProfit(base)).toMatchObject({ overhead: 2, tax: 2, totalCost: 12, profit: 6, grossProfit: 8, margin: 40, breakEven: 11.12 }); }); // 25% do lucro bruto de 8 = 2 por venda
 it('suggests a price for the product own target margin', () => { expect(calculateProductProfit({ ...base, targetMarginPercent: 20 }).suggestedPrice).toBe(14.29); }); // rateio não entra no preço
-it('shows loss when price does not cover costs', () => { expect(calculateProductProfit({ ...base, salePrice: 10 }).profit).toBe(-2); });
-it('does not invent quantity or cost', () => { expect(calculateProductProfit({ ...base, units: null }).profit).toBeNull(); expect(calculateProductProfit({ ...base, purchaseCost: null }).profit).toBeNull(); });
+it('shows loss when price does not cover costs', () => { expect(calculateProductProfit({ ...base, salePrice: 10 }).profit).toBe(-1); });
+it('contribution per sale needs no stock or forecast', () => { expect(calculateProductProfit({ ...base, units: null, sharePercentOverride: 25 }).profit).toBe(6); expect(calculateProductProfit({ ...base, purchaseCost: null }).profit).toBeNull(); });
 it('inactive products receive no allocation', () => { expect(allocationWeight(false, 10, 100)).toBe(0); expect(calculateProductProfit({ ...base, active: false }).monthlyShare).toBe(0); });
 it('handles tax plus margin of 100 percent', () => { expect(calculateProductProfit({ ...base, taxPercent: 100 }).breakEven).toBeNull(); expect(calculateProductProfit({ ...base, targetMarginPercent: 90 }).suggestedPrice).toBeNull(); });
 import { effectiveUnits, effectiveTax } from './product-profit';
@@ -17,14 +17,14 @@ it('uses the full stock as the sales quantity', () => { expect(effectiveUnits(25
 it('uses the company default tax unless the product has its own', () => { expect(effectiveTax(true, 8, 12)).toBe(8); expect(effectiveTax(false, 8, 12)).toBe(12); });
 
 it('shows the sale itself even without expense allocation', () => {
-  const r = calculateProductProfit({ ...base, units: null });
-  expect(r.profit).toBeNull();
+  const r = calculateProductProfit({ ...base, units: null, sharePercentOverride: 25 });
+  expect(r.profit).toBe(6);
   expect(r.grossProfit).toBe(8); // 20 - 10 custo - 2 imposto
   expect(r.grossMargin).toBe(40);
   expect(r.markup).toBe(100); // preço é o dobro do custo
 });
 it('projects monthly profit from the units considered', () => {
-  expect(calculateProductProfit(base).monthlyProfit).toBe(700);
+  expect(calculateProductProfit(base).monthlyProfit).toBe(600);
 });
 
 it('prices from the margin even without expense allocation', () => {
@@ -51,7 +51,7 @@ it('uses the resolved share percent in the profit calculation', () => {
   const r = calculateProductProfit({ ...base, sharePercentOverride: 50 });
   expect(r.sharePercent).toBe(50);
   expect(r.monthlyShare).toBe(200);
-  expect(r.overhead).toBe(2);
+  expect(r.overhead).toBe(4); // 50% do lucro bruto de 8
 });
 
 it('forms the price from cost, tax and margin only (spec example)', () => {
@@ -64,4 +64,11 @@ it('zero percent manual stays out of the allocation', () => {
   const shares = expenseShares(new Map([['a', 100], ['b', 100]]), new Map([['a', 0]]));
   expect(shares.get('a')).toBe(0);
   expect(shares.get('b')).toBe(100);
+});
+
+it('one sale pays the share percent of its gross profit (owner example)', () => {
+  const r = calculateProductProfit({ ...base, purchaseCost: 20, taxPercent: 4, salePrice: 25, sharePercentOverride: 50 });
+  expect(r.grossProfit).toBe(4);
+  expect(r.contributionPerUnit).toBe(2);
+  expect(r.resultAfterFixedCosts).toBe(2);
 });
