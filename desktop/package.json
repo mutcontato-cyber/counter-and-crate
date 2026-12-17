@@ -1,1 +1,58 @@
-{"author":"MutPDV","build":{"appId":"br.com.mutpdv.caixa","artifactName":"MutPDV-Caixa-${version}-${arch}.${ext}","directories":{"output":"dist"},"files":["main.js","offline.html","package.json"],"nsis":{"allowToChangeInstallationDirectory":true,"createDesktopShortcut":true,"createStartMenuShortcut":true,"oneClick":false,"perMachine":false,"shortcutName":"MutPDV Caixa"},"productName":"MutPDV Caixa","win":{"icon":"build/icon.png","target":[{"arch":["x64"],"target":"nsis"},{"arch":["x64"],"target":"portable"}]}},"description":"MutPDV Caixa — aplicativo Windows da frente de caixa","devDependencies":{"electron":"^33.2.0","electron-builder":"^25.1.8"},"license":"UNLICENSED","main":"main.js","name":"mutpdv-caixa","private":true,"scripts":{"dist":"electron-builder --win nsis portable","start":"electron ."},"version":"1.0.0"}
+{
+  "author": "MutPDV",
+  "build": {
+    "appId": "br.com.mutpdv.caixa",
+    "artifactName": "MutPDV-Caixa-${version}-${arch}.${ext}",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "offline.html",
+      "package.json"
+    ],
+    "nsis": {
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "oneClick": false,
+      "perMachine": false,
+      "shortcutName": "MutPDV Caixa"
+    },
+    "productName": "MutPDV Caixa",
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "arch": [
+            "x64"
+          ],
+          "target": "nsis"
+        },
+        {
+          "arch": [
+            "x64"
+          ],
+          "target": "portable"
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "MutPDV-Caixa-${version}-portatil.exe"
+    }
+  },
+  "description": "MutPDV Caixa — aplicativo Windows da frente de caixa",
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "license": "UNLICENSED",
+  "main": "main.js",
+  "name": "mutpdv-caixa",
+  "private": true,
+  "scripts": {
+    "dist": "electron-builder --win nsis portable",
+    "start": "electron ."
+  },
+  "version": "1.0.1"
+}
