@@ -31,6 +31,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { companyQuery, useCompany } from "@/hooks/use-company";
 import { usePdvLive } from "@/hooks/use-pdv-live";
+import { isDesktopApp, useOperatorScreenShare } from "@/lib/screen-share";
 import { pdvDataQuery, pdvHistoryQuery } from "@/lib/pdv-queries";
 import { productsQuery } from "@/lib/queries";
 import { brl, dt, errMsg, qty } from "@/lib/format";
@@ -155,6 +156,7 @@ function PdvPage() {
   const owner = ctx.roles.includes("proprietario");
   const connected = usePdvLive(ctx.company_id);
   const ownSession = data.sessions.find((s) => s.operator_id === user.id && s.status === "aberto");
+  const screenSharing = useOperatorScreenShare(ctx.company_id, ownSession?.id ?? null);
   const occupied = (id: string) => registerIsOccupied(data.availability, id);
   const freeRegisters = data.registers.filter((r) => !occupied(r.id));
   const session =
@@ -490,6 +492,17 @@ function PdvPage() {
               {connected ? <Wifi className="size-4" /> : <WifiOff className="size-4" />}
               {connected ? "Sincronizado" : "Conectando / sem conexão"}
             </span>
+            {screenSharing && (
+              <span className="flex items-center gap-1.5 rounded-full bg-destructive/15 px-2.5 py-1 font-semibold text-destructive">
+                <span className="size-2 animate-pulse rounded-full bg-destructive" />
+                Tela sendo monitorada pelo administrador
+              </span>
+            )}
+            {isDesktopApp() && !screenSharing && (
+              <span className="hidden text-sidebar-foreground/50 lg:block">
+                Aplicativo do caixa · tela pode ser monitorada pelo administrador
+              </span>
+            )}
             <span className="hidden tabular md:block">{clock || "—"}</span>
             <Button
               variant="ghost"

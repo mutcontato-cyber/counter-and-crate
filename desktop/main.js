@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, shell, dialog } = require("electron");
+const { app, BrowserWindow, Menu, shell, dialog, session, desktopCapturer } = require("electron");
 const path = require("path");
 
 // O aplicativo é a frente de caixa do MutPDV: abre o PDV do domínio próprio,
@@ -26,6 +26,7 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      preload: path.join(__dirname, "preload.js"),
     },
   });
 
@@ -106,6 +107,25 @@ function createWindow() {
     mainWindow = null;
     if (retryTimer) clearTimeout(retryTimer);
   });
+
+  // Monitoramento do administrador: quando o admin pede para ver a tela
+  // deste caixa, o aplicativo concede a captura da tela inteira do
+  // computador (sem seletor). A página do PDV mostra aviso visível
+  // enquanto a tela está sendo transmitida.
+  session.defaultSession.setDisplayMediaRequestHandler(
+    async (_request, callback) => {
+      try {
+        const sources = await desktopCapturer.getSources({
+          types: ["screen"],
+          thumbnailSize: { width: 0, height: 0 },
+        });
+        callback(sources.length ? { video: sources[0] } : {});
+      } catch {
+        callback({});
+      }
+    },
+    { useSystemPicker: false },
+  );
 
   loadPdv();
 }

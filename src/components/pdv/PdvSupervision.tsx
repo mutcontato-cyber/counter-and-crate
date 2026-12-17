@@ -6,13 +6,15 @@ import { useCompany } from "@/hooks/use-company";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { Check, X, Monitor, ShieldCheck, History, ReceiptText } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { brl, dt, qty, errMsg } from "@/lib/format";
 import { cartTotals, ACTION_LABELS, STAGE_LABELS } from "@/lib/pdv-model";
 import { pdvHistoryQuery, type PdvData } from "@/lib/pdv-queries";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useScreenViewer } from "@/lib/screen-share";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 const route = getRouteApi("/_authenticated/pdv");
@@ -38,6 +40,12 @@ export function PdvSupervision({
   const qc = useQueryClient();
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [cancel, setCancel] = useState("");
+  const [viewing, setViewing] = useState<{ sessionId: string; label: string } | null>(null);
+  const viewer = useScreenViewer(company, viewing?.sessionId ?? null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    if (videoRef.current && viewer.stream) videoRef.current.srcObject = viewer.stream;
+  }, [viewer.stream, viewing]);
   const [reason, setReason] = useState("");
   const decision = useMutation({
     mutationFn: async ({ id, approve }: { id: string; approve: boolean }) => {
@@ -166,15 +174,28 @@ export function PdvSupervision({
                   </p>
                 )}
                 {session ? (
-                  <Button className="w-full" asChild>
-                    <Link
-                      from="/pdv"
-                      to="/pdv"
-                      search={(p) => ({ ...p, view: "venda", caixa: session.id })}
+                  <div className="grid gap-2">
+                    <Button
+                      className="w-full"
+                      onClick={() =>
+                        setViewing({
+                          sessionId: session.id,
+                          label: `${reg.name} · ${operatorName(session.operator_id)}`,
+                        })
+                      }
                     >
-                      Visualizar caixa
-                    </Link>
-                  </Button>
+                      <Monitor /> Ver tela do computador
+                    </Button>
+                    <Button variant="outline" className="w-full" asChild>
+                      <Link
+                        from="/pdv"
+                        to="/pdv"
+                        search={(p) => ({ ...p, view: "venda", caixa: session.id })}
+                      >
+                        Visualizar caixa
+                      </Link>
+                    </Button>
+                  </div>
                 ) : (
                   <Button variant="outline" className="w-full" disabled>
                     Caixa fechado
@@ -189,6 +210,28 @@ export function PdvSupervision({
             Nenhum caixa cadastrado nesta empresa.
           </p>
         )}
+        <Dialog open={!!viewing} onOpenChange={(open) => !open && setViewing(null)}>
+          <DialogContent className="max-w-5xl">
+            <DialogHeader>
+              <DialogTitle>Tela ao vivo — {viewing?.label}</DialogTitle>
+            </DialogHeader>
+            {viewer.status === "live" ? (
+              <video ref={videoRef} autoPlay playsInline muted className="w-full rounded-lg bg-black" />
+            ) : (
+              <div className="grid h-72 place-items-center rounded-lg bg-muted text-center text-sm text-muted-foreground">
+                <p className="max-w-md px-6">
+                  {viewer.status === "failed"
+                    ? "Não foi possível conectar à tela. Confirme que o operador está no aplicativo MutPDV Caixa atualizado (v1.1.0 ou mais novo), com o caixa aberto e internet na loja."
+                    : "Conectando à tela do computador do operador…"}
+                </p>
+              </div>
+            )}
+            <p className="text-xs text-muted-foreground">
+              Visualização ao vivo da tela inteira do computador do caixa. O operador vê o aviso
+              “Tela sendo monitorada pelo administrador” enquanto você assiste.
+            </p>
+          </DialogContent>
+        </Dialog>
       </section>
     );
   if (search.view === "solicitacoes" && supervisor)
