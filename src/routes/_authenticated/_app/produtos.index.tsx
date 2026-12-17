@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Pencil, Plus, Sparkles } from "lucide-react";
+import { FileUp, Pencil, Plus, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
@@ -90,6 +90,7 @@ function Produtos() {
         actions={isOwner && <>
           <Button asChild variant="outline"><Link to="/custos">Despesas mensais</Link></Button>
           {!products.data?.length && <Button variant="outline" onClick={loadDemo} disabled={busy}><Sparkles /> Carregar produtos de exemplo</Button>}
+          <Button asChild variant="outline"><Link to="/produtos/importar"><FileUp /> Importar produtos</Link></Button>
           <Button asChild><Link to="/produtos/novo"><Plus /> Novo item</Link></Button>
         </>} />
       {!isOwner && <p className="mb-4 rounded-lg bg-muted p-3 text-sm text-muted-foreground">Somente o proprietário pode cadastrar ou alterar produtos e preços.</p>}
