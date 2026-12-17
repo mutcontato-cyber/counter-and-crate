@@ -13,6 +13,7 @@ import { brl, errMsg, qty } from "@/lib/format";
 import { businessQuery } from "@/lib/business-queries";
 import { DEFAULT_BUSINESS } from "@/lib/business";
 import { PageHeader, Panel } from "@/components/app/AppShell";
+import { TablePagination, usePagination } from "@/components/app/TablePagination";
 import { ProductPhoto } from "@/components/app/ProductPhoto";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -60,6 +61,8 @@ function Produtos() {
       (cat === "all" || p.category_id === cat) &&
       (!t || p.description.toLowerCase().includes(t) || p.barcode?.includes(t) || p.internal_code.toLowerCase().includes(t) || p.brand?.toLowerCase().includes(t)));
   }, [products.data, q, cat]);
+
+  const pagination = usePagination(rows, 25);
 
   async function loadDemo() {
     setBusy(true);
@@ -116,7 +119,7 @@ function Produtos() {
               <TableHead className="text-right">Mín.</TableHead><TableHead />
             </TableRow></TableHeader>
             <TableBody>
-              {rows.map((p) => {
+              {pagination.pageItems.map((p) => {
                 const cost = costs.data?.get(p.id);
                 const result = calculateProductProfit({ monthlyExpenses, totalWeight: allocation.data?.total ?? 0, active: p.active, units: effectiveUnits(allocation.data?.stock.get(p.id), p.expected_monthly_units), purchaseCost: cost ?? null, taxPercent: effectiveTax(p.uses_default_tax, settings.data?.defaultTax ?? 0, p.pricing_tax_percent), salePrice: p.sale_price, targetMarginPercent: p.target_margin_percent });
                 const ready = expenses.isSuccess && allocation.isSuccess && settings.isSuccess && costs.isSuccess;
@@ -145,6 +148,7 @@ function Produtos() {
             </TableBody>
           </Table>
         </div>
+        <div className="mt-4"><TablePagination page={pagination.page} pageSize={pagination.pageSize} pageCount={pagination.pageCount} total={pagination.total} onPage={pagination.setPage} onPageSize={pagination.setPageSize} itemLabel="produtos" /></div>
       </Panel>
 
     </>

@@ -6,6 +6,7 @@ import { useCompany } from "@/hooks/use-company";
 import { employeesQuery } from "@/lib/queries";
 import { dt } from "@/lib/format";
 import { PageHeader, Panel } from "@/components/app/AppShell";
+import { TablePagination, usePagination } from "@/components/app/TablePagination";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -24,6 +25,7 @@ function Auditoria() {
   });
   const name = (id: string | null) => emps.data?.find((e) => e.user_id === id)?.name ?? "Sistema";
   const rows = (log.data ?? []).filter((r) => !q || `${r.entity} ${r.action} ${name(r.user_id)}`.toLowerCase().includes(q.toLowerCase()));
+  const pagination = usePagination(rows, 25);
   return (
     <>
       <PageHeader title="Auditoria e segurança" description="Registro permanente — não pode ser alterado nem apagado." />
@@ -31,13 +33,14 @@ function Auditoria() {
         <Input placeholder="Filtrar por usuário, ação ou tabela" value={q} onChange={(e) => setQ(e.target.value)} className="mb-4 max-w-sm" />
         <div className="overflow-x-auto"><Table>
           <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Usuário</TableHead><TableHead>Ação</TableHead><TableHead>Registro</TableHead><TableHead>Detalhes</TableHead></TableRow></TableHeader>
-          <TableBody>{rows.map((r) => (
+          <TableBody>{pagination.pageItems.map((r) => (
             <TableRow key={r.id}>
               <TableCell className="whitespace-nowrap text-xs">{dt(r.created_at)}</TableCell><TableCell>{name(r.user_id)}</TableCell>
               <TableCell>{r.action}</TableCell><TableCell className="text-xs">{r.entity}</TableCell>
               <TableCell className="max-w-md truncate font-mono text-xs text-muted-foreground" title={JSON.stringify(r.details)}>{JSON.stringify((r.details as { new?: unknown })?.new ?? r.details)}</TableCell>
             </TableRow>))}</TableBody>
         </Table></div>
+        <div className="mt-4"><TablePagination page={pagination.page} pageSize={pagination.pageSize} pageCount={pagination.pageCount} total={pagination.total} onPage={pagination.setPage} onPageSize={pagination.setPageSize} itemLabel="registros" /></div>
       </Panel>
     </>
   );

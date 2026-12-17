@@ -8,6 +8,8 @@ import type { Tables } from "@/integrations/supabase/types";
 import { useCompany } from "@/hooks/use-company";
 import { can } from "@/lib/roles";
 import { businessQuery } from "@/lib/business-queries";
+import { productsQuery } from "@/lib/queries";
+import { brl } from "@/lib/format";
 import { DEFAULT_BUSINESS } from "@/lib/business";
 import { errMsg } from "@/lib/format";
 import { digitsOnly } from "@/lib/input-masks";
@@ -76,7 +78,7 @@ const empty: Form = {
   purchase_unit: "UN",
   sale_unit: "UN",
   conversion_factor: "1",
-  sale_price: "0",
+  sale_price: "",
   min_stock: "0",
   sold_by_weight: false,
   active: true,
@@ -100,6 +102,12 @@ const empty: Form = {
   uses_default_tax: true,
 };
 
+function parseMoney(value: string): number {
+  const normalized = value.includes(",") ? value.replace(/\./g, "").replace(",", ".") : value;
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
 export function ProductEditor({
   product,
   categories,
@@ -114,6 +122,13 @@ export function ProductEditor({
   const ctx = useCompany();
   const qc = useQueryClient();
   const businessData = useQuery(businessQuery(ctx.company_id));
+  const existingProducts = useQuery({ ...productsQuery(ctx.company_id), enabled: !product });
+  const nextCode = (() => {
+    const codes = (existingProducts.data ?? [])
+      .map((item) => Number(item.internal_code))
+      .filter((code) => Number.isInteger(code) && code > 0);
+    return codes.length ? String(Math.max(...codes) + 1) : "1";
+  })();
   const business = businessData.data?.business ?? DEFAULT_BUSINESS;
   const navigate = useNavigate();
   const cats = { data: categories };
@@ -232,7 +247,7 @@ export function ProductEditor({
         purchase_unit: form.purchase_unit,
         sale_unit: form.sale_unit,
         conversion_factor: Number(form.conversion_factor),
-        sale_price: Number(form.sale_price.replace(",", ".")),
+        sale_price: parseMoney(form.sale_price),
         min_stock: Number(form.min_stock.replace(",", ".")),
         sold_by_weight: form.sold_by_weight,
         active: form.active,
@@ -269,7 +284,7 @@ export function ProductEditor({
           .upsert({
             product_id: id,
             company_id: ctx.company_id,
-            cost: Number(form.cost.replace(",", ".")),
+            cost: parseMoney(form.cost),
             updated_at: new Date().toISOString(),
           });
         if (error) {
@@ -312,6 +327,11 @@ export function ProductEditor({
     <>
       <PageHeader
         title={product ? "Editar item do catálogo" : "Novo item do catálogo"}
+        description={
+          product
+            ? "Altere os dados, confira o lucro por venda e salve."
+            : "Preencha a identificação, confira o lucro por venda e salve. Só código, descrição e preço são obrigatórios."
+        }
         actions={
           <Button variant="outline" disabled={busy} onClick={() => navigate({ to: "/produtos" })}>
             <ArrowLeft /> Produtos
@@ -320,9 +340,9 @@ export function ProductEditor({
       />
       <form onSubmit={save} className="space-y-8">
         <fieldset disabled={busy} className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_256px]">
-          <section className="min-w-0">
-            <h2 className="mb-5 border-b pb-3 text-lg font-semibold">
-              Dados de {business.labels.catalog.toLocaleLowerCase("pt-BR")}
+          <section className="min-w-0 rounded-xl border p-5">
+            <h2 className="mb-5 flex items-center gap-2.5 text-lg font-semibold">
+              <StepBadge>1</StepBadge> Identificação
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <F label="Tipo de item">
@@ -344,15 +364,27 @@ export function ProductEditor({
                 </select>
               </F>
               <F label="Código interno *">
-                <Input aria-label="Código interno" required value={form.internal_code} onChange={set("internal_code")} />
+                <div className="flex gap-2">
+                  <Input aria-label="Código interno" required value={form.internal_code} onChange={set("internal_code")} placeholder="Ex.: 1173" />
+                  {!product && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="shrink-0"
+                      onClick={() => setForm((f) => ({ ...f, internal_code: nextCode }))}
+                    >
+                      Usar {nextCode}
+                    </Button>
+                  )}
+                </div>
               </F>
               {form.item_kind === "product" && business.features.barcode && (
                 <F label="Código de barras">
-                  <Input value={form.barcode} onChange={set("barcode")} inputMode="numeric" />
+                  <Input value={form.barcode} onChange={set("barcode")} inputMode="numeric" placeholder="Passe o leitor ou digite os números" />
                 </F>
               )}
               <F label="Descrição *" wide>
-                <Input aria-label="Descrição do item" required value={form.description} onChange={set("description")} />
+                <Input aria-label="Descrição do item" required value={form.description} onChange={set("description")} placeholder="Ex.: ARROZ CRISTAL 5KG" />
               </F>
               <F label="Marca">
                 <Input value={form.brand} onChange={set("brand")} />
@@ -400,11 +432,16 @@ export function ProductEditor({
                 <Input value={form.subcategory} onChange={set("subcategory")} />
               </F>
               <F label="Unidade de compra">
-                <Input value={form.purchase_unit} onChange={set("purchase_unit")} />
+                <Input value={form.purchase_unit} onChange={set("purchase_unit")} list="product-units" />
               </F>
               <F label="Unidade de venda">
-                <Input value={form.sale_unit} onChange={set("sale_unit")} />
+                <Input value={form.sale_unit} onChange={set("sale_unit")} list="product-units" />
               </F>
+              <datalist id="product-units">
+                {["UN", "KG", "G", "CX", "PCT", "FD", "LT", "ML", "M", "DZ"].map((unit) => (
+                  <option key={unit} value={unit} />
+                ))}
+              </datalist>
               <F label="Fator de conversão">
                 <Input
                   type="number"
@@ -445,8 +482,8 @@ export function ProductEditor({
               </div>
             </div>
           </section>
-          <section className="min-w-0">
-            <h2 className="mb-5 border-b pb-3 text-lg font-semibold">Foto do produto</h2>
+          <section className="min-w-0 rounded-xl border p-5">
+            <h2 className="mb-5 text-lg font-semibold">Foto do produto</h2>
             <ProductPhoto
               large
               path={removePhoto ? null : product?.photo_path}
@@ -503,7 +540,13 @@ export function ProductEditor({
             </div>
           </section>
         </fieldset>
-        <fieldset disabled={busy}>
+        <fieldset disabled={busy} className="rounded-xl border p-5">
+          <div className="mb-4 flex items-center gap-2.5">
+            <StepBadge>2</StepBadge>
+            <span className="text-sm text-muted-foreground">
+              Defina custo e preço vendo o ganho de cada venda
+            </span>
+          </div>
           <ProductProfit
             productId={product?.id}
             margin={form.target_margin_percent}
@@ -521,8 +564,13 @@ export function ProductEditor({
             onTax={(v) => setForm((f) => ({ ...f, pricing_tax_percent: v }))}
           />
         </fieldset>
-        <fieldset disabled={busy} className="min-w-0">
-          <h2 className="mb-5 border-b pb-3 text-lg font-semibold">Dados fiscais</h2>
+        <fieldset disabled={busy} className="min-w-0 rounded-xl border p-5">
+          <h2 className="mb-1 flex items-center gap-2.5 text-lg font-semibold">
+            <StepBadge>3</StepBadge> Dados fiscais
+          </h2>
+          <p className="mb-5 text-sm text-muted-foreground">
+            Necessários para emitir nota. Se ainda não tiver, salve o produto e complete depois.
+          </p>
           <div className="grid gap-4 sm:grid-cols-2">
             {form.item_kind === "product" && (
               <>
@@ -632,21 +680,41 @@ export function ProductEditor({
             </div>
           )}
         </fieldset>
-        <div className="flex justify-end gap-2 border-t pt-5">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={busy}
-            onClick={() => navigate({ to: "/produtos" })}
-          >
-            Cancelar
-          </Button>
-          <Button type="submit" disabled={busy}>
-            <Save /> {busy ? "Salvando…" : "Salvar item"}
-          </Button>
+        <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-background/95 p-4 shadow-lg backdrop-blur">
+          <p className="min-w-0 truncate text-sm text-muted-foreground">
+            {form.description.trim() ? (
+              <>
+                <strong className="font-medium text-foreground">{form.description.trim()}</strong>
+                {form.internal_code.trim() && <> · código {form.internal_code.trim()}</>}
+                {parseMoney(form.sale_price) > 0 && <> · {brl(parseMoney(form.sale_price))}</>}
+              </>
+            ) : (
+              "Preencha código, descrição e preço para salvar."
+            )}
+          </p>
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => navigate({ to: "/produtos" })}
+            >
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={busy}>
+              <Save /> {busy ? "Salvando…" : product ? "Salvar alterações" : "Salvar produto"}
+            </Button>
+          </div>
         </div>
       </form>
     </>
+  );
+}
+function StepBadge({ children }: { children: ReactNode }) {
+  return (
+    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
+      {children}
+    </span>
   );
 }
 function F({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) {

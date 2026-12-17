@@ -11,6 +11,7 @@ import { brl, dt, errMsg, qty } from "@/lib/format";
 import { AUTH_STATUS_LABELS, AUTH_TYPE_LABELS } from "@/lib/auth-labels";
 import { useConfirmIdentity } from "@/components/app/ConfirmIdentity";
 import { PageHeader, Panel } from "@/components/app/AppShell";
+import { TablePagination, usePagination } from "@/components/app/TablePagination";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
@@ -58,6 +59,7 @@ function Autorizacoes() {
     queryFn: async () => { const { data, error } = await supabase.from("inventory_count_items").select("product_id, note").eq("count_id", inv!).not("note", "is", null); if (error) throw error; return data; },
   });
   const name = (id: string | null) => emps.data?.find((e) => e.user_id === id)?.name ?? "—";
+  const pagination = usePagination(list.data ?? [], 10);
   const prod = (id: unknown) => products.data?.find((p) => p.id === id);
 
   async function decide(r: Req, approve: boolean) {
@@ -80,7 +82,7 @@ function Autorizacoes() {
         <TabsList><TabsTrigger value="pendente">Pendentes</TabsTrigger><TabsTrigger value="todas">Histórico</TabsTrigger></TabsList>
       </Tabs>
       <div className="grid gap-4 lg:grid-cols-2">
-        {list.data?.map((r) => {
+        {pagination.pageItems.map((r) => {
           const p = prod(r.payload["product_id"]);
           return (
             <Panel key={r.id} className={r.status === "pendente" ? "border-warning" : ""}>
@@ -120,6 +122,7 @@ function Autorizacoes() {
         })}
         {!list.data?.length && <p className="text-muted-foreground">Nenhuma solicitação {tab === "pendente" ? "pendente" : "registrada"}.</p>}
       </div>
+      <div className="mt-4"><TablePagination page={pagination.page} pageSize={pagination.pageSize} pageCount={pagination.pageCount} total={pagination.total} onPage={pagination.setPage} onPageSize={pagination.setPageSize} itemLabel="solicitações" /></div>
 
       <Dialog open={!!inv} onOpenChange={(o) => !o && setInv(null)}>
         <DialogContent className="max-h-[80vh] overflow-y-auto">

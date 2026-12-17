@@ -15,3 +15,14 @@ it('handles tax plus margin of 100 percent', () => { expect(calculateProductProf
 import { effectiveUnits, effectiveTax } from './product-profit';
 it('uses the full stock as the sales quantity', () => { expect(effectiveUnits(250, 40)).toBe(250); expect(effectiveUnits(0, 40)).toBe(40); expect(effectiveUnits(0, null)).toBeNull(); });
 it('uses the company default tax unless the product has its own', () => { expect(effectiveTax(true, 8, 12)).toBe(8); expect(effectiveTax(false, 8, 12)).toBe(12); });
+
+it('shows the sale itself even without expense allocation', () => {
+  const r = calculateProductProfit({ ...base, units: null });
+  expect(r.profit).toBeNull();
+  expect(r.grossProfit).toBe(8); // 20 - 10 custo - 2 imposto
+  expect(r.grossMargin).toBe(40);
+  expect(r.markup).toBe(100); // preço é o dobro do custo
+});
+it('projects monthly profit from the units considered', () => {
+  expect(calculateProductProfit(base).monthlyProfit).toBe(700);
+});

@@ -12,6 +12,7 @@ import { brl, dt, errMsg } from "@/lib/format";
 import { allInvoicePages, invoiceDate, monthRange, inInvoicePeriod } from "@/lib/invoice-view";
 import { CONF_LABELS, STOCK_LABELS, fiscalLabel } from "@/lib/nfe";
 import { PageHeader, Panel } from "@/components/app/AppShell";
+import { TablePagination, usePagination } from "@/components/app/TablePagination";
 import { StoreSelect } from "@/components/app/StoreSelect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -73,6 +74,7 @@ function Notas() {
   }
 
   const k = (f: (n: (typeof all)[number]) => boolean) => all.filter(f).length;
+  const pagination = usePagination(rows, 25);
   return (
     <>
       <PageHeader title="Notas fiscais de entrada" description="Compras recebidas, conferência das mercadorias e entrada no estoque."
@@ -115,7 +117,7 @@ function Notas() {
         <Table>
           <TableHeader><TableRow><TableHead>Nota</TableHead><TableHead>Fornecedor</TableHead><TableHead>Emissão</TableHead><TableHead>Recebida</TableHead><TableHead className="text-right">Valor</TableHead><TableHead className="text-right">Itens</TableHead><TableHead>Fiscal</TableHead><TableHead>Conferência</TableHead><TableHead>Estoque</TableHead><TableHead>Detalhes</TableHead></TableRow></TableHeader>
           <TableBody>
-            {rows.map((n) => (
+            {pagination.pageItems.map((n) => (
               <TableRow key={n.id}>
                 <TableCell><Link to="/notas-entrada/$id" params={{ id: n.id }} className="font-medium text-primary">{n.number}{n.series ? `/${n.series}` : ""}</Link></TableCell>
                 <TableCell><SupplierName document={n.supplier_cnpj ?? ""} legalName={n.supplier_name} /></TableCell>
@@ -132,6 +134,7 @@ function Notas() {
             {!list.isPending && !list.error && rows.length === 0 && <TableRow><TableCell colSpan={10} className="py-8 text-center text-muted-foreground">{all.length ? "Nenhuma nota com esses filtros." : "Nenhuma nota ainda. Importe o XML que o fornecedor enviou."}</TableCell></TableRow>}
           </TableBody>
         </Table>
+        <div className="mt-4"><TablePagination page={pagination.page} pageSize={pagination.pageSize} pageCount={pagination.pageCount} total={pagination.total} onPage={pagination.setPage} onPageSize={pagination.setPageSize} itemLabel="notas" /></div>
         <p className="mt-4 text-xs text-muted-foreground">A situação fiscal vem do protocolo dentro do XML. A busca direta depende do conector instalado e de um A1 válido. Conferência e entrada no estoque continuam exigindo aprovação.</p>
       </Panel>
     </>

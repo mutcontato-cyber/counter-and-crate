@@ -9,6 +9,7 @@ import { employeesQuery } from "@/lib/queries";
 import { can } from "@/lib/roles";
 import { dt, errMsg, qty } from "@/lib/format";
 import { PageHeader, Panel } from "@/components/app/AppShell";
+import { TablePagination, usePagination } from "@/components/app/TablePagination";
 import { StoreSelect } from "@/components/app/StoreSelect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -56,6 +57,8 @@ function Estoque() {
   const rows = useMemo(() => (levels.data ?? []).filter((r) => r.products.active && r.products.item_kind!=="service" && (!q || r.products.description.toLowerCase().includes(q.toLowerCase()) || r.products.barcode?.includes(q)))
     .sort((a, b) => a.products.description.localeCompare(b.products.description)), [levels.data, q]);
   const name = (id: string) => emps.data?.find((e) => e.user_id === id)?.name ?? "—";
+  const pagination = usePagination(rows, 25);
+  const movesPagination = usePagination(moves.data ?? [], 25);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); if (!dlg) return;
@@ -85,7 +88,7 @@ function Estoque() {
           <Input placeholder="Buscar produto ou código de barras" value={q} onChange={(e) => setQ(e.target.value)} className="mb-4 max-w-sm" />
           <div className="overflow-x-auto"><Table>
             <TableHeader><TableRow><TableHead>Produto</TableHead><TableHead className="text-right">Saldo</TableHead><TableHead className="text-right">Mínimo</TableHead><TableHead /><TableHead /></TableRow></TableHeader>
-            <TableBody>{rows.map((r) => {
+            <TableBody>{pagination.pageItems.map((r) => {
               const low = Number(r.products.min_stock) > 0 && Number(r.quantity) <= Number(r.products.min_stock);
               return (
                 <TableRow key={r.product_id}>
@@ -101,11 +104,12 @@ function Estoque() {
             })}
             {!rows.length && <TableRow><TableCell colSpan={5} className="py-10 text-center text-muted-foreground">Nenhum produto. Cadastre produtos primeiro.</TableCell></TableRow>}</TableBody>
           </Table></div>
+          <div className="mt-4"><TablePagination page={pagination.page} pageSize={pagination.pageSize} pageCount={pagination.pageCount} total={pagination.total} onPage={pagination.setPage} onPageSize={pagination.setPageSize} itemLabel="produtos" /></div>
         </Panel></TabsContent>
         <TabsContent value="mov"><Panel>
           <div className="overflow-x-auto"><Table>
             <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Produto</TableHead><TableHead>Tipo</TableHead><TableHead className="text-right">Qtd.</TableHead><TableHead className="text-right">Saldo</TableHead><TableHead>Usuário</TableHead><TableHead>Motivo</TableHead></TableRow></TableHeader>
-            <TableBody>{moves.data?.map((m) => (
+            <TableBody>{movesPagination.pageItems.map((m) => (
               <TableRow key={m.id}>
                 <TableCell className="whitespace-nowrap text-xs">{dt(m.created_at)}</TableCell><TableCell>{m.products?.description}</TableCell>
                 <TableCell><Badge variant="secondary">{MOV_LABEL[m.type]}</Badge>{m.authorization_id && <span className="ml-1 text-xs text-muted-foreground">autorizado</span>}</TableCell>
@@ -114,6 +118,7 @@ function Estoque() {
                 <TableCell className="max-w-xs truncate text-sm text-muted-foreground">{m.reason}</TableCell>
               </TableRow>))}</TableBody>
           </Table></div>
+          <div className="mt-4"><TablePagination page={movesPagination.page} pageSize={movesPagination.pageSize} pageCount={movesPagination.pageCount} total={movesPagination.total} onPage={movesPagination.setPage} onPageSize={movesPagination.setPageSize} itemLabel="movimentações" /></div>
         </Panel></TabsContent>
       </Tabs>
 

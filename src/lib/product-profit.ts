@@ -12,7 +12,20 @@ export function calculateProductProfit(input: { monthlyExpenses: number; totalWe
   const profit = totalCost == null ? null : input.salePrice - totalCost;
   const priceFor = (margin: number) => input.purchaseCost == null || overhead == null || input.taxPercent + margin >= 100 ? null : Math.ceil((input.purchaseCost + overhead) / (1 - (input.taxPercent + margin) / 100) * 100 - 1e-8) / 100;
   const m = input.targetMarginPercent;
-  return { sharePercent, monthlyShare, overhead, tax, totalCost, profit, breakEven: priceFor(0), suggestedPrice: m == null ? null : priceFor(m), margin: profit == null || input.salePrice <= 0 ? null : profit / input.salePrice * 100 };
+  // Visão da venda em si, disponível mesmo sem rateio de despesas (produto
+  // novo, ainda sem estoque): quanto sobra do preço depois do custo de
+  // compra e do imposto, e o markup sobre o custo que o varejo usa no dia a dia.
+  const grossProfit = input.purchaseCost == null ? null : input.salePrice - input.purchaseCost - tax;
+  return {
+    sharePercent, monthlyShare, overhead, tax, totalCost, profit,
+    breakEven: priceFor(0),
+    suggestedPrice: m == null ? null : priceFor(m),
+    margin: profit == null || input.salePrice <= 0 ? null : profit / input.salePrice * 100,
+    grossProfit,
+    grossMargin: grossProfit == null || input.salePrice <= 0 ? null : grossProfit / input.salePrice * 100,
+    markup: input.purchaseCost == null || input.purchaseCost <= 0 ? null : (input.salePrice - input.purchaseCost) / input.purchaseCost * 100,
+    monthlyProfit: profit == null || !input.units || input.units <= 0 ? null : profit * input.units,
+  };
 }
 /** Sales forecast = full stock on hand; manual forecast only when there is no stock. */
 export function effectiveUnits(stock: number | null | undefined, manual: number | null | undefined) {

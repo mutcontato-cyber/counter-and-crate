@@ -10,6 +10,7 @@ import { can } from "@/lib/roles";
 import { maskDocument, maskPhone, digitsOnly } from "@/lib/input-masks";
 import { errMsg } from "@/lib/format";
 import { PageHeader, Panel } from "@/components/app/AppShell";
+import { TablePagination, usePagination } from "@/components/app/TablePagination";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -46,6 +47,7 @@ function Fornecedores() {
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => f && { ...f, [k]: k === "cnpj" ? maskDocument(e.target.value) : k === "phone" ? maskPhone(e.target.value) : e.target.value });
   const rows = (sups.data ?? []).filter((s) => !q || s.name.toLowerCase().includes(q.toLowerCase()) || (digitsOnly(q) && digitsOnly(s.cnpj ?? "").includes(digitsOnly(q))));
   const count = (id: string) => products.data?.filter((p) => p.supplier_id === id).length ?? 0;
+  const pagination = usePagination(rows, 25);
 
   return (
     <>
@@ -55,7 +57,7 @@ function Fornecedores() {
         <div className="overflow-x-auto"><Table>
           <TableHeader><TableRow><TableHead>Nome</TableHead><TableHead>CNPJ / CPF</TableHead><TableHead className="hidden md:table-cell">Contato</TableHead><TableHead>Prazo</TableHead><TableHead>Produtos</TableHead><TableHead /></TableRow></TableHeader>
           <TableBody>
-            {rows.map((s) => (
+            {pagination.pageItems.map((s) => (
               <TableRow key={s.id} className={s.active ? "" : "opacity-50"}>
                 <TableCell className="font-medium">{s.name}</TableCell><TableCell className="tabular text-xs">{s.cnpj ? maskDocument(s.cnpj) : "—"}</TableCell>
                 <TableCell className="hidden md:table-cell text-sm">{s.contact_name}<div className="text-xs text-muted-foreground">{s.phone ? maskPhone(s.phone) : ""} {s.email}</div></TableCell>
@@ -66,6 +68,7 @@ function Fornecedores() {
             {!rows.length && <TableRow><TableCell colSpan={6} className="py-10 text-center text-muted-foreground">Nenhum fornecedor cadastrado.</TableCell></TableRow>}
           </TableBody>
         </Table></div>
+        <div className="mt-4"><TablePagination page={pagination.page} pageSize={pagination.pageSize} pageCount={pagination.pageCount} total={pagination.total} onPage={pagination.setPage} onPageSize={pagination.setPageSize} itemLabel="fornecedores" /></div>
       </Panel>
       <Dialog open={!!form} onOpenChange={(o) => !o && setForm(null)}>
         <DialogContent>

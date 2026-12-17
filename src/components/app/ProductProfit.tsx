@@ -1,46 +1,427 @@
-import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
-import { useCompany } from '@/hooks/use-company';
-import { expensesQuery, allocationBaseQuery, financeSettingsQuery } from '@/lib/expense-queries';
-import { calculateProductProfit, allocationWeight, effectiveUnits, effectiveTax } from '@/lib/product-profit';
-import { brl, qty } from '@/lib/format';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
-import { Button } from '@/components/ui/button';
-type Props = { productId?: string | undefined; margin: string; onMargin: (v: string) => void; cost: string; onCost: (v: string) => void; price: string; onPrice: (v: string) => void; active: boolean; units: string; tax: string; usesDefaultTax: boolean; onUnits: (v: string) => void; onTax: (v: string) => void; onUsesDefaultTax: (v: boolean) => void };
-export function ProductProfit({ productId, margin, onMargin, cost, onCost, price, onPrice, active, units, tax, usesDefaultTax, onUnits, onTax, onUsesDefaultTax }: Props) {
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { AlertTriangle, CheckCircle2, TrendingDown, TrendingUp } from "lucide-react";
+import { useCompany } from "@/hooks/use-company";
+import { expensesQuery, allocationBaseQuery, financeSettingsQuery } from "@/lib/expense-queries";
+import {
+  calculateProductProfit,
+  allocationWeight,
+  effectiveUnits,
+  effectiveTax,
+} from "@/lib/product-profit";
+import { brl, qty } from "@/lib/format";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+type Props = {
+  productId?: string | undefined;
+  margin: string;
+  onMargin: (v: string) => void;
+  cost: string;
+  onCost: (v: string) => void;
+  price: string;
+  onPrice: (v: string) => void;
+  active: boolean;
+  units: string;
+  tax: string;
+  usesDefaultTax: boolean;
+  onUnits: (v: string) => void;
+  onTax: (v: string) => void;
+  onUsesDefaultTax: (v: boolean) => void;
+};
+
+const MARGIN_PRESETS = [10, 20, 30, 40, 50];
+
+function parseNumber(value: string): number | null {
+  if (!value.trim()) return null;
+  const normalized = value.includes(",") ? value.replace(/\./g, "").replace(",", ".") : value;
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function MoneyInput({
+  id,
+  label,
+  hint,
+  value,
+  onChange,
+  required,
+  highlight,
+}: {
+  id: string;
+  label: string;
+  hint?: string;
+  value: string;
+  onChange: (v: string) => void;
+  required?: boolean;
+  highlight?: boolean;
+}) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{label}</Label>
+      <div className="relative">
+        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+          R$
+        </span>
+        <Input
+          id={id}
+          required={required}
+          inputMode="decimal"
+          placeholder="0,00"
+          className={cn("pl-10 tabular", highlight && "border-primary/60 font-semibold")}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </div>
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+    </div>
+  );
+}
+
+export function ProductProfit({
+  productId,
+  margin,
+  onMargin,
+  cost,
+  onCost,
+  price,
+  onPrice,
+  active,
+  units,
+  tax,
+  usesDefaultTax,
+  onUnits,
+  onTax,
+  onUsesDefaultTax,
+}: Props) {
   const company = useCompany();
   const expenses = useQuery(expensesQuery(company.company_id));
   const base = useQuery(allocationBaseQuery(company.company_id));
   const settings = useQuery(financeSettingsQuery(company.company_id));
-  const total = (expenses.data ?? []).filter(e => e.active).reduce((s, e) => s + Number(e.monthly_amount), 0);
-  const stock = productId ? base.data?.stock.get(productId) ?? 0 : 0;
-  const u = effectiveUnits(stock, units ? Number(units) : null); const c = cost.trim() ? Number(cost) : null;
-  const taxPercent = effectiveTax(usesDefaultTax, settings.data?.defaultTax ?? 0, Number(tax));
-  const others = (base.data?.total ?? 0) - (productId ? base.data?.weights.get(productId) ?? 0 : 0);
-  const result = calculateProductProfit({ monthlyExpenses: total, totalWeight: others + allocationWeight(active, c, u), active, units: u, purchaseCost: c, taxPercent, salePrice: Number(price), targetMarginPercent: margin.trim() ? Number(margin.replace(',', '.')) : null });
+  const total = (expenses.data ?? [])
+    .filter((e) => e.active)
+    .reduce((s, e) => s + Number(e.monthly_amount), 0);
+  const stock = productId ? (base.data?.stock.get(productId) ?? 0) : 0;
+  const forecast = parseNumber(units);
+  const u = effectiveUnits(stock, forecast);
+  const c = parseNumber(cost);
+  const salePrice = parseNumber(price) ?? 0;
+  const taxPercent = effectiveTax(usesDefaultTax, settings.data?.defaultTax ?? 0, parseNumber(tax) ?? 0);
+  const others = (base.data?.total ?? 0) - (productId ? (base.data?.weights.get(productId) ?? 0) : 0);
+  const result = calculateProductProfit({
+    monthlyExpenses: total,
+    totalWeight: others + allocationWeight(active, c, u),
+    active,
+    units: u,
+    purchaseCost: c,
+    taxPercent,
+    salePrice,
+    targetMarginPercent: parseNumber(margin),
+  });
   const ready = expenses.isSuccess && base.isSuccess && settings.isSuccess;
-  const loss = result.profit != null && result.profit < 0;
-  return <section className="min-w-0 border-t pt-6"><div className="mb-5 flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Custo, preço e lucro</h2><Button asChild type="button" variant="outline"><Link to="/financeiro">Imposto padrão e despesas</Link></Button></div>
-    <div className="grid gap-4 sm:grid-cols-2">
-      <div className="space-y-2"><Label htmlFor="product-cost">Custo de compra (R$)</Label><Input id="product-cost" type="number" min="0" step="0.0001" value={cost} onChange={e => onCost(e.target.value)} /></div>
-      <div className="space-y-2"><Label htmlFor="sale-price">Preço de venda (R$) *</Label><Input id="sale-price" required type="number" min="0" step="0.01" value={price} onChange={e => onPrice(e.target.value)} /></div>
-      <div className="space-y-2"><Label htmlFor="target-margin">Margem de lucro desejada (%)</Label><Input id="target-margin" type="number" min="0" max="99.99" step="0.01" value={margin} onChange={e => onMargin(e.target.value)} /></div>
-      <div className="space-y-2"><div className="flex items-center justify-between gap-2"><Label htmlFor="pricing-tax">Imposto sobre venda (%)</Label><label className="flex items-center gap-2 text-sm text-muted-foreground"><Switch checked={!usesDefaultTax} onCheckedChange={v => { onUsesDefaultTax(!v); if (v) onTax(String(settings.data?.defaultTax ?? 0)); }} aria-label="Usar imposto próprio" />Imposto próprio</label></div>
-        <Input id="pricing-tax" type="number" min="0" max="100" step="0.0001" disabled={usesDefaultTax} value={usesDefaultTax ? String(settings.data?.defaultTax ?? 0) : tax} onChange={e => onTax(e.target.value)} />
-        {usesDefaultTax && <p className="text-xs text-muted-foreground">Usando o imposto padrão do Financeiro.</p>}</div>
-    </div>
-    {!ready ? <p role="status" className="mt-4 text-sm text-muted-foreground">{expenses.isError || base.isError || settings.isError ? 'Não foi possível consultar as despesas.' : 'Consultando despesas…'}</p> : <>
-      <div className="mt-5 grid gap-4 border-t pt-4 sm:grid-cols-2">
-        <div className={loss ? 'text-destructive' : ''}><p className="text-sm">{loss ? 'Prejuízo estimado por unidade' : 'Lucro estimado por unidade'}</p><p className="mt-1 text-2xl font-semibold">{result.profit == null ? '—' : brl(result.profit)} <span className="text-sm font-normal">{result.margin == null ? '' : `(${result.margin.toFixed(2)}%)`}</span></p></div>
-        <div><p className="text-sm text-muted-foreground">Preço sugerido para a margem</p><p className="mt-1 text-2xl font-semibold">{result.suggestedPrice == null ? '—' : brl(result.suggestedPrice)}</p></div>
+  const hasSale = c != null && salePrice > 0;
+  // Com rateio de despesas mostramos o lucro líquido estimado; sem ele
+  // (produto novo, sem estoque nem previsão) mostramos o ganho da venda
+  // antes das despesas da loja, em vez de deixar o campo vazio.
+  const gain = result.profit ?? result.grossProfit;
+  const gainMargin = result.profit != null ? result.margin : result.grossMargin;
+  const loss = gain != null && gain < 0;
+  const thin = !loss && gainMargin != null && gainMargin < 10;
+  const breakdown = hasSale
+    ? [
+        { label: "Custo de compra", value: c ?? 0, className: "bg-muted-foreground/50" },
+        ...(result.tax > 0
+          ? [{ label: `Imposto (${taxPercent}%)`, value: result.tax, className: "bg-warning" }]
+          : []),
+        ...(result.overhead != null && result.overhead > 0
+          ? [{ label: "Despesas da loja", value: result.overhead, className: "bg-chart-4" }]
+          : []),
+        {
+          label: loss ? "Prejuízo" : "Seu lucro",
+          value: Math.abs(gain ?? 0),
+          className: loss ? "bg-destructive" : "bg-success",
+        },
+      ]
+    : [];
+
+  return (
+    <section className="min-w-0">
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold">Preço e lucro</h2>
+        <Button asChild type="button" variant="outline" size="sm">
+          <Link to="/financeiro">Imposto padrão e despesas</Link>
+        </Button>
       </div>
-      {result.profit == null && <p className="mt-2 text-sm text-muted-foreground">{c == null ? 'Informe o custo de compra.' : 'Sem estoque: dê entrada no estoque ou informe a quantidade prevista nos detalhes.'}</p>}
-      <details className="mt-5 border-t pt-4"><summary className="cursor-pointer text-sm font-medium">Ver detalhes do cálculo</summary>
-        <p className="mt-3 text-sm text-muted-foreground">A quantidade considerada é o estoque completo ({qty(stock)}). As despesas mensais são divididas pelo custo de compra × quantidade de cada produto.</p>
-        <div className="mt-3 max-w-xs space-y-2"><Label htmlFor="monthly-units">Quantidade prevista (quando não houver estoque)</Label><Input id="monthly-units" type="number" min="0.001" step="0.001" value={units} onChange={e => onUnits(e.target.value)} /></div>
-        <dl className="mt-4 grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">{([['Despesas mensais da empresa', total], [`Parcela deste produto (${result.sharePercent.toFixed(1)}%)`, result.monthlyShare], ['Despesa por unidade', result.overhead], [`Imposto por unidade (${taxPercent}%)`, result.tax], ['Custo total por unidade', result.totalCost], ['Preço mínimo sem prejuízo', result.breakEven]] as const).map(([label, value]) => <div key={label}><dt className="text-sm text-muted-foreground">{label}</dt><dd className="mt-1 text-lg font-semibold">{value == null ? '—' : brl(Number(value))}</dd></div>)}</dl>
-      </details></>}
-  </section>;
+      <p className="mb-5 text-sm text-muted-foreground">
+        Informe o custo e o preço: o sistema mostra na hora quanto você ganha em cada venda.
+      </p>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <MoneyInput
+          id="product-cost"
+          label="Custo de compra (por unidade de venda)"
+          hint="Quanto você paga por cada unidade que vende."
+          value={cost}
+          onChange={onCost}
+        />
+        <MoneyInput
+          id="sale-price"
+          label="Preço de venda *"
+          hint="Preço que o cliente paga no caixa."
+          value={price}
+          onChange={onPrice}
+          required
+          highlight
+        />
+        <div className="space-y-2">
+          <Label htmlFor="target-margin">Margem de lucro desejada (%)</Label>
+          <Input
+            id="target-margin"
+            inputMode="decimal"
+            placeholder="Ex.: 30"
+            className="tabular"
+            value={margin}
+            onChange={(e) => onMargin(e.target.value)}
+          />
+          <div className="flex flex-wrap gap-1.5">
+            {MARGIN_PRESETS.map((preset) => (
+              <Button
+                key={preset}
+                type="button"
+                size="sm"
+                variant={parseNumber(margin) === preset ? "default" : "outline"}
+                className="h-7 px-2.5 text-xs"
+                onClick={() => onMargin(String(preset))}
+              >
+                {preset}%
+              </Button>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Margem é a parte do preço que vira lucro. Com 30%, de cada R$ 100 vendidos sobram
+            R$ 30 depois de custo, imposto e despesas.
+          </p>
+        </div>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <Label htmlFor="pricing-tax">Imposto sobre a venda (%)</Label>
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Switch
+                checked={!usesDefaultTax}
+                onCheckedChange={(v) => {
+                  onUsesDefaultTax(!v);
+                  if (v) onTax(String(settings.data?.defaultTax ?? 0));
+                }}
+                aria-label="Usar imposto próprio"
+              />
+              Imposto próprio
+            </label>
+          </div>
+          <Input
+            id="pricing-tax"
+            inputMode="decimal"
+            className="tabular"
+            disabled={usesDefaultTax}
+            value={usesDefaultTax ? String(settings.data?.defaultTax ?? 0) : tax}
+            onChange={(e) => onTax(e.target.value)}
+          />
+          {usesDefaultTax && (
+            <p className="text-xs text-muted-foreground">
+              Usando o imposto padrão do Financeiro.
+            </p>
+          )}
+        </div>
+      </div>
+
+      {!ready ? (
+        <p role="status" className="mt-5 text-sm text-muted-foreground">
+          {expenses.isError || base.isError || settings.isError
+            ? "Não foi possível consultar as despesas da loja."
+            : "Consultando despesas da loja…"}
+        </p>
+      ) : !hasSale ? (
+        <div className="mt-5 rounded-xl border border-dashed p-5 text-sm text-muted-foreground">
+          {c == null
+            ? "Informe o custo de compra para ver quanto você ganha em cada venda."
+            : "Informe o preço de venda para ver quanto você ganha em cada venda."}
+        </div>
+      ) : (
+        <div
+          className={cn(
+            "mt-5 rounded-xl border p-5",
+            loss
+              ? "border-destructive/50 bg-destructive/5"
+              : thin
+                ? "border-warning/60 bg-warning/5"
+                : "border-success/40 bg-success/5",
+          )}
+        >
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="flex items-center gap-2 text-sm font-medium">
+                {loss ? (
+                  <TrendingDown className="size-4 text-destructive" />
+                ) : thin ? (
+                  <AlertTriangle className="size-4 text-warning" />
+                ) : (
+                  <TrendingUp className="size-4 text-success" />
+                )}
+                {loss
+                  ? "Você perde em cada venda"
+                  : result.profit != null
+                    ? "Você ganha em cada venda"
+                    : "Você ganha em cada venda (antes das despesas da loja)"}
+              </p>
+              <p
+                className={cn(
+                  "mt-1 text-3xl font-bold tabular",
+                  loss ? "text-destructive" : "text-success",
+                )}
+              >
+                {gain == null ? "—" : brl(gain)}
+                {gainMargin != null && (
+                  <span className="ml-2 text-base font-medium text-muted-foreground">
+                    {gainMargin.toFixed(1).replace(".", ",")}% do preço
+                  </span>
+                )}
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {loss
+                  ? "O preço não cobre custo, imposto e despesas. Aumente o preço ou renegocie o custo."
+                  : thin
+                    ? "Margem apertada: qualquer desconto ou aumento de custo vira prejuízo."
+                    : "Margem saudável para este item."}
+                {result.markup != null &&
+                  ` Markup sobre o custo: ${result.markup.toFixed(0)}%.`}
+              </p>
+            </div>
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+              <div>
+                <dt className="text-muted-foreground">Preço mínimo sem prejuízo</dt>
+                <dd className="mt-0.5 text-lg font-semibold tabular">
+                  {result.breakEven == null ? "—" : brl(result.breakEven)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">
+                  Preço para {margin.trim() ? `${margin}%` : "a margem"} de lucro
+                </dt>
+                <dd className="mt-0.5 flex items-center gap-2 text-lg font-semibold tabular">
+                  {result.suggestedPrice == null ? "—" : brl(result.suggestedPrice)}
+                  {result.suggestedPrice != null &&
+                    Math.abs(result.suggestedPrice - salePrice) >= 0.01 && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 px-2 text-xs"
+                        onClick={() => onPrice(String(result.suggestedPrice))}
+                      >
+                        Usar este preço
+                      </Button>
+                    )}
+                </dd>
+              </div>
+              {result.monthlyProfit != null && u != null && (
+                <div className="col-span-2">
+                  <dt className="text-muted-foreground">
+                    Vendendo {qty(u)} un. no mês, lucro estimado de
+                  </dt>
+                  <dd className="mt-0.5 text-lg font-semibold tabular">
+                    {brl(result.monthlyProfit)}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </div>
+
+          <div className="mt-5">
+            <p className="mb-2 text-sm font-medium">Para onde vai cada venda de {brl(salePrice)}</p>
+            <div
+              className="flex h-4 w-full overflow-hidden rounded-full bg-muted"
+              role="img"
+              aria-label={breakdown
+                .map((part) => `${part.label}: ${brl(part.value)}`)
+                .join(", ")}
+            >
+              {breakdown.map((part) => (
+                <div
+                  key={part.label}
+                  className={part.className}
+                  style={{ width: `${Math.min(100, (part.value / salePrice) * 100)}%` }}
+                />
+              ))}
+            </div>
+            <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
+              {breakdown.map((part) => (
+                <li key={part.label} className="flex items-center gap-2">
+                  <span className={cn("size-2.5 rounded-full", part.className)} />
+                  <span className="text-muted-foreground">{part.label}</span>
+                  <strong className="font-medium tabular">{brl(part.value)}</strong>
+                  <span className="text-muted-foreground tabular">
+                    ({((part.value / salePrice) * 100).toFixed(0)}%)
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {result.profit == null && (
+              <p className="mt-3 flex items-start gap-2 text-sm text-muted-foreground">
+                <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
+                Para descontar também as despesas da loja (aluguel, luz, funcionários), informe
+                abaixo quantas unidades você espera vender por mês.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      <details className="mt-5 border-t pt-4" open={ready && hasSale && result.profit == null}>
+        <summary className="cursor-pointer text-sm font-medium">
+          Detalhes do cálculo e despesas da loja
+        </summary>
+        <p className="mt-3 text-sm text-muted-foreground">
+          As despesas mensais da loja são divididas entre os produtos conforme o custo de compra ×
+          quantidade de cada um.
+          {stock > 0
+            ? ` Neste item, a quantidade considerada é o estoque atual (${qty(stock)} un.).`
+            : " Sem estoque, vale a previsão de vendas abaixo."}
+        </p>
+        <div className="mt-3 max-w-xs space-y-2">
+          <Label htmlFor="monthly-units">Quantidade prevista de venda por mês</Label>
+          <Input
+            id="monthly-units"
+            inputMode="decimal"
+            placeholder="Ex.: 100"
+            className="tabular"
+            value={units}
+            onChange={(e) => onUnits(e.target.value)}
+          />
+        </div>
+        {ready && (
+          <dl className="mt-4 grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+            {(
+              [
+                ["Despesas mensais da empresa", total],
+                [`Parcela deste produto (${result.sharePercent.toFixed(1).replace(".", ",")}%)`, result.monthlyShare],
+                ["Despesa da loja por unidade", result.overhead],
+                [`Imposto por unidade (${taxPercent}%)`, result.tax],
+                ["Custo total por unidade", result.totalCost],
+                ["Preço mínimo sem prejuízo", result.breakEven],
+              ] as const
+            ).map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-sm text-muted-foreground">{label}</dt>
+                <dd className="mt-1 text-lg font-semibold tabular">
+                  {value == null ? "—" : brl(Number(value))}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </details>
+    </section>
+  );
 }

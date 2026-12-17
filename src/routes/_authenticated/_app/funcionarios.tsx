@@ -12,6 +12,7 @@ import { dt, errMsg } from "@/lib/format";
 import { displayLogin } from "@/lib/login-id";
 import { changeEmployeeRole, createEmployee, resetEmployeeAccess } from "@/lib/employees.functions";
 import { PageHeader, Panel } from "@/components/app/AppShell";
+import { TablePagination, usePagination } from "@/components/app/TablePagination";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -87,6 +88,8 @@ function Funcionarios() {
     catch (err) { toast.error(errMsg(err)); }
   }
   const roleOf = (uid: string) => roles.data?.find((r) => r.user_id === uid)?.role as AppRole | undefined;
+  const pagination = usePagination(emps.data ?? [], 25);
+  const historyPagination = usePagination(history.data ?? [], 10);
 
   return (
     <>
@@ -95,7 +98,7 @@ function Funcionarios() {
       <Panel>
         <div className="overflow-x-auto"><Table>
           <TableHeader><TableRow><TableHead>Nome</TableHead><TableHead>Código</TableHead><TableHead>Perfil</TableHead><TableHead>Loja</TableHead><TableHead>Ativo</TableHead><TableHead /></TableRow></TableHeader>
-          <TableBody>{emps.data?.map((e) => {
+          <TableBody>{pagination.pageItems.map((e) => {
             const role = roleOf(e.user_id); const owner = role === "proprietario";
             return (
               <TableRow key={e.id} className={e.active ? "" : "opacity-50"}>
@@ -116,6 +119,7 @@ function Funcionarios() {
               </TableRow>);
           })}</TableBody>
         </Table></div>
+        <div className="mt-4"><TablePagination page={pagination.page} pageSize={pagination.pageSize} pageCount={pagination.pageCount} total={pagination.total} onPage={pagination.setPage} onPageSize={pagination.setPageSize} itemLabel="funcionários" /></div>
       </Panel>
 
       <Dialog open={open} onOpenChange={setOpen}>
@@ -165,9 +169,11 @@ function Funcionarios() {
       <Dialog open={!!hist} onOpenChange={(o) => !o && setHist(null)}>
         <DialogContent className="max-h-[80vh] overflow-y-auto">
           <DialogHeader><DialogTitle>Atividades — {hist?.name}</DialogTitle></DialogHeader>
-          <ul className="divide-y text-sm">{history.data?.map((h) => (
+          <ul className="divide-y text-sm">{historyPagination.pageItems.map((h) => (
             <li key={h.id} className="flex justify-between gap-2 py-2"><span>{h.action} · {h.entity}</span><span className="text-xs text-muted-foreground">{dt(h.created_at)}</span></li>
           ))}{!history.data?.length && <li className="py-4 text-muted-foreground">Sem atividades registradas.</li>}</ul>
+          <div className="mt-4"><TablePagination page={historyPagination.page} pageSize={historyPagination.pageSize} pageCount={historyPagination.pageCount} total={historyPagination.total} onPage={historyPagination.setPage} onPageSize={historyPagination.setPageSize} itemLabel="atividades" /></div>
+
         </DialogContent>
       </Dialog>
     </>
