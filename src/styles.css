@@ -120,3 +120,7 @@
   .pdv-receipt { position: absolute; inset: 0 auto auto 0; margin: 0 !important; width: 80mm; max-width: 80mm; padding: 4mm; color: black; background: white; }
   [data-slot="dialog-overlay"] { display: none; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
