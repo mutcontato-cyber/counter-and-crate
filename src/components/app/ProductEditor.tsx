@@ -647,13 +647,11 @@ export function ProductEditor({
             price={form.sale_price}
             onPrice={(v: string) => setForm((f) => ({ ...f, sale_price: v }))}
             active={form.active}
-            units={form.expected_monthly_units}
             tax={form.pricing_tax_percent}
             usesDefaultTax={form.uses_default_tax}
             onUsesDefaultTax={(v) => setForm((f) => ({ ...f, uses_default_tax: v }))}
             expenseShare={form.expense_share_percent}
             onExpenseShare={(v) => setForm((f) => ({ ...f, expense_share_percent: v }))}
-            onUnits={(v) => setForm((f) => ({ ...f, expected_monthly_units: v }))}
             onTax={(v) => setForm((f) => ({ ...f, pricing_tax_percent: v }))}
           />
         </fieldset>

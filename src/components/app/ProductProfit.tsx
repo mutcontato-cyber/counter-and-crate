@@ -6,7 +6,6 @@ import { expensesQuery, allocationBaseQuery, financeSettingsQuery } from "@/lib/
 import {
   calculateProductProfit,
   allocationWeight,
-  effectiveUnits,
   effectiveTax,
   expenseShares,
   productValueWeight,
@@ -28,13 +27,11 @@ type Props = {
   price: string;
   onPrice: (v: string) => void;
   active: boolean;
-  units: string;
   tax: string;
   usesDefaultTax: boolean;
   /** Percentual manual de rateio dos custos fixos; vazio = automático. */
   expenseShare: string;
   onExpenseShare: (v: string) => void;
-  onUnits: (v: string) => void;
   onTax: (v: string) => void;
   onUsesDefaultTax: (v: boolean) => void;
 };
@@ -97,12 +94,10 @@ export function ProductProfit({
   price,
   onPrice,
   active,
-  units,
   tax,
   usesDefaultTax,
   expenseShare,
   onExpenseShare,
-  onUnits,
   onTax,
   onUsesDefaultTax,
 }: Props) {
@@ -114,8 +109,9 @@ export function ProductProfit({
     .filter((e) => e.active)
     .reduce((s, e) => s + Number(e.monthly_amount), 0);
   const stock = productId ? (base.data?.stock.get(productId) ?? 0) : 0;
-  const forecast = parseNumber(units);
-  const u = effectiveUnits(stock, forecast);
+  // Sem previsão de vendas: a contribuição por unidade só é estimada com o
+  // estoque atual; sem estoque, mostramos só o valor mensal atribuído.
+  const u = stock > 0 ? stock : null;
   const c = parseNumber(cost);
   const salePrice = parseNumber(price) ?? 0;
   const taxPercent = effectiveTax(usesDefaultTax, settings.data?.defaultTax ?? 0, parseNumber(tax) ?? 0);
@@ -389,24 +385,6 @@ export function ProductProfit({
                 ? `${formatPercent(sharePercent)}% dos ${brl(total)} de custos fixos do mês = ${brl(result.monthlyShare)}/mês${manualShare == null ? " (automático, conforme o valor do produto; os manuais saem da divisão e o restante é repartido)" : " (manual)"}. O rateio não muda o preço: ele mostra quanto do lucro ajuda a pagar a loja.`
                 : "Cadastre os custos fixos em Custos mensais para ratear entre os produtos."}
           </p>
-          <div className="max-w-56 space-y-1.5 pt-1">
-            <Label htmlFor="monthly-units" className="text-xs text-muted-foreground">
-              Vendas previstas por mês (un.)
-            </Label>
-            <Input
-              id="monthly-units"
-              inputMode="decimal"
-              placeholder={stock > 0 ? `estoque atual: ${qty(stock)}` : "Ex.: 100"}
-              className="tabular"
-              value={units}
-              onChange={(e) => onUnits(e.target.value)}
-            />
-            <p className="text-xs text-muted-foreground">
-              {stock > 0 && !units.trim()
-                ? `Sem previsão, usamos o estoque atual (${qty(stock)} un.) para estimar a contribuição por venda.`
-                : "Usada só para estimar a contribuição por venda: valor mensal ÷ quantidade."}
-            </p>
-          </div>
         </div>
         <div className="space-y-2">
           <Label>Custo de compra no preço</Label>
@@ -509,7 +487,7 @@ export function ProductProfit({
               {result.monthlyProfit != null && u != null && (
                 <div className="col-span-2">
                   <dt className="text-muted-foreground">
-                    Vendendo {qty(u)} un. no mês, resultado após custos fixos de
+                    Se vender o estoque atual ({qty(u)} un.), resultado após custos fixos de
                   </dt>
                   <dd className="mt-0.5 text-lg font-semibold tabular">
                     {brl(result.monthlyProfit)}
@@ -575,7 +553,7 @@ export function ProductProfit({
                 {manualShare === 0
                   ? "Produto fora do rateio (0%)."
                   : contribution == null
-                    ? `${brl(result.monthlyShare)}/mês atribuídos (${formatPercent(sharePercent)}%). Falta a quantidade de vendas para calcular por unidade — informe as vendas previstas por mês acima.`
+                    ? `${brl(result.monthlyShare)}/mês atribuídos (${formatPercent(sharePercent)}%). Sem estoque registrado não dá para estimar por unidade.`
                     : `${brl(result.monthlyShare)}/mês (${formatPercent(sharePercent)}% de ${brl(total)}) ÷ ${qty(u ?? 0)} un./mês.`}
               </p>
             </div>
@@ -601,7 +579,7 @@ export function ProductProfit({
                 {manualShare === 0
                   ? "Sem desconto de custos fixos neste produto."
                   : resultAfter == null
-                    ? "Aparece quando houver quantidade de vendas para estimar."
+                    ? "Aparece quando houver estoque para estimar a contribuição por unidade."
                     : "O que sobra do lucro depois de ajudar a pagar a loja."}
               </p>
             </div>

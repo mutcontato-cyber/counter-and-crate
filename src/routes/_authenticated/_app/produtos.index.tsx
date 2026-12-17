@@ -8,7 +8,7 @@ import { useCompany } from "@/hooks/use-company";
 import { categoriesQuery, productsQuery } from "@/lib/queries";
 import { can } from "@/lib/roles";
 import { expensesQuery, allocationBaseQuery, financeSettingsQuery } from "@/lib/expense-queries";
-import { calculateProductProfit, effectiveUnits, effectiveTax } from "@/lib/product-profit";
+import { calculateProductProfit, effectiveTax } from "@/lib/product-profit";
 import { brl, errMsg, qty } from "@/lib/format";
 import { businessQuery } from "@/lib/business-queries";
 import { DEFAULT_BUSINESS } from "@/lib/business";
@@ -121,7 +121,7 @@ function Produtos() {
             <TableBody>
               {pagination.pageItems.map((p) => {
                 const cost = costs.data?.get(p.id);
-                const result = calculateProductProfit({ monthlyExpenses, totalWeight: allocation.data?.total ?? 0, active: p.active, units: effectiveUnits(allocation.data?.stock.get(p.id), p.expected_monthly_units), purchaseCost: cost ?? null, taxPercent: effectiveTax(p.uses_default_tax, settings.data?.defaultTax ?? 0, p.pricing_tax_percent), salePrice: p.sale_price, targetMarginPercent: p.target_margin_percent, sharePercentOverride: allocation.data?.shares.get(p.id) ?? null });
+                const result = calculateProductProfit({ monthlyExpenses, totalWeight: allocation.data?.total ?? 0, active: p.active, units: (allocation.data?.stock.get(p.id) ?? 0) > 0 ? (allocation.data?.stock.get(p.id) ?? null) : null, purchaseCost: cost ?? null, taxPercent: effectiveTax(p.uses_default_tax, settings.data?.defaultTax ?? 0, p.pricing_tax_percent), salePrice: p.sale_price, targetMarginPercent: p.target_margin_percent, sharePercentOverride: allocation.data?.shares.get(p.id) ?? null });
                 const ready = expenses.isSuccess && allocation.isSuccess && settings.isSuccess && costs.isSuccess;
                 const margin = ready ? result.margin : null;
                 return (
