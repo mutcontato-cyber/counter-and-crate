@@ -48,7 +48,7 @@ function ExpenseDistribution({ companyId, total }: { companyId: string; total: n
         id: product.id,
         description: product.description,
         code: product.internal_code,
-        type: manual == null ? 'Automático' : manual === 0 ? 'Excluído' : 'Manual',
+        type: manual == null ? 'Padrão (2,5%)' : manual === 0 ? 'Excluído' : 'Manual',
         percent,
         value: (total * percent) / 100,
       };
@@ -56,25 +56,22 @@ function ExpenseDistribution({ companyId, total }: { companyId: string; total: n
     .filter((row) => !q || `${row.description} ${row.code}`.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => b.percent - a.percent || a.description.localeCompare(b.description));
   const pagination = usePagination(rows, 25);
-  const distributedPercent = [...(base.data?.shares.values() ?? [])].reduce((sum, v) => sum + v, 0);
-  const distributedValue = (total * distributedPercent) / 100;
-  const undistributedPercent = Math.max(0, 100 - distributedPercent);
   const manualTotal = [...(base.data?.manualShares.values() ?? [])].reduce((sum, v) => sum + v, 0);
   const fmt = (value: number) => `${value.toFixed(2).replace('.', ',')}%`;
   return (
     <section className="mt-10">
       <h2 className="text-lg font-semibold">Distribuição dos custos fixos por produto</h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        Quem ajuda a pagar as despesas da loja e em qual proporção. Percentual manual e 0% são
-        definidos no cadastro de cada produto; os automáticos dividem o restante conforme o valor
-        de cada um.
+        Cada produto destina por padrão 2,5% do lucro bruto de cada venda à despesa fixa,
+        independente do produto. O percentual pode ser mudado manualmente no cadastro de cada
+        produto, inclusive para 0% (não participa).
       </p>
       <dl className="mt-5 grid gap-6 border-y py-6 sm:grid-cols-2 lg:grid-cols-4">
         {[
           ['Custos fixos mensais', brl(total)],
-          ['Distribuído', `${fmt(distributedPercent)} · ${brl(distributedValue)}`],
-          ['Ainda não distribuído', `${fmt(undistributedPercent)} · ${brl(total - distributedValue)}`],
-          ['Percentuais manuais', fmt(manualTotal)],
+          ['Percentual padrão por produto', '2,50%'],
+          ['Produtos com percentual manual', String(base.data?.manualShares.size ?? 0)],
+          ['Soma dos percentuais manuais', fmt(manualTotal)],
         ].map(([label, value]) => (
           <div key={label}>
             <dt className="text-sm text-muted-foreground">{label}</dt>
@@ -82,20 +79,6 @@ function ExpenseDistribution({ companyId, total }: { companyId: string; total: n
           </div>
         ))}
       </dl>
-      {undistributedPercent > 0.01 && (
-        <p className="mt-4 rounded-lg border border-warning/60 bg-warning/5 p-3 text-sm">
-          {fmt(undistributedPercent)} dos custos fixos ({brl(total - distributedValue)}/mês)
-          ainda não estão atribuídos a nenhum produto. Isso acontece quando todos estão com
-          percentual manual ou excluídos somando menos de 100% — o restante não é redistribuído
-          sozinho.
-        </p>
-      )}
-      {manualTotal > 100.0001 && (
-        <p className="mt-4 rounded-lg border border-destructive/50 bg-destructive/5 p-3 text-sm font-medium text-destructive">
-          Os percentuais manuais somam {fmt(manualTotal)}, acima de 100%. Ajuste no cadastro dos
-          produtos.
-        </p>
-      )}
       <Input
         placeholder="Buscar produto ou código"
         value={q}

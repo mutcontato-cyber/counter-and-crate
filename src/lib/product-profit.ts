@@ -13,12 +13,14 @@ export function productValueWeight(active: boolean, cost: number | null | undefi
   return cost * (units != null && units > 0 ? units : 1);
 }
 
+/** Percentual padrão de custo fixo de cada produto, independente do item. */
+export const DEFAULT_FIXED_COST_SHARE_PERCENT = 2.5;
+
 /**
- * Percentual de rateio dos custos fixos de cada produto.
- * Quem tem percentual manual fica com ele; o que sobra de 100% é dividido
- * entre os demais conforme o valor de cada um (custo × quantidade) — ou em
- * partes iguais quando nenhum tem valor. Ex.: 10 produtos, um com 50% e
- * outro com 25% manuais, os 8 restantes dividem os 25% que sobraram.
+ * Percentual de custo fixo de cada produto: 2,5% por padrão para todos,
+ * independente do produto; quem tem percentual manual fica com o dele
+ * (inclusive 0%, fora do rateio). Não é uma divisão de 100% entre os
+ * produtos: o percentual incide sobre o lucro bruto de cada venda.
  */
 export function expenseShares(
   weights: Map<string, number>,
@@ -34,18 +36,9 @@ export function expenseShares(
       manualTotal += clamped;
     }
   }
-  const remaining = Math.max(0, 100 - manualTotal);
-  const automatic = [...weights.keys()].filter((id) => !shares.has(id));
-  const automaticWeight = automatic.reduce((sum, id) => sum + (weights.get(id) ?? 0), 0);
-  for (const id of automatic) {
-    shares.set(
-      id,
-      automaticWeight > 0
-        ? (remaining * (weights.get(id) ?? 0)) / automaticWeight
-        : automatic.length
-          ? remaining / automatic.length
-          : 0,
-    );
+  void manualTotal;
+  for (const id of weights.keys()) {
+    if (!shares.has(id)) shares.set(id, DEFAULT_FIXED_COST_SHARE_PERCENT);
   }
   return shares;
 }
@@ -62,12 +55,11 @@ export function calculateProductProfit(input: {
   /** Percentual de rateio dos custos fixos já resolvido (manual ou automático). */
   sharePercentOverride?: number | null;
 }) {
-  const weight = allocationWeight(input.active, input.purchaseCost, input.units);
   const sharePercent =
     input.sharePercentOverride != null
       ? Math.min(100, Math.max(0, input.sharePercentOverride))
-      : input.totalWeight > 0
-        ? (weight / input.totalWeight) * 100
+      : input.active
+        ? DEFAULT_FIXED_COST_SHARE_PERCENT
         : 0;
   const monthlyShare = (input.monthlyExpenses * sharePercent) / 100;
   const tax = (input.salePrice * input.taxPercent) / 100;

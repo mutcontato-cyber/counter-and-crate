@@ -7,8 +7,7 @@ import {
   calculateProductProfit,
   allocationWeight,
   effectiveTax,
-  expenseShares,
-  productValueWeight,
+  DEFAULT_FIXED_COST_SHARE_PERCENT,
 } from "@/lib/product-profit";
 import { brl, qty } from "@/lib/format";
 import { Input } from "@/components/ui/input";
@@ -29,7 +28,7 @@ type Props = {
   active: boolean;
   tax: string;
   usesDefaultTax: boolean;
-  /** Percentual manual de rateio dos custos fixos; vazio = automático. */
+  /** Percentual manual de custo fixo; vazio = padrão de 2,5%. */
   expenseShare: string;
   onExpenseShare: (v: string) => void;
   onTax: (v: string) => void;
@@ -116,24 +115,13 @@ export function ProductProfit({
   const salePrice = parseNumber(price) ?? 0;
   const taxPercent = effectiveTax(usesDefaultTax, settings.data?.defaultTax ?? 0, parseNumber(tax) ?? 0);
   const others = (base.data?.total ?? 0) - (productId ? (base.data?.weights.get(productId) ?? 0) : 0);
-  // Rateio dos custos fixos em percentual: manual quando informado, senão o
-  // automático conforme o valor deste produto entre os demais (quem tem
-  // percentual manual sai da divisão e o restante é repartido).
-  const shareFor = (nextCost: number | null, manualShare: number | null) => {
-    const weights = new Map(base.data?.weights ?? []);
-    const key = productId ?? "__novo__";
-    weights.set(key, productValueWeight(active, nextCost, u));
-    const manual = new Map(base.data?.manualShares ?? []);
-    if (manualShare != null) manual.set(key, manualShare);
-    else manual.delete(key);
-    return expenseShares(weights, manual).get(key) ?? 0;
-  };
+  // Custo fixo do produto: 2,5% por padrão, independente do produto;
+  // percentual manual quando informado (inclusive 0%).
+  const shareFor = (_nextCost: number | null, manualShare: number | null) =>
+    manualShare != null
+      ? Math.min(100, Math.max(0, manualShare))
+      : DEFAULT_FIXED_COST_SHARE_PERCENT;
   const manualShare = parseNumber(expenseShare);
-  const othersManualTotal = [...(base.data?.manualShares ?? new Map())]
-    .filter(([id]) => id !== productId)
-    .reduce((sum, [, percent]) => sum + percent, 0);
-  const manualOverflow =
-    manualShare != null && othersManualTotal + manualShare > 100.0001;
   const sharePercent = shareFor(c, manualShare);
   const result = calculateProductProfit({
     monthlyExpenses: total,
@@ -341,7 +329,7 @@ export function ProductProfit({
               variant={manualShare == null ? "default" : "outline"}
               onClick={() => handleExpenseShare("")}
             >
-              Automático
+              Padrão (2,5%)
             </Button>
             <Button
               type="button"
@@ -373,16 +361,11 @@ export function ProductProfit({
               <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
             </div>
           )}
-          {manualOverflow && (
-            <p className="text-xs font-medium text-destructive">
-              Os percentuais manuais somam {(othersManualTotal + (manualShare ?? 0)).toFixed(1).replace(".", ",")}%, acima de 100%. Reduza para salvar — os outros produtos já têm {othersManualTotal.toFixed(1).replace(".", ",")}% manual.
-            </p>
-          )}
           <p className="text-xs text-muted-foreground">
             {manualShare === 0
-              ? "Fora do rateio: R$ 0,00/mês de custos fixos, mesmo com os demais no automático."
+              ? "Fora do rateio: este produto não destina nada do lucro à despesa fixa."
               : total > 0
-                ? `${formatPercent(sharePercent)}% dos ${brl(total)} de custos fixos do mês = ${brl(result.monthlyShare)}/mês${manualShare == null ? " (automático, conforme o valor do produto; os manuais saem da divisão e o restante é repartido)" : " (manual)"}. Em cada venda, esse mesmo percentual incide sobre o lucro bruto do item: é quanto 1 item vendido paga da despesa fixa. O rateio não muda o preço.`
+                ? `${formatPercent(sharePercent)}% dos ${brl(total)} de custos fixos do mês = ${brl(result.monthlyShare)}/mês${manualShare == null ? " (percentual padrão de 2,5% para todos os produtos)" : " (percentual manual deste produto)"}. Em cada venda, esse mesmo percentual incide sobre o lucro bruto do item: é quanto 1 item vendido paga da despesa fixa. O rateio não muda o preço.`
                 : "Cadastre os custos fixos em Custos mensais para ratear entre os produtos."}
           </p>
         </div>
