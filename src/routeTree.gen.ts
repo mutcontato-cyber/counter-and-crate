@@ -41,6 +41,8 @@ import { Route as AuthenticatedAppPagamentosCieloRouteImport } from './routes/_a
 import { Route as AuthenticatedAppProdutosIndexRouteImport } from './routes/_authenticated/_app/produtos.index'
 import { Route as AuthenticatedAppProdutosIdRouteImport } from './routes/_authenticated/_app/produtos.$id'
 import { Route as AuthenticatedAppProdutosNovoRouteImport } from './routes/_authenticated/_app/produtos.novo'
+import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
+import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -217,6 +219,16 @@ const AuthenticatedAppProdutosNovoRoute =
     path: '/produtos/novo',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
+  id: '/lovable/email/auth/preview',
+  path: '/lovable/email/auth/preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LovableEmailAuthWebhookRoute = LovableEmailAuthWebhookRouteImport.update({
+  id: '/lovable/email/auth/webhook',
+  path: '/lovable/email/auth/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -247,6 +259,8 @@ export interface FileRoutesByFullPath {
   '/pagamentos/cielo': typeof AuthenticatedAppPagamentosCieloRoute
   '/produtos/$id': typeof AuthenticatedAppProdutosIdRoute
   '/produtos/novo': typeof AuthenticatedAppProdutosNovoRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/notas-entrada/': typeof AuthenticatedAppNotasEntradaIndexRoute
   '/produtos/': typeof AuthenticatedAppProdutosIndexRoute
 }
@@ -278,6 +292,8 @@ export interface FileRoutesByTo {
   '/pagamentos/cielo': typeof AuthenticatedAppPagamentosCieloRoute
   '/produtos/$id': typeof AuthenticatedAppProdutosIdRoute
   '/produtos/novo': typeof AuthenticatedAppProdutosNovoRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/notas-entrada': typeof AuthenticatedAppNotasEntradaIndexRoute
   '/produtos': typeof AuthenticatedAppProdutosIndexRoute
 }
@@ -313,6 +329,8 @@ export interface FileRoutesById {
   '/_authenticated/_app/pagamentos_/cielo': typeof AuthenticatedAppPagamentosCieloRoute
   '/_authenticated/_app/produtos/$id': typeof AuthenticatedAppProdutosIdRoute
   '/_authenticated/_app/produtos/novo': typeof AuthenticatedAppProdutosNovoRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/_authenticated/_app/notas-entrada/': typeof AuthenticatedAppNotasEntradaIndexRoute
   '/_authenticated/_app/produtos/': typeof AuthenticatedAppProdutosIndexRoute
 }
@@ -347,6 +365,8 @@ export interface FileRouteTypes {
     | '/pagamentos/cielo'
     | '/produtos/$id'
     | '/produtos/novo'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
     | '/notas-entrada/'
     | '/produtos/'
   fileRoutesByTo: FileRoutesByTo
@@ -378,6 +398,8 @@ export interface FileRouteTypes {
     | '/pagamentos/cielo'
     | '/produtos/$id'
     | '/produtos/novo'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
     | '/notas-entrada'
     | '/produtos'
   id:
@@ -412,6 +434,8 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/pagamentos_/cielo'
     | '/_authenticated/_app/produtos/$id'
     | '/_authenticated/_app/produtos/novo'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
     | '/_authenticated/_app/notas-entrada/'
     | '/_authenticated/_app/produtos/'
   fileRoutesById: FileRoutesById
@@ -424,6 +448,8 @@ export interface RootRouteChildren {
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiPublicCloudOperationsRoute: typeof ApiPublicCloudOperationsRoute
+  LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
+  LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -652,6 +678,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppProdutosNovoRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/lovable/email/auth/preview': {
+      id: '/lovable/email/auth/preview'
+      path: '/lovable/email/auth/preview'
+      fullPath: '/lovable/email/auth/preview'
+      preLoaderRoute: typeof LovableEmailAuthPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lovable/email/auth/webhook': {
+      id: '/lovable/email/auth/webhook'
+      path: '/lovable/email/auth/webhook'
+      fullPath: '/lovable/email/auth/webhook'
+      preLoaderRoute: typeof LovableEmailAuthWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -745,6 +785,8 @@ const rootRouteChildren: RootRouteChildren = {
   ForgotPasswordRoute: ForgotPasswordRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiPublicCloudOperationsRoute: ApiPublicCloudOperationsRoute,
+  LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
+  LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
