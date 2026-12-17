@@ -20,7 +20,7 @@ export async function recoveryTokenOperation(input: { email: string }): Promise<
 
 function smtpConfig() {
   const host = process.env["SMTP_HOST"], user = process.env["SMTP_USER"], password = process.env["SMTP_PASSWORD_B64"];
-  const key = process.env["RECOVERY_SIGNING_KEY"], bridge = process.env["CLOUD_OPERATIONS_URL"];
+  const key = process.env["RECOVERY_SIGNING_KEY"], bridge = process.env["RECOVERY_BRIDGE_URL"] ?? process.env["CLOUD_OPERATIONS_URL"];
   if (!host || !user || !password || !key || !bridge) return null;
   const url = new URL(bridge);
   if (url.protocol !== "https:" || !url.hostname.endsWith(".lovable.app") || url.pathname !== "/api/public/cloud-operations") return null;
