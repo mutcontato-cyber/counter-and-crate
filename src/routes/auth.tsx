@@ -91,7 +91,8 @@ function AuthPage() {
 
         <div className="relative max-w-md space-y-8">
           <h2 className="font-display text-4xl leading-tight">
-            Cada centavo do <span className="text-primary">caixa</span>, cada item da <span className="text-primary">gôndola</span> — registrado.
+            Cada centavo do <span className="text-primary">caixa</span>, cada item da <span className="text-primary">MUTPDV
+</span> — registrado.
           </h2>
           <ul className="space-y-4">
             {HIGHLIGHTS.map(({ icon: Icon, text }) => (
