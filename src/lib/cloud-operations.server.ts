@@ -6,8 +6,10 @@ import * as phoneInputs from './phone-auth.inputs';
 import * as employeeInputs from './employees.inputs';
 import * as cieloInputs from './cielo.inputs';
 import { toPtBr } from './error-pt';
+import { recoveryEmailInput } from './recovery-mail.inputs';
+import { RECOVERY_PUBLIC_KEY, verifyRecoveryRequest } from './recovery-signature';
 
-const actions = ['signInWithPhone', 'setMyLoginPhone', 'createEmployee', 'changeEmployeeRole', 'resetEmployeeAccess', 'connectCielo', 'cieloCredentialInfo', 'cieloCharge', 'cieloChargeStatus', 'cieloChargeCancel'] as const;
+const actions = ['recoveryToken', 'signInWithPhone', 'setMyLoginPhone', 'createEmployee', 'changeEmployeeRole', 'resetEmployeeAccess', 'connectCielo', 'cieloCredentialInfo', 'cieloCharge', 'cieloChargeStatus', 'cieloChargeCancel'] as const;
 const envelope = z.object({ action: z.enum(actions), data: z.unknown() }).strict();
 const headers = { 'Cache-Control': 'no-store', 'Content-Type': 'application/json', 'X-Content-Type-Options': 'nosniff' };
 
@@ -49,6 +51,12 @@ export async function handleCloudOperations(request: Request): Promise<Response>
       const data = phoneInputs.signInWithPhoneInput(input.data);
       const { signInWithPhoneOperation } = await import('./phone-auth.server');
       result = await signInWithPhoneOperation({ data });
+    } else if (input.action === 'recoveryToken') {
+      // Só o servidor do domínio próprio tem a chave que assina este pedido.
+      const signed = await verifyRecoveryRequest(RECOVERY_PUBLIC_KEY, text, request.headers.get('x-mutpdv-timestamp') ?? '', request.headers.get('x-mutpdv-signature') ?? '');
+      if (!signed) return Response.json({ error: 'Pedido não autorizado' }, { status: 401, headers });
+      const { recoveryTokenOperation } = await import('./recovery-mail.server');
+      result = await recoveryTokenOperation(recoveryEmailInput(input.data));
     } else {
       const context = await verifyUser(request);
       if (!context) return Response.json({ error: 'Entre na sua conta para continuar' }, { status: 401, headers });

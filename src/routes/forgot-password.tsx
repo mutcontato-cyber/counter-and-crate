@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { requestPasswordRecovery } from "@/lib/recovery-mail.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,21 +24,26 @@ function ForgotPasswordPage() {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
+  const requestRecovery = useServerFn(requestPasswordRecovery);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true); setError("");
     try {
-      const { error: failure } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}/reset-password`,
-      });
-      if (failure) {
-        setError(failure.status === 429 ? "Muitas tentativas. Aguarde um pouco antes de tentar novamente." : "Não foi possível solicitar a recuperação agora. Tente novamente em instantes.");
-        return;
+      // No domínio próprio o e-mail sai pelo servidor da empresa; fora dele, pelo envio padrão.
+      const result = await requestRecovery({ data: { email: email.trim() } });
+      if (result.mode === "default") {
+        const { error: failure } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: `${window.location.origin}/reset-password`,
+        });
+        if (failure) {
+          setError(failure.status === 429 ? "Muitas tentativas. Aguarde um pouco antes de tentar novamente." : "Não foi possível solicitar a recuperação agora. Tente novamente em instantes.");
+          return;
+        }
       }
       setSent(true);
     } catch {
-      setError("Não foi possível conectar ao serviço de contas. Tente novamente em instantes.");
+      setError("Não foi possível enviar o e-mail agora. Tente novamente em instantes.");
     } finally { setBusy(false); }
   }
 
@@ -47,7 +54,7 @@ function ForgotPasswordPage() {
         <p>Se este e-mail estiver cadastrado, você receberá um link para criar uma nova senha.</p>
         <p className="text-muted-foreground">Confira também a caixa de spam. O link é pessoal e tem validade limitada.</p>
       </div> : <>
-        <p className="text-sm text-muted-foreground">Informe o e-mail da sua conta. Enviaremos um link seguro, sem precisar configurar SMTP.</p>
+        <p className="text-sm text-muted-foreground">Informe o e-mail da sua conta. Enviaremos um link seguro para você criar uma nova senha.</p>
         <form onSubmit={submit} className="space-y-4">
           <div className="space-y-1.5"><Label htmlFor="recovery-email">E-mail</Label><Input id="recovery-email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></div>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
