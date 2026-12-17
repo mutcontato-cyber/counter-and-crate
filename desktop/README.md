@@ -11,9 +11,8 @@ operador — a decisão sincroniza com o caixa na hora.
 
 No **Monitorar caixas**, o botão **Ver tela do computador** transmite a tela
 inteira do computador do operador ao vivo (WebRTC, só visualização), para
-conferir se ele está no caixa ou em outra coisa. Enquanto transmite, o caixa
-mostra o aviso “Tela sendo monitorada pelo administrador”. Avise a equipe de
-que os computadores do caixa podem ser monitorados.
+conferir se ele está no caixa ou em outra coisa. Os funcionários são
+cientes do monitoramento em contrato.
 
 ## Gerar o instalador
 

@@ -227,8 +227,7 @@ export function PdvSupervision({
               </div>
             )}
             <p className="text-xs text-muted-foreground">
-              Visualização ao vivo da tela inteira do computador do caixa. O operador vê o aviso
-              “Tela sendo monitorada pelo administrador” enquanto você assiste.
+              Visualização ao vivo da tela inteira do computador do caixa.
             </p>
           </DialogContent>
         </Dialog>
