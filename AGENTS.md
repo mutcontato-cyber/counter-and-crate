@@ -31,6 +31,7 @@ use the editor.
 
 ## Application structure
 - Keep password recovery on public routes and authorize the reset form only after Auth validates a recovery link (root PASSWORD_RECOVERY listener); update the password without current_password and clear the recovery session afterward, so ordinary sign-in cannot bypass password-change checks.
+- Recovery e-mail is sent only from the company's own domain (Hostinger SMTP on the VPS, link on mutpdv.com.br); never fall back to the Lovable/Supabase default sender — on failure the screen asks the user to retry. The owner does not use the published Lovable address as the site.
 - Product listing is an index route with sibling create/edit routes; reuse ProductEditor so product forms can expand without modals.
 - Store product photos in a private bucket using company/product folders and signed read URLs; existing company roles control access.
 - Keep Brazilian document and phone masks in shared pure functions so all entry points use consistent formatting.

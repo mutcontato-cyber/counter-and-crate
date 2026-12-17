@@ -43,31 +43,38 @@ async function relayRecovery(email: string): Promise<RecoveryResult> {
 
 /**
  * Roda no servidor do domínio próprio: pede o código ao serviço de contas e envia
- * o e-mail pelo servidor de e-mail da empresa. Onde esse envio não está
- * configurado, devolve "default" e a tela usa o envio padrão.
+ * o e-mail pelo servidor de e-mail da empresa. Não há envio reserva por outro
+ * remetente: se o pedido falhar, devolve "default" e a tela pede para tentar
+ * de novo. O pedido ao serviço de contas é tentado duas vezes, porque a
+ * primeira chamada pode só acordar o serviço.
  */
 export async function requestRecoveryOperation(input: unknown, relay = true): Promise<RecoveryResult> {
   const { email } = recoveryEmailInput(input);
   const config = smtpConfig();
   if (!config) return relay ? relayRecovery(email) : { mode: "default" };
   const body = JSON.stringify({ action: "recoveryToken", data: { email } });
-  const { timestamp, signature } = await signRecoveryRequest(config.key, body);
-  let tokenHash: string | null;
-  try {
-    const response = await fetch(config.url, {
-      method: "POST", body, redirect: "error", signal: AbortSignal.timeout(30000),
-      headers: { "Content-Type": "application/json", "X-MutPDV-Timestamp": timestamp, "X-MutPDV-Signature": signature },
-    });
-    const payload = (await response.json().catch(() => null)) as { result?: { tokenHash?: string | null } } | null;
-    if (!response.ok || !payload?.result) {
-      console.error("Recuperação de senha: serviço de contas recusou o pedido", response.status);
-      return { mode: "default" };
+  let tokenHash: string | null = null;
+  let answered = false;
+  for (let attempt = 1; attempt <= 2 && !answered; attempt++) {
+    if (attempt > 1) await new Promise((resolve) => setTimeout(resolve, 2000));
+    const { timestamp, signature } = await signRecoveryRequest(config.key, body);
+    try {
+      const response = await fetch(config.url, {
+        method: "POST", body, redirect: "error", signal: AbortSignal.timeout(30000),
+        headers: { "Content-Type": "application/json", "X-MutPDV-Timestamp": timestamp, "X-MutPDV-Signature": signature },
+      });
+      const payload = (await response.json().catch(() => null)) as { result?: { tokenHash?: string | null } } | null;
+      if (!response.ok || !payload?.result) {
+        console.error("Recuperação de senha: serviço de contas recusou o pedido", response.status, "tentativa", attempt);
+        continue;
+      }
+      tokenHash = payload.result.tokenHash ?? null;
+      answered = true;
+    } catch (error) {
+      console.error("Recuperação de senha: serviço de contas inacessível", error instanceof Error ? error.message : error, "tentativa", attempt);
     }
-    tokenHash = payload.result.tokenHash ?? null;
-  } catch (error) {
-    console.error("Recuperação de senha: serviço de contas inacessível", error instanceof Error ? error.message : error);
-    return { mode: "default" };
   }
+  if (!answered) return { mode: "default" };
   // Não revela se o e-mail tem conta: a tela mostra a mesma mensagem nos dois casos.
   if (!tokenHash) return { mode: "sent" };
   const { render } = await import("@react-email/render");

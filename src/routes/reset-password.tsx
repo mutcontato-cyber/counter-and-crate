@@ -69,7 +69,7 @@ function ResetPasswordPage() {
       const { data, error: userError } = await supabase.auth.getUser();
       if (userError || !data.user) { setError("Este link é inválido ou expirou. Solicite um novo link."); return; }
       const { error: failure } = await supabase.auth.updateUser({ password });
-      if (failure) { setError("Não foi possível alterar a senha. Use uma senha diferente com pelo menos 6 caracteres ou solicite um novo link."); return; }
+      if (failure) { setError("Não foi possível alterar a senha. Use uma senha diferente com pelo menos 8 caracteres ou solicite um novo link."); return; }
       setDone(true); setPassword(""); setConfirmation("");
       await queryClient.cancelQueries();
       queryClient.clear();
@@ -85,9 +85,9 @@ function ResetPasswordPage() {
       {done ? <><p role="status" className="text-sm">Senha alterada. Entre novamente com sua nova senha.</p><Link to="/auth" className="block text-center text-primary underline underline-offset-4">Voltar para entrar</Link></>
         : checking ? <p role="status" className="text-sm text-muted-foreground">Verificando seu link…</p>
         : recovery ? <form onSubmit={submit} className="space-y-4">
-          <p className="text-sm text-muted-foreground">Use pelo menos 6 caracteres. Você não precisa informar a senha antiga.</p>
-          <div className="space-y-1.5"><Label htmlFor="new-password">Nova senha</Label><Input id="new-password" type="password" autoComplete="new-password" minLength={6} required value={password} onChange={e => setPassword(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label htmlFor="confirm-password">Confirmar nova senha</Label><Input id="confirm-password" type="password" autoComplete="new-password" minLength={6} required value={confirmation} onChange={e => setConfirmation(e.target.value)} /></div>
+          <p className="text-sm text-muted-foreground">Use pelo menos 8 caracteres. Você não precisa informar a senha antiga.</p>
+          <div className="space-y-1.5"><Label htmlFor="new-password">Nova senha</Label><Input id="new-password" type="password" autoComplete="new-password" minLength={8} required value={password} onChange={e => setPassword(e.target.value)} /></div>
+          <div className="space-y-1.5"><Label htmlFor="confirm-password">Confirmar nova senha</Label><Input id="confirm-password" type="password" autoComplete="new-password" minLength={8} required value={confirmation} onChange={e => setConfirmation(e.target.value)} /></div>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <Button type="submit" className="w-full" disabled={busy}>{busy ? "Salvando…" : "Salvar nova senha"}</Button>
         </form> : <><p role="alert" className="text-sm">{error || "Abra o link recebido por e-mail para alterar sua senha. Se o link expirou, solicite outro."}</p><Link to="/forgot-password" className="block text-center text-primary underline underline-offset-4">Solicitar novo link</Link></>}

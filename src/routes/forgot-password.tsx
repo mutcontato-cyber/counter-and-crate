@@ -2,7 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { requestPasswordRecovery } from "@/lib/recovery-mail.functions";
-import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,16 +29,13 @@ function ForgotPasswordPage() {
     e.preventDefault();
     setBusy(true); setError("");
     try {
-      // No domínio próprio o e-mail sai pelo servidor da empresa; fora dele, pelo envio padrão.
+      // O e-mail de recuperação sai sempre pelo servidor da empresa
+      // (contato@mutpdv.com.br). Sem envio reserva por outro remetente:
+      // se o envio próprio falhar, a pessoa tenta de novo em instantes.
       const result = await requestRecovery({ data: { email: email.trim() } });
       if (result.mode === "default") {
-        const { error: failure } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-          redirectTo: `${window.location.origin}/reset-password`,
-        });
-        if (failure) {
-          setError(failure.status === 429 ? "Muitas tentativas. Aguarde um pouco antes de tentar novamente." : "Não foi possível solicitar a recuperação agora. Tente novamente em instantes.");
-          return;
-        }
+        setError("Não foi possível enviar o e-mail agora. Tente novamente em instantes.");
+        return;
       }
       setSent(true);
     } catch {
