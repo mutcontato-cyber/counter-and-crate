@@ -6,6 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
 import { PageHeader, Panel } from "@/components/app/AppShell";
 import { brl, dt, qty } from "@/lib/format";
+import { financialDataQuery } from "@/lib/financial-queries";
+import { analyzeFinancials } from "@/lib/financial-analysis";
 
 export const Route = createFileRoute("/_authenticated/_app/painel")({
   head: () => ({ meta: [{ title: "Dashboard — MutPDV" }, { name: "description", content: "Visão geral da operação." }, { property: "og:title", content: "Dashboard — MutPDV" }, { property: "og:description", content: "Visão geral da operação." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
@@ -42,6 +44,19 @@ function Painel() {
     },
   });
   const s = summary.data;
+  const financial = useQuery({
+    ...financialDataQuery(ctx.company_id ?? ""),
+    enabled: !!ctx.company_id && !!s?.finance,
+  });
+  const now = new Date();
+  const monthSummary = financial.data
+    ? analyzeFinancials({
+        ...financial.data,
+        from: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`,
+        to: now.toISOString().slice(0, 10),
+        today: now.toISOString().slice(0, 10),
+      })
+    : null;
 
   return (
     <>
@@ -56,6 +71,32 @@ function Painel() {
         <Kpi icon={ShieldCheck} label="Autorizações pendentes" value={String(s?.pending_auth ?? "—")} tone={s?.pending_auth ? "warn" : undefined} />
         <Kpi icon={Receipt} label="Caixas abertos" value={String(s?.open_sessions ?? "—")} />
       </div>
+
+      {s?.finance && monthSummary && (
+        <Panel className="mt-6">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-semibold">Financeiro do mês</h2>
+            <Link to="/financeiro" className="text-sm text-primary">Análise completa</Link>
+          </div>
+          <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              ["Faturamento", brl(monthSummary.revenue)],
+              ["Lucro bruto", brl(monthSummary.grossProfit)],
+              [monthSummary.netProfit >= 0 ? "Lucro líquido" : "Prejuízo", brl(Math.abs(monthSummary.netProfit))],
+              ["Recebido (caixa)", brl(monthSummary.totalReceived)],
+              ["Despesas", brl(monthSummary.fixedExpenses + monthSummary.recognizedLosses)],
+              ["Contas a receber", brl(monthSummary.receivableTotal)],
+              ["Vencido", brl(monthSummary.receivableOverdue)],
+              ["Perdas reconhecidas", brl(monthSummary.recognizedLosses)],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-sm text-muted-foreground">{label}</dt>
+                <dd className="tabular mt-1 text-xl font-semibold">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </Panel>
+      )}
 
       <div className="mt-6 grid gap-4 lg:grid-cols-3">
         {s?.finance && (

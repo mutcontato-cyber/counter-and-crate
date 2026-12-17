@@ -66,3 +66,4 @@ use the editor.
 - NF-e XML is parsed/validated in SQL (import_incoming_invoice); conference and stock entry only via role-checked RPCs with idempotency key nfe:<item id>.
 
 - Deployment rules: deployment/ubuntu/AGENTS.md.
+- Financial analysis (/financeiro, dashboard month cards) is accrual vs cash: revenue/gross profit belong to the sale month, later credit receipts only enter cash in the receipt month and never duplicate revenue; cancelled sales are excluded; pending/overdue receivables are risk exposure, not loss — recognized write-offs live in company_business_profiles.feature_overrides.credit_losses (preserve unknown override keys) and hit the result in the write-off month; product contribution in reports is the product configured percent (2.5% default, manual, or 0%) over gross profit actually sold in the period and is managerial only, never deducted twice from net profit; sale_items has no cost snapshot yet, so reports use current product_costs and say so.
