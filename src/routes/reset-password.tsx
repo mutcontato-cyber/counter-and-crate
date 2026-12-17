@@ -20,7 +20,7 @@ import {
   passwordStrength,
   validateRecoveryPassword,
 } from "@/lib/password-recovery";
-import { BrandLogo } from "@/components/app/BrandLogo";
+import { AuthShell } from "@/components/app/AuthShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -69,50 +69,6 @@ const STRENGTH_COLORS = [
   "bg-green-600",
   "bg-green-600",
 ];
-
-function Shell({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="grid min-h-screen md:grid-cols-2">
-      <div className="relative hidden bg-hero p-12 text-hero-foreground md:flex md:flex-col md:justify-between">
-        <BrandLogo surface="dark" height={46} className="relative self-start" />
-        <div className="relative max-w-md space-y-8">
-          <div className="space-y-3">
-            <h2 className="font-display text-4xl leading-tight">
-              Uma senha nova para voltar ao <span className="text-primary">caixa</span>.
-            </h2>
-            <p className="text-sm leading-relaxed text-hero-muted">
-              Escolha uma senha que só você saiba. Ela protege o caixa, o estoque e as contas da
-              sua loja.
-            </p>
-          </div>
-          <ul className="space-y-4">
-            {SECURITY_NOTES.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-center gap-3 text-sm text-hero-muted">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-hero-border bg-hero-surface text-primary">
-                  <Icon className="size-4" />
-                </span>
-                {text}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <p className="relative text-sm text-hero-muted">
-          Precisa de ajuda? Escreva para{" "}
-          <a href="mailto:contato@mutpdv.com.br" className="text-hero-foreground underline underline-offset-4">
-            contato@mutpdv.com.br
-          </a>
-        </p>
-      </div>
-
-      <div className="flex items-center justify-center bg-background p-6">
-        <div className="w-full max-w-md rounded-2xl border bg-card p-6 shadow-card sm:p-8">
-          <BrandLogo height={30} className="mb-6 md:hidden" />
-          {children}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function StrengthMeter({ password }: { password: string }) {
   const strength = passwordStrength(password);
@@ -327,7 +283,15 @@ function ResetPasswordPage() {
 
   if (done) {
     return (
-      <Shell>
+      <AuthShell
+        headline={
+          <>
+            Uma senha nova para voltar ao <span className="text-primary">caixa</span>.
+          </>
+        }
+        description="Escolha uma senha que só você saiba. Ela protege o caixa, o estoque e as contas da sua loja."
+        notes={SECURITY_NOTES}
+      >
         <div className="space-y-5 text-center">
           <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-green-600/10 text-green-700">
             <Check className="size-6" />
@@ -342,26 +306,42 @@ function ResetPasswordPage() {
             <Link to="/auth">Voltar para entrar</Link>
           </Button>
         </div>
-      </Shell>
+      </AuthShell>
     );
   }
 
   if (checking) {
     return (
-      <Shell>
+      <AuthShell
+        headline={
+          <>
+            Uma senha nova para voltar ao <span className="text-primary">caixa</span>.
+          </>
+        }
+        description="Escolha uma senha que só você saiba. Ela protege o caixa, o estoque e as contas da sua loja."
+        notes={SECURITY_NOTES}
+      >
         <div className="space-y-4 py-6 text-center">
           <Loader2 className="mx-auto size-7 animate-spin text-muted-foreground" />
           <p role="status" className="text-sm text-muted-foreground">
             Verificando seu link…
           </p>
         </div>
-      </Shell>
+      </AuthShell>
     );
   }
 
   if (!recovery) {
     return (
-      <Shell>
+      <AuthShell
+        headline={
+          <>
+            Uma senha nova para voltar ao <span className="text-primary">caixa</span>.
+          </>
+        }
+        description="Escolha uma senha que só você saiba. Ela protege o caixa, o estoque e as contas da sua loja."
+        notes={SECURITY_NOTES}
+      >
         <div className="space-y-5">
           <span className="flex size-12 items-center justify-center rounded-full bg-secondary text-muted-foreground">
             <KeyRound className="size-6" />
@@ -382,12 +362,20 @@ function ResetPasswordPage() {
             Voltar para entrar
           </Link>
         </div>
-      </Shell>
+      </AuthShell>
     );
   }
 
   return (
-    <Shell>
+    <AuthShell
+        headline={
+          <>
+            Uma senha nova para voltar ao <span className="text-primary">caixa</span>.
+          </>
+        }
+        description="Escolha uma senha que só você saiba. Ela protege o caixa, o estoque e as contas da sua loja."
+        notes={SECURITY_NOTES}
+      >
       <h1 className="text-2xl font-semibold">Criar nova senha</h1>
       <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
         Você não precisa informar a senha antiga. O nível mínimo aceito é{" "}
@@ -496,6 +484,6 @@ function ResetPasswordPage() {
       >
         Voltar para entrar
       </Link>
-    </Shell>
+    </AuthShell>
   );
 }
