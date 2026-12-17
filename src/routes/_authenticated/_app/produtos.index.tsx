@@ -40,9 +40,14 @@ function Produtos() {
   const costs = useQuery({
     queryKey: ["costs", ctx.company_id], enabled: isOwner,
     queryFn: async () => {
-      const { data, error } = await supabase.from("product_costs").select("product_id, cost").eq("company_id", ctx.company_id).range(0, 4999);
-      if (error) throw error;
-      return new Map((data ?? []).map((c) => [c.product_id, Number(c.cost)]));
+      const all: { product_id: string; cost: number }[] = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await supabase.from("product_costs").select("product_id, cost").eq("company_id", ctx.company_id).order("product_id").range(from, from + 999);
+        if (error) throw error;
+        all.push(...(data ?? []));
+        if (!data || data.length < 1000) break;
+      }
+      return new Map(all.map((c) => [c.product_id, Number(c.cost)]));
     },
   });
   const [q, setQ] = useState("");

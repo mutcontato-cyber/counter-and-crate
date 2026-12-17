@@ -12,9 +12,18 @@ export const storesQuery = (companyId: string) => queryOptions({
 export const productsQuery = (companyId: string) => queryOptions({
   queryKey: ["products", companyId],
   queryFn: async () => {
-    const { data, error } = await supabase.from("products")
-      .select("*, categories(name), suppliers(name)").eq("company_id", companyId).order("description").range(0, 4999);
-    if (error) throw error; return data;
+    // O banco devolve no máximo 1000 linhas por consulta: pagina até acabar,
+    // para bases importadas com mais de mil produtos aparecerem inteiras.
+    const all = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await supabase.from("products")
+        .select("*, categories(name), suppliers(name)").eq("company_id", companyId)
+        .order("description").order("id").range(from, from + 999);
+      if (error) throw error;
+      all.push(...(data ?? []));
+      if (!data || data.length < 1000) break;
+    }
+    return all;
   },
 });
 

@@ -42,15 +42,21 @@ export async function signedProductImportOperation(data: SignedImport) {
     .order("created_at");
   const store = stores?.[0] ?? null;
 
-  const { data: existing, error: existingError } = await db
-    .from("products")
-    .select("id, internal_code, barcode")
-    .eq("company_id", company.id)
-    .range(0, 4999);
-  if (existingError) throw new Error("Não foi possível conferir os produtos atuais");
-  const existingByCode = new Map((existing ?? []).map((p) => [p.internal_code, p]));
+  const existing: { id: string; internal_code: string; barcode: string | null }[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error: existingError } = await db
+      .from("products")
+      .select("id, internal_code, barcode")
+      .eq("company_id", company.id)
+      .order("internal_code")
+      .range(from, from + 999);
+    if (existingError) throw new Error("Não foi possível conferir os produtos atuais");
+    existing.push(...(data ?? []));
+    if (!data || data.length < 1000) break;
+  }
+  const existingByCode = new Map(existing.map((p) => [p.internal_code, p]));
   const existingByBarcode = new Map(
-    (existing ?? []).filter((p) => p.barcode).map((p) => [p.barcode as string, p]),
+    existing.filter((p) => p.barcode).map((p) => [p.barcode as string, p]),
   );
   const matchedByCode = data.products.filter((p) => existingByCode.has(p.internalCode)).length;
   const barcodeConflicts = data.products.filter(
@@ -63,7 +69,7 @@ export async function signedProductImportOperation(data: SignedImport) {
   const summary = {
     companyName: company.name,
     storeName: store?.name ?? null,
-    existingCount: existing?.length ?? 0,
+    existingCount: existing.length,
     batchSize: data.products.length,
     matchedByCode,
     barcodeConflicts,

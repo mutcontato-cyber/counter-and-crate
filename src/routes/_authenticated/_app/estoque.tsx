@@ -39,7 +39,15 @@ function Estoque() {
 
   const levels = useQuery({
     queryKey: ["stock", store], enabled: !!store,
-    queryFn: async () => (await supabase.from("stock_levels").select("quantity, product_id, products!inner(description, internal_code, barcode, min_stock, sale_unit, active, item_kind)").eq("store_id", store).range(0, 4999)).data ?? [],
+    queryFn: async () => {
+      const all = [];
+      for (let from = 0; ; from += 1000) {
+        const { data } = await supabase.from("stock_levels").select("quantity, product_id, products!inner(description, internal_code, barcode, min_stock, sale_unit, active, item_kind)").eq("store_id", store).order("product_id").range(from, from + 999);
+        all.push(...(data ?? []));
+        if (!data || data.length < 1000) break;
+      }
+      return all;
+    },
   });
   const moves = useQuery({
     queryKey: ["stock_moves", store], enabled: !!store,
