@@ -38,7 +38,15 @@ export function BusinessProfileEditor({ company, owner }: { company: string; own
           company_id: company,
           segment_id: segment,
           custom_name: custom.trim() || null,
-          feature_overrides: features,
+          // Preserva chaves que não são recursos (ex.: expense_shares, o
+          // rateio manual de custos fixos por produto).
+          feature_overrides: {
+            ...(data.profile?.feature_overrides &&
+            typeof data.profile.feature_overrides === "object"
+              ? (data.profile.feature_overrides as Record<string, unknown>)
+              : {}),
+            ...features,
+          },
           label_overrides: labels,
         });
       if (p.error) throw p.error;

@@ -121,7 +121,7 @@ function Produtos() {
             <TableBody>
               {pagination.pageItems.map((p) => {
                 const cost = costs.data?.get(p.id);
-                const result = calculateProductProfit({ monthlyExpenses, totalWeight: allocation.data?.total ?? 0, active: p.active, units: effectiveUnits(allocation.data?.stock.get(p.id), p.expected_monthly_units), purchaseCost: cost ?? null, taxPercent: effectiveTax(p.uses_default_tax, settings.data?.defaultTax ?? 0, p.pricing_tax_percent), salePrice: p.sale_price, targetMarginPercent: p.target_margin_percent });
+                const result = calculateProductProfit({ monthlyExpenses, totalWeight: allocation.data?.total ?? 0, active: p.active, units: effectiveUnits(allocation.data?.stock.get(p.id), p.expected_monthly_units), purchaseCost: cost ?? null, taxPercent: effectiveTax(p.uses_default_tax, settings.data?.defaultTax ?? 0, p.pricing_tax_percent), salePrice: p.sale_price, targetMarginPercent: p.target_margin_percent, sharePercentOverride: allocation.data?.shares.get(p.id) ?? null });
                 const ready = expenses.isSuccess && allocation.isSuccess && settings.isSuccess && costs.isSuccess;
                 const margin = ready ? result.margin : null;
                 return (

@@ -32,3 +32,24 @@ it('prices from the margin even without expense allocation', () => {
   expect(r.suggestedPrice).toBe(14.29); // 10 / (1 - 10% imposto - 20% margem)
   expect(r.breakEven).toBe(11.12); // 10 / (1 - 10% imposto)
 });
+
+import { expenseShares } from './product-profit';
+it('manual shares take their percent and the rest is split automatically', () => {
+  const weights = new Map(Array.from({ length: 10 }, (_, i) => [`p${i}`, 100]));
+  const shares = expenseShares(weights, new Map([['p0', 50], ['p1', 25]]));
+  expect(shares.get('p0')).toBe(50);
+  expect(shares.get('p1')).toBe(25);
+  expect(shares.get('p2')).toBeCloseTo(25 / 8);
+  expect([...shares.values()].reduce((a, b) => a + b, 0)).toBeCloseTo(100);
+});
+it('automatic shares follow each product value', () => {
+  const shares = expenseShares(new Map([['a', 300], ['b', 100]]), new Map());
+  expect(shares.get('a')).toBe(75);
+  expect(shares.get('b')).toBe(25);
+});
+it('uses the resolved share percent in the profit calculation', () => {
+  const r = calculateProductProfit({ ...base, sharePercentOverride: 50 });
+  expect(r.sharePercent).toBe(50);
+  expect(r.monthlyShare).toBe(200);
+  expect(r.overhead).toBe(2);
+});

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, CheckCircle2, TrendingDown, TrendingUp } from "lucide-react";
+import { AlertTriangle, TrendingDown, TrendingUp } from "lucide-react";
 import { useCompany } from "@/hooks/use-company";
 import { expensesQuery, allocationBaseQuery, financeSettingsQuery } from "@/lib/expense-queries";
 import {
@@ -8,6 +8,7 @@ import {
   allocationWeight,
   effectiveUnits,
   effectiveTax,
+  expenseShares,
 } from "@/lib/product-profit";
 import { brl, qty } from "@/lib/format";
 import { Input } from "@/components/ui/input";
@@ -29,7 +30,9 @@ type Props = {
   units: string;
   tax: string;
   usesDefaultTax: boolean;
-  onUnits: (v: string) => void;
+  /** Percentual manual de rateio dos custos fixos; vazio = automático. */
+  expenseShare: string;
+  onExpenseShare: (v: string) => void;
   onTax: (v: string) => void;
   onUsesDefaultTax: (v: boolean) => void;
 };
@@ -95,7 +98,8 @@ export function ProductProfit({
   units,
   tax,
   usesDefaultTax,
-  onUnits,
+  expenseShare,
+  onExpenseShare,
   onTax,
   onUsesDefaultTax,
 }: Props) {
@@ -113,6 +117,20 @@ export function ProductProfit({
   const salePrice = parseNumber(price) ?? 0;
   const taxPercent = effectiveTax(usesDefaultTax, settings.data?.defaultTax ?? 0, parseNumber(tax) ?? 0);
   const others = (base.data?.total ?? 0) - (productId ? (base.data?.weights.get(productId) ?? 0) : 0);
+  // Rateio dos custos fixos em percentual: manual quando informado, senão o
+  // automático conforme o valor deste produto entre os demais (quem tem
+  // percentual manual sai da divisão e o restante é repartido).
+  const shareFor = (nextCost: number | null, manualShare: number | null) => {
+    const weights = new Map(base.data?.weights ?? []);
+    const key = productId ?? "__novo__";
+    weights.set(key, allocationWeight(active, nextCost, u));
+    const manual = new Map(base.data?.manualShares ?? []);
+    if (manualShare != null) manual.set(key, manualShare);
+    else manual.delete(key);
+    return expenseShares(weights, manual).get(key) ?? 0;
+  };
+  const manualShare = parseNumber(expenseShare);
+  const sharePercent = shareFor(c, manualShare);
   const result = calculateProductProfit({
     monthlyExpenses: total,
     totalWeight: others + allocationWeight(active, c, u),
@@ -122,6 +140,7 @@ export function ProductProfit({
     taxPercent,
     salePrice,
     targetMarginPercent: parseNumber(margin),
+    sharePercentOverride: sharePercent,
   });
   const ready = expenses.isSuccess && base.isSuccess && settings.isSuccess;
 
@@ -133,8 +152,11 @@ export function ProductProfit({
     price?: number;
     margin?: number | null;
     taxPercent?: number;
+    expenseShare?: number | null;
   }) => {
     const nextCost = overrides.cost !== undefined ? overrides.cost : c;
+    const nextShare =
+      overrides.expenseShare !== undefined ? overrides.expenseShare : manualShare;
     return calculateProductProfit({
       monthlyExpenses: total,
       totalWeight: others + allocationWeight(active, nextCost, u),
@@ -144,6 +166,7 @@ export function ProductProfit({
       taxPercent: overrides.taxPercent ?? taxPercent,
       salePrice: overrides.price ?? salePrice,
       targetMarginPercent: overrides.margin !== undefined ? overrides.margin : parseNumber(margin),
+      sharePercentOverride: shareFor(nextCost, nextShare),
     });
   };
   const formatPercent = (value: number) =>
@@ -175,6 +198,17 @@ export function ProductProfit({
       if (suggested != null) onPrice(String(suggested));
     }
   };
+  const handleExpenseShare = (value: string) => {
+    onExpenseShare(value);
+    const nextShare = parseNumber(value);
+    if (c == null) return;
+    if (parseNumber(margin) != null) {
+      const suggested = compute({ expenseShare: nextShare }).suggestedPrice;
+      if (suggested != null) onPrice(String(suggested));
+    } else if (salePrice > 0) {
+      syncMarginFromPrice(compute({ expenseShare: nextShare }));
+    }
+  };
   const handleTax = (value: string) => {
     onTax(value);
     const nextTax = parseNumber(value);
@@ -192,12 +226,12 @@ export function ProductProfit({
   const thin = !loss && gainMargin != null && gainMargin < 10;
   const breakdown = hasSale
     ? [
-        { label: "Custo de compra", value: c ?? 0, className: "bg-muted-foreground/50" },
+        { label: `Custo de compra (${salePrice > 0 ? (((c ?? 0) / salePrice) * 100).toFixed(0) : 0}% do preço)`, value: c ?? 0, className: "bg-muted-foreground/50" },
         ...(result.tax > 0
           ? [{ label: `Imposto (${taxPercent}%)`, value: result.tax, className: "bg-warning" }]
           : []),
         ...(result.overhead != null && result.overhead > 0
-          ? [{ label: "Despesas da loja", value: result.overhead, className: "bg-chart-4" }]
+          ? [{ label: `Custos fixos (rateio de ${formatPercent(sharePercent)}%)`, value: result.overhead, className: "bg-chart-4" }]
           : []),
         {
           label: loss ? "Prejuízo" : "Seu lucro",
@@ -301,6 +335,48 @@ export function ProductProfit({
               margem ou o imposto.
             </p>
           )}
+        </div>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <Label htmlFor="expense-share">Rateio dos custos fixos (%)</Label>
+            {manualShare != null ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="h-7 px-2 text-xs"
+                onClick={() => handleExpenseShare("")}
+              >
+                Voltar ao automático
+              </Button>
+            ) : (
+              <span className="text-xs text-muted-foreground">automático</span>
+            )}
+          </div>
+          <Input
+            id="expense-share"
+            inputMode="decimal"
+            className="tabular"
+            placeholder={formatPercent(sharePercent)}
+            value={expenseShare}
+            onChange={(e) => handleExpenseShare(e.target.value)}
+          />
+          <p className="text-xs text-muted-foreground">
+            {total > 0
+              ? `Este produto carrega ${formatPercent(sharePercent)}% dos ${brl(total)} de custos fixos do mês = ${brl(result.monthlyShare)}/mês${result.overhead != null ? `, ou ${brl(result.overhead)} em cada venda repassado ao cliente` : ""}. Quem não tem percentual manual divide o restante automaticamente conforme o valor de cada produto.`
+              : "Cadastre os custos fixos em Custos mensais para ratear entre os produtos. Quem não tem percentual manual divide o restante automaticamente."}
+          </p>
+        </div>
+        <div className="space-y-2">
+          <Label>Custo de compra no preço</Label>
+          <p className="flex h-10 items-center rounded-md border bg-muted/40 px-3 text-sm tabular">
+            {hasSale
+              ? `${brl(c ?? 0)} = ${(((c ?? 0) / salePrice) * 100).toFixed(1).replace(".", ",")}% do preço de venda`
+              : "Informe custo e preço para ver o percentual."}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Quanto do preço é só o custo do produto, antes de imposto, custos fixos e lucro.
+          </p>
         </div>
       </div>
 
@@ -435,61 +511,10 @@ export function ProductProfit({
                 </li>
               ))}
             </ul>
-            {result.profit == null && (
-              <p className="mt-3 flex items-start gap-2 text-sm text-muted-foreground">
-                <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
-                Para descontar também as despesas da loja (aluguel, luz, funcionários), informe
-                abaixo quantas unidades você espera vender por mês.
-              </p>
-            )}
           </div>
         </div>
       )}
 
-      <details className="mt-5 border-t pt-4" open={ready && hasSale && result.profit == null}>
-        <summary className="cursor-pointer text-sm font-medium">
-          Detalhes do cálculo e despesas da loja
-        </summary>
-        <p className="mt-3 text-sm text-muted-foreground">
-          As despesas mensais da loja são divididas entre os produtos conforme o custo de compra ×
-          quantidade de cada um.
-          {stock > 0
-            ? ` Neste item, a quantidade considerada é o estoque atual (${qty(stock)} un.).`
-            : " Sem estoque, vale a previsão de vendas abaixo."}
-        </p>
-        <div className="mt-3 max-w-xs space-y-2">
-          <Label htmlFor="monthly-units">Quantidade prevista de venda por mês</Label>
-          <Input
-            id="monthly-units"
-            inputMode="decimal"
-            placeholder="Ex.: 100"
-            className="tabular"
-            value={units}
-            onChange={(e) => onUnits(e.target.value)}
-          />
-        </div>
-        {ready && (
-          <dl className="mt-4 grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-            {(
-              [
-                ["Despesas mensais da empresa", total],
-                [`Parcela deste produto (${result.sharePercent.toFixed(1).replace(".", ",")}%)`, result.monthlyShare],
-                ["Despesa da loja por unidade", result.overhead],
-                [`Imposto por unidade (${taxPercent}%)`, result.tax],
-                ["Custo total por unidade", result.totalCost],
-                ["Preço mínimo sem prejuízo", result.breakEven],
-              ] as const
-            ).map(([label, value]) => (
-              <div key={label}>
-                <dt className="text-sm text-muted-foreground">{label}</dt>
-                <dd className="mt-1 text-lg font-semibold tabular">
-                  {value == null ? "—" : brl(Number(value))}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        )}
-      </details>
     </section>
   );
 }

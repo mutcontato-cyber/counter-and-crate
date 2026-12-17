@@ -4,11 +4,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ImagePlus, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
+import type { Json, Tables } from "@/integrations/supabase/types";
 import { useCompany } from "@/hooks/use-company";
 import { can } from "@/lib/roles";
 import { businessQuery } from "@/lib/business-queries";
 import { productsQuery } from "@/lib/queries";
+import { allocationBaseQuery } from "@/lib/expense-queries";
 import { PRODUCT_UNITS, isWeightUnit } from "@/lib/product-units";
 import { brl } from "@/lib/format";
 import { DEFAULT_BUSINESS } from "@/lib/business";
@@ -66,6 +67,7 @@ type Form = {
   expected_monthly_units: string;
   target_margin_percent: string;
   uses_default_tax: boolean;
+  expense_share_percent: string;
 };
 const empty: Form = {
   item_kind: "product",
@@ -101,6 +103,7 @@ const empty: Form = {
   expected_monthly_units: "",
   target_margin_percent: "",
   uses_default_tax: true,
+  expense_share_percent: "",
 };
 
 function parseMoney(value: string): number {
@@ -124,6 +127,16 @@ export function ProductEditor({
   const qc = useQueryClient();
   const businessData = useQuery(businessQuery(ctx.company_id));
   const existingProducts = useQuery({ ...productsQuery(ctx.company_id), enabled: !product });
+  const allocationBase = useQuery(allocationBaseQuery(ctx.company_id));
+  const [shareLoaded, setShareLoaded] = useState(false);
+  useEffect(() => {
+    if (shareLoaded || !allocationBase.data) return;
+    setShareLoaded(true);
+    if (!product) return;
+    const manual = allocationBase.data.manualShares.get(product.id);
+    if (manual != null)
+      setForm((f) => ({ ...f, expense_share_percent: String(manual).replace(".", ",") }));
+  }, [allocationBase.data, product, shareLoaded]);
   const nextCode = (() => {
     const codes = (existingProducts.data ?? [])
       .map((item) => Number(item.internal_code))
@@ -295,6 +308,40 @@ export function ProductEditor({
           navigate({ to: "/produtos/$id", params: { id } });
           return;
         }
+      }
+      // Percentual manual de rateio dos custos fixos (vazio = automático).
+      try {
+        const profile = businessData.data?.profile;
+        const overrides =
+          profile?.feature_overrides && typeof profile.feature_overrides === "object"
+            ? { ...(profile.feature_overrides as Record<string, unknown>) }
+            : {};
+        const shares =
+          overrides["expense_shares"] &&
+          typeof overrides["expense_shares"] === "object" &&
+          !Array.isArray(overrides["expense_shares"])
+            ? { ...(overrides["expense_shares"] as Record<string, unknown>) }
+            : {};
+        const shareValue = form.expense_share_percent.trim()
+          ? parseMoney(form.expense_share_percent)
+          : null;
+        if (shareValue == null) delete shares[id];
+        else shares[id] = Math.min(100, Math.max(0, shareValue));
+        overrides["expense_shares"] = shares;
+        const { error: shareError } = await supabase
+          .from("company_business_profiles")
+          .upsert({
+            company_id: ctx.company_id,
+            segment_id: profile?.segment_id ?? "mercadinho",
+            custom_name: profile?.custom_name ?? null,
+            feature_overrides: overrides as NonNullable<Json>,
+            label_overrides: profile?.label_overrides ?? {},
+          });
+        if (shareError) throw shareError;
+      } catch (shareError) {
+        toast.error(
+          `Produto salvo, mas o percentual de rateio não foi salvo: ${errMsg(shareError)}`,
+        );
       }
       if (product?.photo_path && product.photo_path !== photo_path)
         await supabase.storage.from("product-photos").remove([product.photo_path]);
@@ -592,7 +639,8 @@ export function ProductEditor({
             tax={form.pricing_tax_percent}
             usesDefaultTax={form.uses_default_tax}
             onUsesDefaultTax={(v) => setForm((f) => ({ ...f, uses_default_tax: v }))}
-            onUnits={(v) => setForm((f) => ({ ...f, expected_monthly_units: v }))}
+            expenseShare={form.expense_share_percent}
+            onExpenseShare={(v) => setForm((f) => ({ ...f, expense_share_percent: v }))}
             onTax={(v) => setForm((f) => ({ ...f, pricing_tax_percent: v }))}
           />
         </fieldset>
