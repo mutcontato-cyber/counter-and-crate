@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { allocationWeight, effectiveUnits, expenseShares } from './product-profit';
+import { effectiveUnits, expenseShares, productValueWeight } from './product-profit';
 export const expensesQuery = (companyId: string) => queryOptions({ queryKey: ['recurring-expenses', companyId], queryFn: async () => {
   const { data, error } = await supabase.from('recurring_expenses').select('*').eq('company_id', companyId).order('name');
   if (error) throw error;
@@ -67,7 +67,7 @@ export const allocationBaseQuery = (companyId: string) => queryOptions({ queryKe
   const stock = new Map<string, number>();
   for (const r of stockRows) stock.set(r.product_id, (stock.get(r.product_id) ?? 0) + Number(r.quantity));
   const weights = new Map<string, number>(); let total = 0;
-  for (const r of products) { const w = allocationWeight(true, costs.get(r.id), effectiveUnits(stock.get(r.id), r.expected_monthly_units == null ? null : Number(r.expected_monthly_units))); weights.set(r.id, w); total += w; }
+  for (const r of products) { const w = productValueWeight(true, costs.get(r.id), effectiveUnits(stock.get(r.id), r.expected_monthly_units == null ? null : Number(r.expected_monthly_units))); weights.set(r.id, w); total += w; }
   const manualShares = manualExpenseShares(profile.data?.feature_overrides);
   const shares = expenseShares(weights, manualShares);
   return { total, weights, stock, count: products.length, manualShares, shares };

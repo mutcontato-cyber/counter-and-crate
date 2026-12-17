@@ -222,6 +222,18 @@ export function ProductEditor({
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!can(ctx.roles, "manage_master")) return;
+    if (form.expense_share_percent.trim()) {
+      const mine = parseMoney(form.expense_share_percent);
+      const others = [...(allocationBase.data?.manualShares ?? new Map())]
+        .filter(([id]) => id !== product?.id)
+        .reduce((sum, [, percent]) => sum + percent, 0);
+      if (mine < 0 || mine > 100 || others + mine > 100.0001) {
+        toast.error(
+          `Os percentuais manuais de rateio somariam ${(others + mine).toFixed(1).replace(".", ",")}%, acima de 100%. Reduza o percentual deste produto (os demais já têm ${others.toFixed(1).replace(".", ",")}%).`,
+        );
+        return;
+      }
+    }
     setBusy(true);
     let uploaded: string | null = null;
     let productSaved = false;
@@ -641,6 +653,7 @@ export function ProductEditor({
             onUsesDefaultTax={(v) => setForm((f) => ({ ...f, uses_default_tax: v }))}
             expenseShare={form.expense_share_percent}
             onExpenseShare={(v) => setForm((f) => ({ ...f, expense_share_percent: v }))}
+            onUnits={(v) => setForm((f) => ({ ...f, expected_monthly_units: v }))}
             onTax={(v) => setForm((f) => ({ ...f, pricing_tax_percent: v }))}
           />
         </fieldset>

@@ -115,7 +115,7 @@ function Produtos() {
             <TableHeader><TableRow>
               <TableHead>Código</TableHead><TableHead>Descrição</TableHead><TableHead className="hidden md:table-cell">Categoria</TableHead>
               <TableHead className="text-right">Preço</TableHead>
-              {isOwner && <><TableHead className="text-right">Custo compra</TableHead><TableHead className="text-right">Rateio/mês</TableHead><TableHead className="text-right">Custo total/un.</TableHead><TableHead className="text-right">Imposto</TableHead><TableHead className="text-right">Lucro/un.</TableHead><TableHead className="text-right">Preço mínimo</TableHead><TableHead className="text-right">Preço sugerido</TableHead><TableHead className="text-right">Margem</TableHead></>}
+              {isOwner && <><TableHead className="text-right">Custo compra</TableHead><TableHead className="text-right">Rateio/mês</TableHead><TableHead className="text-right">Custo total/un.</TableHead><TableHead className="text-right">Imposto</TableHead><TableHead className="text-right">Lucro bruto/un.</TableHead><TableHead className="text-right">Preço mínimo</TableHead><TableHead className="text-right">Preço sugerido</TableHead><TableHead className="text-right">Margem bruta</TableHead></>}
               <TableHead className="text-right">Mín.</TableHead><TableHead />
             </TableRow></TableHeader>
             <TableBody>
@@ -135,7 +135,7 @@ function Produtos() {
                       <TableCell className="tabular text-right">{ready ? <>{brl(result.monthlyShare)}<div className="text-xs text-muted-foreground">{result.sharePercent.toFixed(1)}%</div></> : '—'}</TableCell>
                       <TableCell className="tabular text-right">{ready && result.totalCost != null ? brl(result.totalCost) : '—'}</TableCell>
                       <TableCell className="tabular text-right">{effectiveTax(p.uses_default_tax, settings.data?.defaultTax ?? 0, p.pricing_tax_percent)}%</TableCell>
-                      <TableCell className={`tabular text-right ${result.profit != null && result.profit < 0 ? 'text-destructive' : ''}`}>{ready && result.profit != null ? brl(result.profit) : '—'}</TableCell>
+                      <TableCell className={`tabular text-right ${result.grossProfit != null && result.grossProfit < 0 ? 'text-destructive' : ''}`}>{ready && result.grossProfit != null ? brl(result.grossProfit) : '—'}</TableCell>
                       <TableCell className="tabular text-right">{ready && result.breakEven != null ? brl(result.breakEven) : '—'}</TableCell>
                       <TableCell className="tabular text-right">{ready && result.suggestedPrice != null ? <>{brl(result.suggestedPrice)}<div className="text-xs text-muted-foreground">{p.target_margin_percent}%</div></> : '—'}</TableCell>
                       <TableCell className={`tabular text-right ${margin != null && margin < 10 ? "text-destructive" : ""}`}>{margin != null ? `${margin.toFixed(1)}%` : "—"}</TableCell></>}

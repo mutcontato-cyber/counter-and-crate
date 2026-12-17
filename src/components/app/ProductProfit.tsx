@@ -9,6 +9,7 @@ import {
   effectiveUnits,
   effectiveTax,
   expenseShares,
+  productValueWeight,
 } from "@/lib/product-profit";
 import { brl, qty } from "@/lib/format";
 import { Input } from "@/components/ui/input";
@@ -33,6 +34,7 @@ type Props = {
   /** Percentual manual de rateio dos custos fixos; vazio = automático. */
   expenseShare: string;
   onExpenseShare: (v: string) => void;
+  onUnits: (v: string) => void;
   onTax: (v: string) => void;
   onUsesDefaultTax: (v: boolean) => void;
 };
@@ -100,6 +102,7 @@ export function ProductProfit({
   usesDefaultTax,
   expenseShare,
   onExpenseShare,
+  onUnits,
   onTax,
   onUsesDefaultTax,
 }: Props) {
@@ -123,13 +126,18 @@ export function ProductProfit({
   const shareFor = (nextCost: number | null, manualShare: number | null) => {
     const weights = new Map(base.data?.weights ?? []);
     const key = productId ?? "__novo__";
-    weights.set(key, allocationWeight(active, nextCost, u));
+    weights.set(key, productValueWeight(active, nextCost, u));
     const manual = new Map(base.data?.manualShares ?? []);
     if (manualShare != null) manual.set(key, manualShare);
     else manual.delete(key);
     return expenseShares(weights, manual).get(key) ?? 0;
   };
   const manualShare = parseNumber(expenseShare);
+  const othersManualTotal = [...(base.data?.manualShares ?? new Map())]
+    .filter(([id]) => id !== productId)
+    .reduce((sum, [, percent]) => sum + percent, 0);
+  const manualOverflow =
+    manualShare != null && othersManualTotal + manualShare > 100.0001;
   const sharePercent = shareFor(c, manualShare);
   const result = calculateProductProfit({
     monthlyExpenses: total,
@@ -199,15 +207,8 @@ export function ProductProfit({
     }
   };
   const handleExpenseShare = (value: string) => {
+    // Rateio é análise gerencial: mudar o percentual nunca muda preço nem margem.
     onExpenseShare(value);
-    const nextShare = parseNumber(value);
-    if (c == null) return;
-    if (parseNumber(margin) != null) {
-      const suggested = compute({ expenseShare: nextShare }).suggestedPrice;
-      if (suggested != null) onPrice(String(suggested));
-    } else if (salePrice > 0) {
-      syncMarginFromPrice(compute({ expenseShare: nextShare }));
-    }
   };
   const handleTax = (value: string) => {
     onTax(value);
@@ -220,26 +221,25 @@ export function ProductProfit({
   // Com rateio de despesas mostramos o lucro líquido estimado; sem ele
   // (produto novo, sem estoque nem previsão) mostramos o ganho da venda
   // antes das despesas da loja, em vez de deixar o campo vazio.
-  const gain = result.profit ?? result.grossProfit;
-  const gainMargin = result.profit != null ? result.margin : result.grossMargin;
+  const gain = result.grossProfit;
+  const gainMargin = result.grossMargin;
   const loss = gain != null && gain < 0;
   const thin = !loss && gainMargin != null && gainMargin < 10;
   const breakdown = hasSale
     ? [
-        { label: `Custo de compra (${salePrice > 0 ? (((c ?? 0) / salePrice) * 100).toFixed(0) : 0}% do preço)`, value: c ?? 0, className: "bg-muted-foreground/50" },
+        { label: `Custo do produto (${(((c ?? 0) / salePrice) * 100).toFixed(0)}% do preço)`, value: c ?? 0, className: "bg-muted-foreground/50" },
         ...(result.tax > 0
           ? [{ label: `Imposto (${taxPercent}%)`, value: result.tax, className: "bg-warning" }]
           : []),
-        ...(result.overhead != null && result.overhead > 0
-          ? [{ label: `Custos fixos (rateio de ${formatPercent(sharePercent)}%)`, value: result.overhead, className: "bg-chart-4" }]
-          : []),
         {
-          label: loss ? "Prejuízo" : "Seu lucro",
+          label: loss ? "Prejuízo bruto" : "Lucro bruto",
           value: Math.abs(gain ?? 0),
           className: loss ? "bg-destructive" : "bg-success",
         },
       ]
     : [];
+  const contribution = result.contributionPerUnit;
+  const resultAfter = result.resultAfterFixedCosts;
 
   return (
     <section className="min-w-0">
@@ -337,35 +337,76 @@ export function ProductProfit({
           )}
         </div>
         <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <Label htmlFor="expense-share">Rateio dos custos fixos (%)</Label>
-            {manualShare != null ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="h-7 px-2 text-xs"
-                onClick={() => handleExpenseShare("")}
-              >
-                Voltar ao automático
-              </Button>
-            ) : (
-              <span className="text-xs text-muted-foreground">automático</span>
-            )}
+          <Label>Participação nos custos fixos</Label>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Modo de rateio">
+            <Button
+              type="button"
+              size="sm"
+              variant={manualShare == null ? "default" : "outline"}
+              onClick={() => handleExpenseShare("")}
+            >
+              Automático
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={manualShare != null && manualShare > 0 ? "default" : "outline"}
+              onClick={() => handleExpenseShare(expenseShare.trim() && manualShare ? expenseShare : formatPercent(sharePercent))}
+            >
+              Percentual manual
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={manualShare === 0 ? "default" : "outline"}
+              onClick={() => handleExpenseShare("0")}
+            >
+              Não participa (0%)
+            </Button>
           </div>
-          <Input
-            id="expense-share"
-            inputMode="decimal"
-            className="tabular"
-            placeholder={formatPercent(sharePercent)}
-            value={expenseShare}
-            onChange={(e) => handleExpenseShare(e.target.value)}
-          />
+          {manualShare != null && manualShare > 0 && (
+            <div className="relative max-w-40">
+              <Input
+                id="expense-share"
+                aria-label="Percentual manual de rateio"
+                inputMode="decimal"
+                className="pr-8 tabular"
+                value={expenseShare}
+                onChange={(e) => handleExpenseShare(e.target.value)}
+              />
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
+            </div>
+          )}
+          {manualOverflow && (
+            <p className="text-xs font-medium text-destructive">
+              Os percentuais manuais somam {(othersManualTotal + (manualShare ?? 0)).toFixed(1).replace(".", ",")}%, acima de 100%. Reduza para salvar — os outros produtos já têm {othersManualTotal.toFixed(1).replace(".", ",")}% manual.
+            </p>
+          )}
           <p className="text-xs text-muted-foreground">
-            {total > 0
-              ? `Este produto carrega ${formatPercent(sharePercent)}% dos ${brl(total)} de custos fixos do mês = ${brl(result.monthlyShare)}/mês${result.overhead != null ? `, ou ${brl(result.overhead)} em cada venda repassado ao cliente` : ""}. Quem não tem percentual manual divide o restante automaticamente conforme o valor de cada produto.`
-              : "Cadastre os custos fixos em Custos mensais para ratear entre os produtos. Quem não tem percentual manual divide o restante automaticamente."}
+            {manualShare === 0
+              ? "Fora do rateio: R$ 0,00/mês de custos fixos, mesmo com os demais no automático."
+              : total > 0
+                ? `${formatPercent(sharePercent)}% dos ${brl(total)} de custos fixos do mês = ${brl(result.monthlyShare)}/mês${manualShare == null ? " (automático, conforme o valor do produto; os manuais saem da divisão e o restante é repartido)" : " (manual)"}. O rateio não muda o preço: ele mostra quanto do lucro ajuda a pagar a loja.`
+                : "Cadastre os custos fixos em Custos mensais para ratear entre os produtos."}
           </p>
+          <div className="max-w-56 space-y-1.5 pt-1">
+            <Label htmlFor="monthly-units" className="text-xs text-muted-foreground">
+              Vendas previstas por mês (un.)
+            </Label>
+            <Input
+              id="monthly-units"
+              inputMode="decimal"
+              placeholder={stock > 0 ? `estoque atual: ${qty(stock)}` : "Ex.: 100"}
+              className="tabular"
+              value={units}
+              onChange={(e) => onUnits(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">
+              {stock > 0 && !units.trim()
+                ? `Sem previsão, usamos o estoque atual (${qty(stock)} un.) para estimar a contribuição por venda.`
+                : "Usada só para estimar a contribuição por venda: valor mensal ÷ quantidade."}
+            </p>
+          </div>
         </div>
         <div className="space-y-2">
           <Label>Custo de compra no preço</Label>
@@ -413,11 +454,7 @@ export function ProductProfit({
                 ) : (
                   <TrendingUp className="size-4 text-success" />
                 )}
-                {loss
-                  ? "Você perde em cada venda"
-                  : result.profit != null
-                    ? "Você ganha em cada venda"
-                    : "Você ganha em cada venda (antes das despesas da loja)"}
+                {loss ? "Prejuízo bruto em cada venda" : "Lucro bruto em cada venda"}
               </p>
               <p
                 className={cn(
@@ -434,10 +471,10 @@ export function ProductProfit({
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
                 {loss
-                  ? "O preço não cobre custo, imposto e despesas. Aumente o preço ou renegocie o custo."
+                  ? "O preço não cobre custo e imposto. Aumente o preço ou renegocie o custo."
                   : thin
                     ? "Margem apertada: qualquer desconto ou aumento de custo vira prejuízo."
-                    : "Margem saudável para este item."}
+                    : "Antes da contribuição aos custos fixos da loja."}
                 {result.markup != null &&
                   ` Markup sobre o custo: ${result.markup.toFixed(0)}%.`}
               </p>
@@ -472,7 +509,7 @@ export function ProductProfit({
               {result.monthlyProfit != null && u != null && (
                 <div className="col-span-2">
                   <dt className="text-muted-foreground">
-                    Vendendo {qty(u)} un. no mês, lucro estimado de
+                    Vendendo {qty(u)} un. no mês, resultado após custos fixos de
                   </dt>
                   <dd className="mt-0.5 text-lg font-semibold tabular">
                     {brl(result.monthlyProfit)}
@@ -483,7 +520,7 @@ export function ProductProfit({
           </div>
 
           <div className="mt-5">
-            <p className="mb-2 text-sm font-medium">Para onde vai cada venda de {brl(salePrice)}</p>
+            <p className="mb-2 text-sm font-medium">Para onde vai o dinheiro desta venda de {brl(salePrice)}</p>
             <div
               className="flex h-4 w-full overflow-hidden rounded-full bg-muted"
               role="img"
@@ -512,6 +549,108 @@ export function ProductProfit({
               ))}
             </ul>
           </div>
+
+          <div className="mt-5 grid gap-3 sm:grid-cols-3">
+            <div className="rounded-lg border bg-background/60 p-4">
+              <p className="text-sm text-muted-foreground">Lucro bruto por venda</p>
+              <p className={cn("mt-1 text-xl font-bold tabular", loss && "text-destructive")}>
+                {gain == null ? "—" : brl(gain)}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Preço − custo − imposto{gainMargin != null ? ` (${gainMargin.toFixed(1).replace(".", ",")}% do preço)` : ""}.
+              </p>
+            </div>
+            <div className="rounded-lg border bg-background/60 p-4">
+              <p className="text-sm text-muted-foreground">
+                Contribuição aos custos fixos por venda
+              </p>
+              <p className="mt-1 text-xl font-bold tabular">
+                {manualShare === 0
+                  ? brl(0)
+                  : contribution == null
+                    ? "—"
+                    : brl(contribution)}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {manualShare === 0
+                  ? "Produto fora do rateio (0%)."
+                  : contribution == null
+                    ? `${brl(result.monthlyShare)}/mês atribuídos (${formatPercent(sharePercent)}%). Falta a quantidade de vendas para calcular por unidade — informe as vendas previstas por mês acima.`
+                    : `${brl(result.monthlyShare)}/mês (${formatPercent(sharePercent)}% de ${brl(total)}) ÷ ${qty(u ?? 0)} un./mês.`}
+              </p>
+            </div>
+            <div className="rounded-lg border bg-background/60 p-4">
+              <p className="text-sm text-muted-foreground">
+                Resultado após a contribuição
+              </p>
+              <p
+                className={cn(
+                  "mt-1 text-xl font-bold tabular",
+                  resultAfter != null && resultAfter < 0 && "text-destructive",
+                )}
+              >
+                {manualShare === 0
+                  ? gain == null
+                    ? "—"
+                    : brl(gain)
+                  : resultAfter == null
+                    ? "—"
+                    : brl(resultAfter)}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {manualShare === 0
+                  ? "Sem desconto de custos fixos neste produto."
+                  : resultAfter == null
+                    ? "Aparece quando houver quantidade de vendas para estimar."
+                    : "O que sobra do lucro depois de ajudar a pagar a loja."}
+              </p>
+            </div>
+          </div>
+
+          {!loss && gain != null && gain > 0 && contribution != null && contribution > 0 && (
+            <div className="mt-5">
+              <p className="mb-2 text-sm font-medium">
+                Dentro do lucro bruto de {brl(gain)}
+              </p>
+              <div
+                className="flex h-4 w-full overflow-hidden rounded-full bg-muted"
+                role="img"
+                aria-label={`Custos fixos: ${brl(Math.min(contribution, gain))}, sobra: ${brl(Math.max(0, gain - contribution))}`}
+              >
+                <div
+                  className="bg-chart-4"
+                  style={{ width: `${Math.min(100, (contribution / gain) * 100)}%` }}
+                />
+                <div
+                  className="bg-success"
+                  style={{ width: `${Math.max(0, 100 - (contribution / gain) * 100)}%` }}
+                />
+              </div>
+              <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
+                <li className="flex items-center gap-2">
+                  <span className="size-2.5 rounded-full bg-chart-4" />
+                  <span className="text-muted-foreground">Vai para os custos fixos</span>
+                  <strong className="font-medium tabular">{brl(contribution)}</strong>
+                  <span className="text-muted-foreground tabular">
+                    ({((contribution / gain) * 100).toFixed(0)}% do lucro)
+                  </span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="size-2.5 rounded-full bg-success" />
+                  <span className="text-muted-foreground">Sobra depois da contribuição</span>
+                  <strong className="font-medium tabular">
+                    {brl(Math.max(0, gain - contribution))}
+                  </strong>
+                </li>
+              </ul>
+              {contribution > gain && (
+                <p className="mt-2 text-sm font-medium text-destructive">
+                  A contribuição por venda passa do lucro bruto: este produto, sozinho, não
+                  cobre a parte dos custos fixos atribuída a ele.
+                </p>
+              )}
+            </div>
+          )}
         </div>
       )}
 

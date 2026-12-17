@@ -6,8 +6,8 @@ it('allocates expenses proportionally to purchase cost', () => {
   expect(calculateProductProfit(base).monthlyShare).toBe(100);
   expect(calculateProductProfit({ ...base, purchaseCost: 30 }).monthlyShare).toBe(300);
 });
-it('computes per-unit overhead, tax and profit', () => { expect(calculateProductProfit(base)).toMatchObject({ overhead: 1, tax: 2, totalCost: 13, profit: 7, margin: 35, breakEven: 12.23 }); });
-it('suggests a price for the product own target margin', () => { expect(calculateProductProfit({ ...base, targetMarginPercent: 20 }).suggestedPrice).toBe(15.72); });
+it('computes per-unit overhead, tax and profit', () => { expect(calculateProductProfit(base)).toMatchObject({ overhead: 1, tax: 2, totalCost: 13, profit: 7, grossProfit: 8, margin: 40, breakEven: 11.12 }); });
+it('suggests a price for the product own target margin', () => { expect(calculateProductProfit({ ...base, targetMarginPercent: 20 }).suggestedPrice).toBe(14.29); }); // rateio não entra no preço
 it('shows loss when price does not cover costs', () => { expect(calculateProductProfit({ ...base, salePrice: 10 }).profit).toBe(-2); });
 it('does not invent quantity or cost', () => { expect(calculateProductProfit({ ...base, units: null }).profit).toBeNull(); expect(calculateProductProfit({ ...base, purchaseCost: null }).profit).toBeNull(); });
 it('inactive products receive no allocation', () => { expect(allocationWeight(false, 10, 100)).toBe(0); expect(calculateProductProfit({ ...base, active: false }).monthlyShare).toBe(0); });
@@ -52,4 +52,16 @@ it('uses the resolved share percent in the profit calculation', () => {
   expect(r.sharePercent).toBe(50);
   expect(r.monthlyShare).toBe(200);
   expect(r.overhead).toBe(2);
+});
+
+it('forms the price from cost, tax and margin only (spec example)', () => {
+  const r = calculateProductProfit({ ...base, taxPercent: 0, targetMarginPercent: 20, salePrice: 12.5 });
+  expect(r.suggestedPrice).toBe(12.5);
+  expect(r.grossProfit).toBe(2.5);
+  expect(r.margin).toBe(20);
+});
+it('zero percent manual stays out of the allocation', () => {
+  const shares = expenseShares(new Map([['a', 100], ['b', 100]]), new Map([['a', 0]]));
+  expect(shares.get('a')).toBe(0);
+  expect(shares.get('b')).toBe(100);
 });

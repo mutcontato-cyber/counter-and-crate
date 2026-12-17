@@ -4,6 +4,16 @@ export function allocationWeight(active: boolean, cost: number | null | undefine
 }
 
 /**
+ * Peso do produto no rateio automático: valor mensal estimado
+ * (custo × quantidade). Sem quantidade conhecida, vale o custo unitário,
+ * para o produto não ficar com 0% só por ainda não ter estoque/venda.
+ */
+export function productValueWeight(active: boolean, cost: number | null | undefined, units: number | null | undefined) {
+  if (!active || cost == null || cost <= 0) return 0;
+  return cost * (units != null && units > 0 ? units : 1);
+}
+
+/**
  * Percentual de rateio dos custos fixos de cada produto.
  * Quem tem percentual manual fica com ele; o que sobra de 100% é dividido
  * entre os demais conforme o valor de cada um (custo × quantidade) — ou em
@@ -69,16 +79,14 @@ export function calculateProductProfit(input: {
   const tax = (input.salePrice * input.taxPercent) / 100;
   const totalCost =
     input.purchaseCost == null || overhead == null ? null : input.purchaseCost + overhead + tax;
+  // Resultado depois da contribuição aos custos fixos. O rateio é análise
+  // gerencial: nunca entra na formação do preço de venda.
   const profit = totalCost == null ? null : input.salePrice - totalCost;
-  // Sem rateio de despesas (produto novo), o preço da margem considera só
-  // custo + imposto, igual à visão de ganho antes das despesas da loja.
   const priceFor = (margin: number) =>
     input.purchaseCost == null || input.taxPercent + margin >= 100
       ? null
       : Math.ceil(
-          ((input.purchaseCost + (overhead ?? 0)) / (1 - (input.taxPercent + margin) / 100)) *
-            100 -
-            1e-8,
+          (input.purchaseCost / (1 - (input.taxPercent + margin) / 100)) * 100 - 1e-8,
         ) / 100;
   const m = input.targetMarginPercent;
   // Visão da venda em si, disponível mesmo sem rateio de despesas (produto
@@ -95,7 +103,11 @@ export function calculateProductProfit(input: {
     profit,
     breakEven: priceFor(0),
     suggestedPrice: m == null ? null : priceFor(m),
-    margin: profit == null || input.salePrice <= 0 ? null : (profit / input.salePrice) * 100,
+    // Margem de lucro sobre o preço, antes da contribuição aos custos fixos.
+    margin:
+      grossProfit == null || input.salePrice <= 0 ? null : (grossProfit / input.salePrice) * 100,
+    contributionPerUnit: overhead,
+    resultAfterFixedCosts: profit,
     grossProfit,
     grossMargin:
       grossProfit == null || input.salePrice <= 0 ? null : (grossProfit / input.salePrice) * 100,
