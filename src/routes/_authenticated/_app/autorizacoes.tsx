@@ -38,6 +38,7 @@ function Autorizacoes() {
   const { confirm, dialog } = useConfirmIdentity();
 
   const list = useQuery({
+    refetchInterval: 5000,
     queryKey: ["authorizations", ctx.company_id, tab],
     queryFn: async () => {
       let q = supabase.from("authorization_requests").select("*").eq("company_id", ctx.company_id).order("requested_at", { ascending: false }).limit(200);

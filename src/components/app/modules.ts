@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, ScanBarcode, Users, ShieldCheck, Package, Boxes, ClipboardList, ShieldAlert, ShoppingCart,
   Truck, FileText, Wallet, CreditCard, Percent, Tags, BadgePercent, LineChart, Contact, Target, FileBarChart,
-  Bot, Store, Settings, History, type LucideIcon,
+  Bot, Store, Settings, History, Monitor, type LucideIcon,
 } from "lucide-react";
 import type { Capability } from "@/lib/roles";
 
@@ -10,6 +10,7 @@ export type ModuleDef = { label: string; icon: LucideIcon; to?: string; slug?: s
 export const MODULES: ModuleDef[] = [
   { label: "Dashboard", icon: LayoutDashboard, to: "/painel" },
   { label: "Frente de caixa", icon: ScanBarcode, to: "/pdv", cap: "operate_pos" },
+  { label: "Monitorar caixas", icon: Monitor, to: "/pdv", cap: "approve" },
   { label: "Funcionários", icon: Users, to: "/funcionarios", cap: "manage_employees" },
   { label: "Autorizações", icon: ShieldCheck, to: "/autorizacoes" },
   { label: "Produtos", icon: Package, to: "/produtos" },
@@ -38,7 +39,7 @@ export const MODULES: ModuleDef[] = [
 
 export type NavigationGroup = { label: string; icon: LucideIcon; labels: string[]; to?: string };
 export const NAV_GROUPS: NavigationGroup[] = [
-  { label: "Operação", icon: ScanBarcode, labels: ["Frente de caixa", "Autorizações"] },
+  { label: "Operação", icon: ScanBarcode, labels: ["Frente de caixa", "Monitorar caixas", "Autorizações"] },
   { label: "Produtos e estoque", icon: Package, labels: ["Produtos", "Estoque", "Inventários", "Prevenção de perdas"] },
   { label: "Compras", icon: ShoppingCart, labels: ["Compras", "Notas fiscais de entrada", "Fornecedores"] },
   { label: "Financeiro", icon: Wallet, to: "/financeiro", labels: ["Análise financeira", "Custos mensais", "Fiado e valores a receber", "Central de Pagamentos", "Auditoria de taxas"] },

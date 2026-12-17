@@ -79,6 +79,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         );
         const cls = "flex items-center gap-3 rounded-md px-3 py-2 text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground";
         const active = "bg-sidebar-accent text-sidebar-accent-foreground font-semibold";
+        if(m.label==="Monitorar caixas") return <Link key={m.label} to="/pdv" search={{view:"monitoramento",resource:"",page:0,caixa:"",operator:"",action:"",status:"",from:"",to:""}} className={cls} onClick={()=>setOpen(false)}>{inner}</Link>;
         if(m.label==="Clientes") return <Link key={m.label} to="/pdv" search={{view:"cadastros",resource:"customer",page:0,caixa:"",operator:"",action:"",status:"",from:"",to:""}} className={cls} onClick={()=>setOpen(false)}>{inner}</Link>;
         return m.to ? (
           <Link key={m.label} to={m.to} onClick={() => setOpen(false)} className={cls} activeProps={{ className: active }}>{inner}</Link>
