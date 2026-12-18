@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ADJUSTMENT_TYPES, adjustmentValue } from "@/lib/business";
-import { cartTotals, type PdvCart } from "@/lib/pdv-model";
-import { brl } from "@/lib/format";
+import type { PdvCart } from "@/lib/pdv-model";
+import { brl, qty } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,7 +23,7 @@ export function AdjustmentForm({
   const item = cart.items.find((i) => i.id === itemId);
   const original = item
     ? Math.round(item.quantity * item.unit_price * 100) / 100 - item.discount
-    : cartTotals(cart.items, cart.discount, cart.surcharge).subtotal - cart.discount;
+    : 0;
   let final: number | null = null;
   try {
     if (value !== "") final = adjustmentValue(original, type, Number(value));
@@ -45,9 +45,10 @@ export function AdjustmentForm({
     >
       <fieldset disabled={busy} className="space-y-4">
         <div>
-          <Label htmlFor="adjust-item">Produto, serviço ou atendimento</Label>
+          <Label htmlFor="adjust-item">Produto do desconto</Label>
           <select
             id="adjust-item"
+            required
             className="mt-1 h-10 w-full rounded-md border bg-background px-3"
             value={itemId}
             onChange={(e) => {
@@ -55,17 +56,29 @@ export function AdjustmentForm({
               setValue("");
             }}
           >
-            <option value="">Atendimento inteiro (sem acréscimos)</option>
+            <option value="">Selecione o produto…</option>
             {cart.items.map((i) => (
               <option key={i.id} value={i.id}>
-                {i.description} · {brl(i.quantity * i.unit_price - i.discount)}
+                {i.description} · {qty(i.quantity)} × {brl(i.unit_price)} ={" "}
+                {brl(i.quantity * i.unit_price - i.discount)}
               </option>
             ))}
           </select>
         </div>
-        <p className="rounded-lg bg-muted p-3 text-sm">
-          Valor atual da linha / atendimento: <strong>{brl(original)}</strong>
-        </p>
+        {item ? (
+          <div className="rounded-lg bg-muted p-3 text-sm">
+            <p className="font-semibold">{item.description}</p>
+            <p className="mt-1">
+              {qty(item.quantity)} × {brl(item.unit_price)}
+              {item.discount > 0 ? ` − desconto já aplicado ${brl(item.discount)}` : ""} ={" "}
+              <strong>{brl(original)}</strong>
+            </p>
+          </div>
+        ) : (
+          <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">
+            Selecione o produto para ver o valor e pedir o desconto.
+          </p>
+        )}
         <div>
           <Label htmlFor="adjust-type">Tipo de solicitação</Label>
           <select
@@ -89,8 +102,8 @@ export function AdjustmentForm({
             {type === "percent"
               ? "Percentual de desconto (%)"
               : type === "fixed"
-                ? "Desconto na linha / atendimento (R$)"
-                : "Valor final desejado da linha / atendimento (R$)"}
+                ? "Desconto neste produto (R$)"
+                : "Valor final desejado deste produto (R$)"}
           </Label>
           <Input
             id="adjust-value"
@@ -104,8 +117,14 @@ export function AdjustmentForm({
           />
         </div>
         <p className="text-sm">
-          Valor final solicitado:{" "}
-          <strong>{final !== null ? brl(final) : "Informe um valor válido"}</strong>
+          {final !== null && item ? (
+            <>
+              Desconto pedido: <strong>{brl(original - final)}</strong> · Valor final do
+              produto: <strong>{brl(final)}</strong>
+            </>
+          ) : (
+            "Informe o desconto para ver o valor final."
+          )}
         </p>
         <div>
           <Label htmlFor="adjust-reason">Motivo da solicitação</Label>
@@ -128,10 +147,10 @@ export function AdjustmentForm({
           />
         </div>
         <p className="text-xs text-muted-foreground">
-          Nenhum valor muda antes da aprovação. O desconto da linha é separado do desconto geral já
-          aplicado; confira o total final.
+          Nenhum valor muda antes da aprovação. O administrador vê o produto, o valor e a margem
+          antes de decidir.
         </p>
-        <Button type="submit" className="w-full" disabled={busy || final === null}>
+        <Button type="submit" className="w-full" disabled={busy || final === null || !item}>
           Enviar solicitação de ajuste
         </Button>
       </fieldset>

@@ -188,6 +188,7 @@ function PdvPage() {
   const [productSearch, setProductSearch] = useState("");
   const [modal, setModal] = useState("");
   const [op, setOp] = useState<Operation | null>(null);
+  const [opItemId, setOpItemId] = useState("");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const [nextQty, setNextQty] = useState("1");
@@ -321,6 +322,7 @@ function PdvPage() {
       });
   }, [data.requests, user.id]);
   const showOperation = (action: string, item?: PdvItem) => {
+    setOpItemId("");
     setOp(item ? { action, item } : { action });
     setAmount(
       action === "quantity"
@@ -1113,7 +1115,7 @@ function PdvPage() {
                   .mutateAsync({
                     action: op.action,
                     payload: {
-                      ...(op.item ? { item_id: op.item.id } : {}),
+                      ...(op.item ? { item_id: op.item.id } : opItemId ? { item_id: opItemId } : {}),
                       ...(op.action === "quantity"
                         ? { quantity: Number(amount) }
                         : ["discount", "price", "surcharge", "cash_in", "cash_out"].includes(
@@ -1130,8 +1132,31 @@ function PdvPage() {
             >
               {op.item && (
                 <p className="rounded-lg bg-muted p-3 text-sm">
-                  {op.item.description} · {qty(op.item.quantity)} × {brl(op.item.unit_price)}
+                  {op.item.description} · {qty(op.item.quantity)} × {brl(op.item.unit_price)} ={" "}
+                  {brl(op.item.quantity * op.item.unit_price - op.item.discount)}
                 </p>
+              )}
+              {op.action === "discount" && !op.item && cart && (
+                <div>
+                  <Label htmlFor="op-item">Produto do desconto</Label>
+                  <select
+                    id="op-item"
+                    required={!supervisor}
+                    className="mt-1 h-10 w-full rounded-md border bg-background px-3"
+                    value={opItemId}
+                    onChange={(e) => setOpItemId(e.target.value)}
+                  >
+                    <option value="">
+                      {supervisor ? "Atendimento inteiro" : "Selecione o produto…"}
+                    </option>
+                    {cart.items.map((i) => (
+                      <option key={i.id} value={i.id}>
+                        {i.description} · {qty(i.quantity)} × {brl(i.unit_price)} ={" "}
+                        {brl(i.quantity * i.unit_price - i.discount)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               )}
               {["discount", "price", "surcharge", "cash_in", "cash_out", "quantity"].includes(
                 op.action,
