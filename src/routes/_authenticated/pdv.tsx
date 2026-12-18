@@ -222,7 +222,11 @@ function PdvPage() {
   const [method, setMethod] = useState<SalePayMethod>("dinheiro");
   const [creditCustomer, setCreditCustomer] = useState("");
   const [standbyName, setStandbyName] = useState("");
-  const [creditDue, setCreditDue] = useState("");
+  const [creditDue, setCreditDue] = useState(() => {
+    const now = new Date();
+    const due = new Date(now.getFullYear(), now.getMonth() + 1, 5);
+    return due.toISOString().slice(0, 10);
+  });
   const [paymentAmount, setPaymentAmount] = useState("");
   const [receiptId, setReceiptId] = useState("");
   const [cfg, setCfg] = useState({
@@ -401,7 +405,7 @@ function PdvPage() {
       if (e.key === "F4" && cart?.items.length && !blocked) showOperation("discount");
       if (e.key === "F5") startPayment();
       if (e.key === "F6")
-        navigate({ search: (p) => ({ ...p, view: "cadastros", resource: "customer" }) });
+        if (supervisor) navigate({ search: (p) => ({ ...p, view: "cadastros", resource: "customer" }) });
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
@@ -499,7 +503,7 @@ function PdvPage() {
   }, [data.requests, supervisor]);
   const view =
     ["venda", "monitoramento", "solicitacoes", "historico", "cadastros"].includes(search.view) &&
-    (supervisor || search.view === "venda" || search.view === "cadastros")
+    (supervisor || search.view === "venda")
       ? search.view
       : "venda";
   return (
@@ -587,12 +591,13 @@ function PdvPage() {
                 ]
               : []),
             ...(supervisor ? [{ id: "historico", label: "Histórico", icon: History }] : []),
-            ...(business.features.customers ||
-            business.features.professionals ||
-            business.features.vehicles ||
-            business.features.pets ||
-            business.features.appointments ||
-            business.features.work_orders
+            ...(supervisor &&
+            (business.features.customers ||
+              business.features.professionals ||
+              business.features.vehicles ||
+              business.features.pets ||
+              business.features.appointments ||
+              business.features.work_orders)
               ? [{ id: "cadastros", label: "Cadastros e agenda", icon: Plus }]
               : []),
           ].map((tab) => (

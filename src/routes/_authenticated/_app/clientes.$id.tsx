@@ -1,13 +1,18 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { useCompany } from "@/hooks/use-company";
+import { companyQuery, useCompany } from "@/hooks/use-company";
 import { CustomerHistory } from "@/components/pdv/CustomerHistory";
 import { PageHeader } from "@/components/app/AppShell";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/_app/clientes/$id")({
+  beforeLoad: async ({ context }) => {
+    const c = await context.queryClient.ensureQueryData(companyQuery);
+    if (!c.roles.some((r) => ["proprietario", "gerente_geral", "fiscal"].includes(r)))
+      throw redirect({ to: "/painel" });
+  },
   head: () => ({
     meta: [
       { title: "Cliente — MutPDV" },
