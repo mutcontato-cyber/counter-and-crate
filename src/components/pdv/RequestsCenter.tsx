@@ -362,7 +362,7 @@ function RequestCard({
               </p>
             </div>
           )}
-          <Label htmlFor={`request-note-preset-${r.id}`}>Justificativa / pedido de esclarecimento</Label>
+          <Label htmlFor={`request-note-preset-${r.id}`}>Justificativa (só para recusar ou pedir esclarecimento)</Label>
           <select
             id={`request-note-preset-${r.id}`}
             className="h-10 w-full rounded-md border bg-background px-3"
@@ -372,15 +372,7 @@ function RequestCard({
               if (e.target.value !== "__custom") setNote(e.target.value);
             }}
           >
-            <option value="">Escolha uma justificativa pronta (opcional)</option>
-            <optgroup label="Para aprovar">
-              <option>Cliente fiel / compra frequente</option>
-              <option>Compra em quantidade</option>
-              <option>Produto em promoção / queima de estoque</option>
-              <option>Preço anunciado ou combinado antes</option>
-              <option>Compensação por problema no atendimento</option>
-              <option>Autorizado pela gerência</option>
-            </optgroup>
+            <option value="">Para aprovar não precisa — escolha só se for recusar</option>
             <optgroup label="Para recusar">
               <option>Desconto acima da margem do produto</option>
               <option>Produto já está em promoção</option>
