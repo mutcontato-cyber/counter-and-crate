@@ -850,10 +850,12 @@ function PdvPage() {
                       </>
                     )}
                   </div>
-                  <p className="mt-5 text-xs text-muted-foreground">
-                    {supervisor ? "F1 Pesquisa · F2 Histórico · F3 Quantidade · F4 Desconto · F5 Pagamento · ESC" : "F1 Pesquisa · F3 Quantidade · F4 Desconto · F5 Pagamento · ESC"}{" "}
-                    Voltar
-                  </p>
+                  {supervisor && (
+                    <p className="mt-5 text-xs text-muted-foreground">
+                      F1 Pesquisa · F2 Histórico · F3 Quantidade · F4 Desconto · F5 Pagamento · ESC
+                      Voltar
+                    </p>
+                  )}
                   {observing && (
                     <div className="mt-5 rounded-xl border bg-card p-4">
                       <h3 className="mb-3 text-sm font-semibold">Últimas ações deste caixa</h3>

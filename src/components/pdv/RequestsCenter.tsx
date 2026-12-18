@@ -210,6 +210,55 @@ function RequestCard({
       qc.invalidateQueries({ queryKey: ["pdv", company] });
     },
   });
+  const relatedSale = data.sales.find(
+    (sale) =>
+      sale.session_id === r.session_id &&
+      sale.status === "finalizada" &&
+      new Date(sale.created_at).getTime() >= new Date(r.requested_at).getTime() - 60000,
+  );
+  const cartStillOpen = cart && cart.sale_token === r.sale_token;
+  const revertDiscount = useMutation({
+    mutationFn: async () => {
+      if (!cart) throw new Error("O caixa desta solicitação não está mais aberto.");
+      const res = await supabase.rpc("pdv_command", {
+        p_session: r.session_id,
+        p_action: "adjustment",
+        p_payload: {
+          item_id: String(item?.["id"] ?? payload["item_id"] ?? ""),
+          adjustment_type: "fixed",
+          value: 0,
+          reason: "Desconto anulado pelo administrador",
+        } as never,
+        p_revision: cart.revision,
+      });
+      if (res.error) throw res.error;
+      const out = res.data as Record<string, unknown> | null;
+      if (out?.["request_id"])
+        throw new Error("O servidor não aplicou a anulação direta neste caixa.");
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["pdv", company] });
+      toast.success("Desconto anulado: o caixa voltou ao valor original");
+    },
+    onError: (e) => toast.error(errMsg(e)),
+  });
+  const cancelSale = useMutation({
+    mutationFn: async () => {
+      if (!relatedSale) throw new Error("Venda finalizada não encontrada para esta solicitação.");
+      const res = await supabase.rpc("pdv_cancel_sale", {
+        p_sale: relatedSale.id,
+        p_reason: "Venda anulada pelo administrador na Central de autorizações",
+      });
+      if (res.error) throw res.error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["pdv", company] });
+      qc.invalidateQueries({ queryKey: ["pdv-history", company] });
+      qc.invalidateQueries({ queryKey: ["stock"] });
+      toast.success("Venda anulada e produtos devolvidos ao estoque");
+    },
+    onError: (e) => toast.error(errMsg(e)),
+  });
   return (
     <article
       data-testid={`request-${r.id}`}
@@ -304,6 +353,45 @@ function RequestCard({
             Responsável: {operatorName(r.decided_by ?? "")} · {dt(r.decided_at)}
           </p>
           <p>Justificativa: {r.decision_note ?? "—"}</p>
+          {allowed && r.action === "adjustment" && ["aprovada", "utilizada"].includes(r.status) && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {cartStillOpen && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={revertDiscount.isPending}
+                  onClick={() => {
+                    if (window.confirm("Anular o desconto? O produto volta ao valor original no caixa."))
+                      revertDiscount.mutate();
+                  }}
+                >
+                  Anular desconto (volta ao valor original)
+                </Button>
+              )}
+              {relatedSale && (
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  disabled={cancelSale.isPending}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `Anular a venda de ${brl(relatedSale.total)}? Os produtos voltam ao estoque.`,
+                      )
+                    )
+                      cancelSale.mutate();
+                  }}
+                >
+                  Anular venda (volta ao estoque)
+                </Button>
+              )}
+              {!cartStillOpen && !relatedSale && (
+                <p className="text-xs text-muted-foreground">
+                  Caixa já fechou esta operação sem finalizar a venda: nada a anular.
+                </p>
+              )}
+            </div>
+          )}
           {r.action === "adjustment" && r.status === "aprovada" && (
             <p>
               Valor final autorizado:{" "}
