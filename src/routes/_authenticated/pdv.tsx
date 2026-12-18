@@ -922,11 +922,11 @@ function PdvPage() {
                       </div>
                       <div className="flex justify-between">
                         <dt>Subtotal</dt>
-                        <dd className="tabular">{brl(totals.subtotal)}</dd>
+                        <dd className="tabular">{brl(totals.grossSubtotal)}</dd>
                       </div>
                       <div className="flex justify-between">
                         <dt>Descontos</dt>
-                        <dd className="tabular text-destructive">− {brl(totals.discount)}</dd>
+                        <dd className="tabular text-destructive">− {brl(totals.totalDiscounts)}</dd>
                       </div>
                       <div className="flex justify-between">
                         <dt>Acréscimos</dt>
@@ -950,6 +950,44 @@ function PdvPage() {
                       <CreditCard /> {business.labels.finish} · F5
                     </Button>
                   </section>
+                  {(() => {
+                    const decisions = data.requests.filter(
+                      (r) =>
+                        r.session_id === session?.id &&
+                        cart &&
+                        r.sale_token === cart.sale_token &&
+                        !ACTIVE_REQUEST_STATUSES.includes(r.status),
+                    );
+                    if (!decisions.length) return null;
+                    return (
+                      <section className="rounded-xl border bg-card p-4">
+                        <p className="text-sm font-semibold">Solicitações desta operação</p>
+                        <ul className="mt-3 space-y-2">
+                          {decisions.map((r) => {
+                            const ok = r.status === "aprovada" || r.status === "utilizada";
+                            return (
+                              <li
+                                key={r.id}
+                                className={`rounded-lg border p-3 text-sm ${
+                                  ok
+                                    ? "border-success/50 bg-success/10"
+                                    : "border-destructive/50 bg-destructive/10"
+                                }`}
+                              >
+                                <p className={`font-semibold ${ok ? "text-success" : "text-destructive"}`}>
+                                  {ACTION_LABELS[r.action] ?? r.action} —{" "}
+                                  {ok ? "aprovada" : r.status}
+                                </p>
+                                {r.decision_note && (
+                                  <p className="mt-1 text-xs text-muted-foreground">{r.decision_note}</p>
+                                )}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </section>
+                    );
+                  })()}
                   <section className="rounded-xl border bg-card p-4 text-xs text-muted-foreground">
                     <p className="font-semibold text-foreground">
                       {observing ? "Acompanhamento ao vivo" : "Operação protegida"}

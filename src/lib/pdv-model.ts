@@ -33,11 +33,16 @@ export function registerIsOccupied(availability: { register_id: string; occupied
   return availability.find((r) => r.register_id === id)?.occupied !== false;
 }
 export function cartTotals(items: PdvItem[], discount = 0, surcharge = 0) {
-  const subtotal = roundMoney(
-    items.reduce((sum, item) => sum + lineTotal(item.unit_price, item.quantity) - item.discount, 0),
+  const grossSubtotal = roundMoney(
+    items.reduce((sum, item) => sum + lineTotal(item.unit_price, item.quantity), 0),
   );
+  const itemDiscounts = roundMoney(items.reduce((sum, item) => sum + item.discount, 0));
+  const subtotal = roundMoney(grossSubtotal - itemDiscounts);
   return {
     subtotal,
+    grossSubtotal,
+    itemDiscounts,
+    totalDiscounts: roundMoney(itemDiscounts + discount),
     discount,
     surcharge,
     total: roundMoney(subtotal - discount + surcharge),
