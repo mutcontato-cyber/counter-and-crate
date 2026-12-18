@@ -305,20 +305,31 @@ function RequestCard({
                 : `Não cabe: faltariam ${brl(Math.abs(analysis.profitAfter))} (prejuízo)`}
             </p>
             <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-md bg-background/70 p-2">
-                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Lucro da venda</p>
-                <p className="mt-1 font-bold tabular">{brl(analysis.profit)}</p>
-              </div>
-              <div className="rounded-md bg-background/70 p-2">
-                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Se aprovar o pedido</p>
-                <p className={`mt-1 font-bold tabular ${analysis.profitAfter < 0 ? "text-destructive" : ""}`}>
-                  {brl(analysis.profitAfter)}
-                </p>
-              </div>
-              <div className="rounded-md bg-background/70 p-2">
-                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Máximo sem prejuízo</p>
-                <p className="mt-1 font-bold tabular">{brl(analysis.maxDiscount)}</p>
-              </div>
+              {[
+                { label: "Lucro da venda", value: analysis.profit, good: analysis.profit >= 0 },
+                {
+                  label: "Se aprovar o pedido",
+                  value: analysis.profitAfter,
+                  good: analysis.profitAfter >= 0,
+                },
+                {
+                  label: "Máximo sem prejuízo",
+                  value: analysis.maxDiscount,
+                  good: analysis.withinMargin,
+                },
+              ].map((box) => (
+                <div
+                  key={box.label}
+                  className={`rounded-md border p-2 ${
+                    box.good
+                      ? "border-success/50 bg-success/15 text-success"
+                      : "border-destructive/50 bg-destructive/15 text-destructive"
+                  }`}
+                >
+                  <p className="text-[11px] uppercase tracking-wide opacity-80">{box.label}</p>
+                  <p className="mt-1 font-bold tabular">{brl(box.value)}</p>
+                </div>
+              ))}
             </div>
             <details className="mt-2 text-xs text-muted-foreground">
               <summary className="cursor-pointer">Como foi calculado</summary>
