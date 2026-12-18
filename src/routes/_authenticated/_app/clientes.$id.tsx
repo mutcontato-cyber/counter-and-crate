@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/_authenticated/_app/clientes/$id")({
   beforeLoad: async ({ context }) => {
     const c = await context.queryClient.ensureQueryData(companyQuery);
-    if (!c.roles.some((r) => ["proprietario", "gerente_geral", "fiscal"].includes(r)))
+    if (!(c.roles ?? []).some((r) => ["proprietario", "gerente_geral", "fiscal"].includes(r)))
       throw redirect({ to: "/painel" });
   },
   head: () => ({
