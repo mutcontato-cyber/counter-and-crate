@@ -1,5 +1,6 @@
 const { app, BrowserWindow, Menu, shell, dialog, session, desktopCapturer } = require("electron");
 const path = require("path");
+const { startScreenTunnel } = require("./screen-tunnel");
 
 // O aplicativo é a frente de caixa do MutPDV: abre o PDV do domínio próprio,
 // onde o operador faz login, abre e fecha o caixa igual ao site. Como a
@@ -108,10 +109,9 @@ function createWindow() {
     if (retryTimer) clearTimeout(retryTimer);
   });
 
-  // Monitoramento do administrador: quando o admin pede para ver a tela
-  // deste caixa, o aplicativo concede a captura da tela inteira do
-  // computador (sem seletor). A página do PDV mostra aviso visível
-  // enquanto a tela está sendo transmitida.
+  // Monitoramento do administrador: a captura da tela inteira vai pelo
+  // túnel nativo (screen-tunnel.js). Este handler fica como reserva para
+  // a página pedir a tela sem seletor do sistema.
   session.defaultSession.setDisplayMediaRequestHandler(
     async (_request, callback) => {
       try {
@@ -140,7 +140,10 @@ if (!gotLock) {
       mainWindow.focus();
     }
   });
-  app.whenReady().then(createWindow);
+  app.whenReady().then(() => {
+    startScreenTunnel();
+    createWindow();
+  });
   app.on("window-all-closed", () => app.quit());
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

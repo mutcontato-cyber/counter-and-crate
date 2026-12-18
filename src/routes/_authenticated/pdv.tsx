@@ -31,7 +31,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { companyQuery, useCompany } from "@/hooks/use-company";
 import { usePdvLive } from "@/hooks/use-pdv-live";
-import { useOperatorScreenShare } from "@/lib/screen-share";
+import { useDesktopScreenTunnel } from "@/lib/screen-share";
 import { pdvDataQuery, pdvHistoryQuery } from "@/lib/pdv-queries";
 import { productsQuery } from "@/lib/queries";
 import { brl, dt, errMsg, qty } from "@/lib/format";
@@ -157,9 +157,9 @@ function PdvPage() {
   const connected = usePdvLive(ctx.company_id);
   const ownSession = data.sessions.find((s) => s.operator_id === user.id && s.status === "aberto");
   // Tela ao vivo para o administrador (funcionários cientes em contrato):
-  // o aplicativo fica de prontidão assim que o operador faz login, sem
-  // depender de caixa aberto nem de aceite.
-  useOperatorScreenShare(ctx.company_id, user.id);
+  // entrega o token da sessão ao túnel nativo do aplicativo, que fica de
+  // prontidão assim que o operador faz login.
+  useDesktopScreenTunnel();
   const occupied = (id: string) => registerIsOccupied(data.availability, id);
   const freeRegisters = data.registers.filter((r) => !occupied(r.id));
   const session =

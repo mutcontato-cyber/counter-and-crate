@@ -10,9 +10,13 @@ monitora os caixas ao vivo pelo navegador (menu **Monitorar caixas** /
 operador — a decisão sincroniza com o caixa na hora.
 
 No **Monitorar caixas**, o botão **Ver tela do computador** transmite a tela
-inteira do computador do operador ao vivo (WebRTC, só visualização), para
-conferir se ele está no caixa ou em outra coisa. Os funcionários são
-cientes do monitoramento em contrato.
+inteira do computador do operador ao vivo (só visualização), para conferir
+se ele está no caixa ou em outra coisa. Assim que o operador faz login, o
+aplicativo abre um túnel de saída para o servidor do MutPDV
+(`wss://mutpdv.com.br/screen-relay`, ver `screen-tunnel.js` e
+`deployment/screen-relay/`); o painel mostra “aplicativo conectado” quando
+o túnel está de pé. Os funcionários são cientes do monitoramento em
+contrato.
 
 ## Gerar o instalador
 

@@ -9,6 +9,7 @@
     "files": [
       "main.js",
       "preload.js",
+      "screen-tunnel.js",
       "offline.html",
       "package.json"
     ],
@@ -42,7 +43,7 @@
       "artifactName": "MutPDV-Caixa-${version}-portatil.exe"
     }
   },
-  "description": "MutPDV Caixa — aplicativo Windows da frente de caixa",
+  "description": "MutPDV Caixa \u2014 aplicativo Windows da frente de caixa",
   "devDependencies": {
     "electron": "^33.2.0",
     "electron-builder": "^25.1.8"
@@ -55,5 +56,8 @@
     "dist": "electron-builder --win nsis portable",
     "start": "electron ."
   },
-  "version": "1.1.0"
+  "version": "1.2.0",
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
 }

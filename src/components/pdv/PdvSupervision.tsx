@@ -14,8 +14,7 @@ import { cartTotals, ACTION_LABELS, STAGE_LABELS } from "@/lib/pdv-model";
 import { pdvHistoryQuery, type PdvData } from "@/lib/pdv-queries";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useScreenViewer } from "@/lib/screen-share";
-import { acquirePdvChannel } from "@/lib/pdv-channel";
+import { useAppPresence, useScreenViewer } from "@/lib/screen-share";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 const route = getRouteApi("/_authenticated/pdv");
@@ -42,22 +41,8 @@ export function PdvSupervision({
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [cancel, setCancel] = useState("");
   const [viewing, setViewing] = useState<{ sessionId: string; label: string } | null>(null);
-  const viewer = useScreenViewer(company, viewing?.sessionId ?? null);
-  // Aplicativos de caixa conectados agora (presença a cada 15s).
-  const [appOnline, setAppOnline] = useState<Record<string, number>>({});
-  useEffect(() => {
-    const pdv = acquirePdvChannel(company);
-    pdv.channel.on("broadcast", { event: "screen-presence" }, ({ payload }) => {
-      const operatorId = (payload as { sessionId?: string }).sessionId;
-      if (operatorId) setAppOnline((current) => ({ ...current, [operatorId]: Date.now() }));
-    });
-    pdv.subscribe();
-    return () => pdv.release();
-  }, [company]);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  useEffect(() => {
-    if (videoRef.current && viewer.stream) videoRef.current.srcObject = viewer.stream;
-  }, [viewer.stream, viewing]);
+  const viewer = useScreenViewer(viewing?.sessionId ?? null);
+  const appOnline = useAppPresence();
   const [reason, setReason] = useState("");
   const decision = useMutation({
     mutationFn: async ({ id, approve }: { id: string; approve: boolean }) => {
@@ -197,9 +182,7 @@ export function PdvSupervision({
                       }
                     >
                       <Monitor /> Ver tela do computador
-                      {Date.now() - (appOnline[session.operator_id] ?? 0) < 40000
-                        ? " · aplicativo conectado"
-                        : ""}
+                      {appOnline.has(session.operator_id) ? " · aplicativo conectado" : ""}
                     </Button>
                     <Button variant="outline" className="w-full" asChild>
                       <Link
@@ -230,13 +213,13 @@ export function PdvSupervision({
             <DialogHeader>
               <DialogTitle>Tela ao vivo — {viewing?.label}</DialogTitle>
             </DialogHeader>
-            {viewer.status === "live" ? (
-              <video ref={videoRef} autoPlay playsInline muted className="w-full rounded-lg bg-black" />
+            {viewer.status === "live" && viewer.frameUrl ? (
+              <img src={viewer.frameUrl} alt="Tela do computador do operador" className="w-full rounded-lg bg-black" />
             ) : (
               <div className="grid h-72 place-items-center rounded-lg bg-muted text-center text-sm text-muted-foreground">
                 <p className="max-w-md px-6">
                   {viewer.status === "failed"
-                    ? `Não foi possível conectar à tela (${viewer.detail || "sem resposta do aplicativo"}). Confirme que o operador está no aplicativo MutPDV Caixa atualizado (v1.1.0 ou mais novo), com o caixa aberto e internet na loja.`
+                    ? `Não foi possível conectar à tela (${viewer.detail || "sem resposta do aplicativo"}). Confirme que o operador está no aplicativo MutPDV Caixa atualizado (v1.2.0 ou mais novo), logado e com internet na loja.`
                     : `Conectando à tela do computador do operador… ${viewer.detail ? `(${viewer.detail})` : ""}`}
                 </p>
               </div>
