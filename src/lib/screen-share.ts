@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { acquirePdvChannel } from "@/lib/pdv-channel";
 
 /**
  * Tela do caixa ao vivo para o administrador (estilo AnyDesk, só visualização).
  *
  * O aplicativo Windows do operador captura a tela inteira do computador e
  * transmite por WebRTC direto para o navegador do admin; a sinalização
- * (pedido, oferta, resposta, ICE) vai pelo canal realtime privado da
- * empresa. Só funciona dentro do aplicativo (window.mutpdvDesktop) e a
- * página do PDV mostra aviso visível enquanto transmite.
+ * (pedido, oferta, resposta, ICE) vai pelo canal realtime privado do PDV
+ * (pdv:<company>, único tópico autorizado pelas políticas do banco).
+ * Só funciona dentro do aplicativo (window.mutpdvDesktop); os
+ * funcionários são cientes do monitoramento em contrato.
  */
 const ICE_SERVERS: RTCIceServer[] = [{ urls: "stun:stun.l.google.com:19302" }];
 
@@ -43,9 +44,8 @@ export function useOperatorScreenShare(company: string, sessionId: string | null
       }
     };
 
-    const channel = supabase.channel(`screen:${company}`, {
-      config: { private: true, broadcast: { self: false } },
-    });
+    const pdv = acquirePdvChannel(company);
+    const channel = pdv.channel;
     const send = (event: string, payload: Signal) =>
       channel.send({ type: "broadcast", event, payload });
 
@@ -80,6 +80,7 @@ export function useOperatorScreenShare(company: string, sessionId: string | null
           setSharing(true);
           await send("screen-offer", { sessionId, viewerId, sdp: offer });
         } catch {
+          void send("screen-error", { sessionId, viewerId });
           stopPeer(viewerId);
         }
       })
@@ -98,13 +99,13 @@ export function useOperatorScreenShare(company: string, sessionId: string | null
       .on("broadcast", { event: "screen-stop" }, ({ payload }) => {
         const { sessionId: target, viewerId } = payload as Signal;
         if (target === sessionId && viewerId) stopPeer(viewerId);
-      })
-      .subscribe();
+      });
+    pdv.subscribe();
 
     return () => {
       cancelled = true;
       [...peers.current.keys()].forEach(stopPeer);
-      void supabase.removeChannel(channel);
+      pdv.release();
     };
   }, [company, sessionId]);
 
@@ -128,9 +129,8 @@ export function useScreenViewer(company: string, sessionId: string | null) {
     let retries = 0;
     setStatus("connecting");
 
-    const channel = supabase.channel(`screen:${company}`, {
-      config: { private: true, broadcast: { self: false } },
-    });
+    const pdv = acquirePdvChannel(company);
+    const channel = pdv.channel;
     const send = (event: string, payload: Signal) =>
       channel.send({ type: "broadcast", event, payload });
     const request = () => void send("screen-request", { sessionId, viewerId });
@@ -170,9 +170,17 @@ export function useScreenViewer(company: string, sessionId: string | null) {
           return;
         await peer.addIceCandidate(signal.candidate).catch(() => {});
       })
-      .subscribe((state) => {
-        if (state === "SUBSCRIBED") request();
+      .on("broadcast", { event: "screen-error" }, ({ payload }) => {
+        const signal = payload as Signal;
+        if (signal.sessionId === sessionId && signal.viewerId === viewerId && !cancelled)
+          setStatus("failed");
       });
+    const onStatus = (state: string) => {
+      if (cancelled) return;
+      if (state === "SUBSCRIBED") request();
+      if (state === "CHANNEL_ERROR" || state === "TIMED_OUT") setStatus("failed");
+    };
+    pdv.subscribe(onStatus);
 
     const retry = setInterval(() => {
       retries += 1;
@@ -189,7 +197,7 @@ export function useScreenViewer(company: string, sessionId: string | null) {
       clearInterval(retry);
       void send("screen-stop", { sessionId, viewerId });
       peer.close();
-      void supabase.removeChannel(channel);
+      pdv.release(onStatus);
       setStream(null);
       setStatus("idle");
     };
