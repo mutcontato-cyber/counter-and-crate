@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { brl, dt, errMsg } from "@/lib/format";
 import { maskCpf, maskPhone } from "@/lib/input-masks";
+import { lookupCep, maskCep } from "@/lib/cep";
 import { createCustomerAccount, listParkedSales } from "@/lib/customer-standby.functions";
 import { PUBLIC_SITE_URL } from "@/lib/site";
 import { Button } from "@/components/ui/button";
@@ -89,17 +90,30 @@ export function StandbyCustomers({
         required={required}
         type={key === "email" ? "email" : "text"}
         value={form[key]}
-        onChange={(e) =>
-          setForm((f) => ({
-            ...f,
-            [key]:
-              key === "phone"
-                ? maskPhone(e.target.value)
-                : key === "document"
-                  ? maskCpf(e.target.value)
-                  : e.target.value,
-          }))
-        }
+        placeholder={key === "zip" ? "00000-000" : undefined}
+        onChange={async (e) => {
+          const value =
+            key === "phone"
+              ? maskPhone(e.target.value)
+              : key === "document"
+                ? maskCpf(e.target.value)
+                : key === "zip"
+                  ? maskCep(e.target.value)
+                  : e.target.value;
+          setForm((f) => ({ ...f, [key]: value }));
+          if (key === "zip" && value.replace(/\D/g, "").length === 8) {
+            const found = await lookupCep(value);
+            if (found)
+              setForm((f) => ({
+                ...f,
+                zip: found.zip,
+                address: found.address || f.address,
+                district: found.district || f.district,
+                city: found.city || f.city,
+                state: found.state || f.state,
+              }));
+          }
+        }}
       />
     </div>
   );
@@ -172,11 +186,11 @@ export function StandbyCustomers({
                         onChange={(e) => setForm((f) => ({ ...f, birthdate: e.target.value }))}
                       />
                     </div>
-                    {field("address", "Endereço")}
-                    {field("district", "Bairro")}
-                    {field("city", "Cidade")}
-                    {field("state", "UF")}
-                    {field("zip", "CEP")}
+                    {field("zip", "CEP (opcional — preenche o endereço)")}
+                    {field("address", "Endereço (opcional)")}
+                    {field("district", "Bairro (opcional)")}
+                    {field("city", "Cidade (opcional)")}
+                    {field("state", "UF (opcional)")}
                     {field("notes", "Observações")}
                     <div className="flex gap-2 sm:col-span-2">
                       <Button type="submit" disabled={create.isPending}>

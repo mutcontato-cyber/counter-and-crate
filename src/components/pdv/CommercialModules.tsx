@@ -9,6 +9,7 @@ import { RECORD_KINDS, type Business, type RecordKind } from "@/lib/business";
 import { dt, errMsg } from "@/lib/format";
 import { PUBLIC_SITE_URL } from "@/lib/site";
 import { maskCpf, maskPhone } from "@/lib/input-masks";
+import { lookupCep, maskCep } from "@/lib/cep";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,15 +19,16 @@ const route = getRouteApi("/_authenticated/pdv");
 const selectClass = "mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm";
 const fields: Record<RecordKind, [string, string][]> = {
   customer: [
-    ["document", "CPF"],
-    ["phone", "Telefone"],
+    ["phone", "Telefone / WhatsApp"],
     ["email", "E-mail"],
-    ["birthdate", "Data de nascimento"],
-    ["address", "Endereço"],
-    ["district", "Bairro"],
-    ["city", "Cidade"],
-    ["state", "UF"],
-    ["zip", "CEP"],
+    ["document", "CPF (opcional)"],
+    ["birthdate", "Data de nascimento (opcional)"],
+    ["zip", "CEP (opcional — preenche o endereço)"],
+    ["address", "Endereço (opcional)"],
+    ["number", "Número (opcional)"],
+    ["district", "Bairro (opcional)"],
+    ["city", "Cidade (opcional)"],
+    ["state", "UF (opcional)"],
   ],
   professional: [["specialty", "Especialidade / função"]],
   vehicle: [
@@ -73,6 +75,7 @@ export function CommercialModules({
   const [form, setForm] = useState<Record<string, string>>({});
   const [inviteLink,setInviteLink]=useState("");
   const [historyId,setHistoryId]=useState<string|null>(null);
+  const [query,setQuery]=useState("");
   const invite=useMutation({mutationFn:async(id:string)=>{const r=await supabase.rpc("credit_invite",{p_customer:id});if(r.error)throw r.error;return r.data;},onSuccess:token=>{setInviteLink(PUBLIC_SITE_URL+"/acesso-cliente?convite="+encodeURIComponent(token));toast.success("Convite criado. Compartilhe somente com este cliente");},onError:e=>toast.error(errMsg(e))});
   const save = useMutation({
     mutationFn: async () => {
@@ -148,17 +151,32 @@ export function CommercialModules({
         id={`record-${key}`}
         type={type}
         value={form[key] ?? ""}
-        onChange={(e) =>
-          setForm((f) => ({
-            ...f,
-            [key]:
-              key === "document"
-                ? maskCpf(e.target.value)
-                : key === "phone"
-                  ? maskPhone(e.target.value)
-                  : e.target.value,
-          }))
-        }
+        placeholder={key === "zip" ? "00000-000" : undefined}
+        onChange={async (e) => {
+          const value =
+            key === "document"
+              ? maskCpf(e.target.value)
+              : key === "phone"
+                ? maskPhone(e.target.value)
+                : key === "zip"
+                  ? maskCep(e.target.value)
+                  : e.target.value;
+          setForm((f) => ({ ...f, [key]: value }));
+          if (key === "zip" && value.replace(/\D/g, "").length === 8) {
+            const found = await lookupCep(value);
+            if (found) {
+              setForm((f) => ({
+                ...f,
+                zip: found.zip,
+                address: found.address || f["address"] || "",
+                district: found.district || f["district"] || "",
+                city: found.city || f["city"] || "",
+                state: found.state || f["state"] || "",
+              }));
+              toast.success("Endereço preenchido pelo CEP");
+            }
+          }
+        }}
       />
     </div>
   );
@@ -175,7 +193,15 @@ export function CommercialModules({
             {business.segment} · informações comerciais da sua empresa
           </p>
         </div>
-        {!readOnly && <Button onClick={() => edit()}>Novo cadastro</Button>}
+        <div className="flex gap-2">
+          <Input
+            placeholder="Buscar por nome, telefone ou e-mail"
+            className="w-64"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {!readOnly && <Button onClick={() => edit()}>Novo cadastro</Button>}
+        </div>
       </div>
       <nav aria-label="Cadastros comerciais" className="mb-5 flex flex-wrap gap-2">
         {kinds.map((k) => (
@@ -309,11 +335,23 @@ export function CommercialModules({
         {inviteLink&&<div className="rounded-xl border bg-card p-4 md:col-span-2 xl:col-span-3"><Label htmlFor="customer-invitation">Convite privado do cliente · válido por 7 dias</Label><Input id="customer-invitation" readOnly value={inviteLink}/><p className="mt-2 text-xs text-muted-foreground">Somente o e-mail cadastrado para este cliente pode aceitar. Compartilhe por um canal privado; gerar outro convite invalida o anterior.</p><Button type="button" variant="outline" className="mt-2" onClick={()=>setInviteLink("")}>Ocultar convite</Button></div>}
         {data
           .filter((r) => r.kind === kind)
+          .filter((r) => {
+            if (!query.trim()) return true;
+            const d = (r.details ?? {}) as Record<string, unknown>;
+            return `${r.name} ${d["phone"] ?? ""} ${d["email"] ?? ""}`
+              .toLowerCase()
+              .includes(query.trim().toLowerCase());
+          })
           .sort((a, b) => (a.starts_at ?? a.name).localeCompare(b.starts_at ?? b.name))
           .map((r) => (
-            <article key={r.id} className="rounded-xl border bg-card p-5">
+            <article key={r.id} className="rounded-2xl border bg-card p-5 shadow-card transition hover:shadow-md">
               <div className="flex items-start justify-between gap-2">
-                <h3 className="font-semibold">{r.name}</h3>
+                <h3 className="flex items-center gap-2 font-semibold">
+                  <span className="flex size-9 items-center justify-center rounded-full bg-primary/15 text-sm font-bold text-primary">
+                    {r.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("")}
+                  </span>
+                  {r.name}
+                </h3>
                 <span className="rounded bg-muted px-2 py-1 text-xs">
                   {r.status.replace("_", " ")}
                 </span>
