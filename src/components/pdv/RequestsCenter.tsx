@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import {
   ACTIVE_REQUEST_STATUSES,
-  ADJUSTMENT_TYPES,
   adjustmentValue,
   canAuthorize,
 } from "@/lib/business";
@@ -133,17 +132,10 @@ function RequestCard({
 }) {
   const qc = useQueryClient();
   const [note, setNote] = useState("");
-  const [mode, setMode] = useState("requested");
-  const [value, setValue] = useState("");
+  const [customDiscount, setCustomDiscount] = useState<string | null>(null);
   const payload = r.payload as Record<string, unknown>;
   const item = payload["item_snapshot"] as Record<string, unknown> | null;
   const original = Number(payload["original_total"] ?? 0);
-  let final: number | null = null;
-  try {
-    if (mode !== "requested" && value !== "")
-      final = adjustmentValue(original, mode, Number(value));
-    else final = payload["desired_total"] === null ? null : Number(payload["desired_total"]);
-  } catch {}
   const session = data.sessions.find((s) => s.id === r.session_id);
   const register = data.registers.find((s) => s.id === session?.register_id)?.name ?? "Caixa";
   // Análise de margem: produto, valor, lucro por venda e desconto máximo
@@ -175,17 +167,33 @@ function RequestCard({
           requestedDiscount,
         })
       : null;
+  const approvedDiscount =
+    customDiscount === null ? requestedDiscount : Math.max(0, Number(customDiscount) || 0);
+  const discountChanged = Math.abs(approvedDiscount - requestedDiscount) > 0.004;
+  const approvedAnalysis =
+    analysis && pricing && unitCost != null
+      ? analyzeDiscount({
+          original: lineOriginal,
+          costTotal: unitCost * quantity,
+          taxPercent: pricing.taxes.get(productId) ?? pricing.defaultTax,
+          requestedDiscount: approvedDiscount,
+        })
+      : null;
   const active = ACTIVE_REQUEST_STATUSES.includes(r.status);
   const decision = useMutation({
     mutationFn: async (decision: string) => {
       const custom =
-        mode !== "requested" && decision === "approve"
-          ? { adjustment_type: mode, value: Number(value) }
+        discountChanged && decision === "approve"
+          ? { adjustment_type: "fixed", value: approvedDiscount }
           : {};
       const res = await supabase.rpc("pdv_review", {
         p_request: r.id,
         p_decision: decision,
-        p_note: note,
+        p_note:
+          note.trim() ||
+          (discountChanged && decision === "approve"
+            ? `Desconto ajustado pelo administrador: pedido ${brl(requestedDiscount)}, aprovado ${brl(approvedDiscount)}.`
+            : note),
         p_payload: custom,
       });
       if (res.error) throw res.error;
@@ -219,14 +227,18 @@ function RequestCard({
       </p>
       <div className="mt-4 rounded-lg bg-muted p-3 text-sm">
         <strong>{item ? String(item["description"]) : "Atendimento inteiro"}</strong>
-        {r.action === "adjustment" ? (
-          <>
-            <p>Valor original: {brl(original)}</p>
-            <p>Valor desejado: {brl(Number(payload["desired_total"]))}</p>
-            <p>{ADJUSTMENT_TYPES[payload["adjustment_type"] as keyof typeof ADJUSTMENT_TYPES]}</p>
-          </>
+        {(r.action === "adjustment" || r.action === "discount") && lineOriginal > 0 ? (
+          <p className="mt-1">
+            Vale <strong>{brl(lineOriginal)}</strong>
+            {quantity > 0 ? ` (${qty(quantity)} × ${brl(unitPrice)})` : ""} · desconto pedido:{" "}
+            <strong>{brl(requestedDiscount)}</strong> · pagaria {brl(lineOriginal - requestedDiscount)}
+          </p>
+        ) : r.action === "adjustment" ? (
+          <p className="mt-1">
+            Valor original: {brl(original)} · desejado: {brl(Number(payload["desired_total"]))}
+          </p>
         ) : (
-          <p>
+          <p className="mt-1">
             Valor: {payload["amount"] !== undefined ? brl(Number(payload["amount"])) : "—"}
             {payload["quantity"] !== undefined ? ` · Quantidade: ${payload["quantity"]}` : ""}
           </p>
@@ -236,54 +248,48 @@ function RequestCard({
         (analysis ? (
           <div
             className={`mt-3 rounded-lg border p-3 text-sm ${
-              analysis.withinMargin ? "border-success/40 bg-success/5" : "border-destructive/40 bg-destructive/5"
+              analysis.withinMargin
+                ? "border-success/40 bg-success/5"
+                : "border-destructive/40 bg-destructive/5"
             }`}
           >
             <p className="font-semibold">
               {analysis.withinMargin
-                ? "Tem margem para este desconto"
-                : "Este desconto sai no prejuízo"}
+                ? `Pode aprovar: ainda sobra ${brl(analysis.profitAfter)} de lucro`
+                : `Não cabe: faltariam ${brl(Math.abs(analysis.profitAfter))} (prejuízo)`}
             </p>
-            <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1">
-              <dt className="text-muted-foreground">Produto</dt>
-              <dd className="text-right tabular">
-                {qty(quantity)} × {brl(unitPrice)} = {brl(analysis.original)}
-              </dd>
-              <dt className="text-muted-foreground">Custo</dt>
-              <dd className="text-right tabular">
-                {qty(quantity)} × {brl(unitCost ?? 0)} = {brl(analysis.costTotal)}
-              </dd>
-              <dt className="text-muted-foreground">Imposto sobre a venda</dt>
-              <dd className="text-right tabular">{analysis.taxPercent.toLocaleString("pt-BR")}%</dd>
-              <dt className="text-muted-foreground">Lucro por venda</dt>
-              <dd className="text-right font-semibold tabular">
-                {brl(analysis.profit)} ({analysis.marginPercent.toLocaleString("pt-BR")}%)
-              </dd>
-              <dt className="text-muted-foreground">Desconto pedido</dt>
-              <dd className="text-right tabular">{brl(analysis.requestedDiscount)}</dd>
-              <dt className="text-muted-foreground">Lucro após o desconto</dt>
-              <dd className={`text-right font-semibold tabular ${analysis.profitAfter < 0 ? "text-destructive" : ""}`}>
-                {brl(analysis.profitAfter)}
-              </dd>
-              <dt className="text-muted-foreground">Desconto máximo sem prejuízo</dt>
-              <dd className="text-right font-semibold tabular">
-                {brl(analysis.maxDiscount)} ({analysis.maxDiscountPercent.toLocaleString("pt-BR")}%)
-              </dd>
-              <dt className="text-muted-foreground">Preço mínimo sem prejuízo</dt>
-              <dd className="text-right tabular">{brl(analysis.breakEvenPrice)}</dd>
-            </dl>
+            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-md bg-background/70 p-2">
+                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Lucro da venda</p>
+                <p className="mt-1 font-bold tabular">{brl(analysis.profit)}</p>
+              </div>
+              <div className="rounded-md bg-background/70 p-2">
+                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Se aprovar o pedido</p>
+                <p className={`mt-1 font-bold tabular ${analysis.profitAfter < 0 ? "text-destructive" : ""}`}>
+                  {brl(analysis.profitAfter)}
+                </p>
+              </div>
+              <div className="rounded-md bg-background/70 p-2">
+                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Máximo sem prejuízo</p>
+                <p className="mt-1 font-bold tabular">{brl(analysis.maxDiscount)}</p>
+              </div>
+            </div>
+            <details className="mt-2 text-xs text-muted-foreground">
+              <summary className="cursor-pointer">Como foi calculado</summary>
+              <p className="mt-1 leading-5">
+                Custo {qty(quantity)} × {brl(unitCost ?? 0)} = {brl(analysis.costTotal)} · imposto{" "}
+                {analysis.taxPercent.toLocaleString("pt-BR")}% sobre a venda · margem atual{" "}
+                {analysis.marginPercent.toLocaleString("pt-BR")}% · preço mínimo sem prejuízo{" "}
+                {brl(analysis.breakEvenPrice)}.
+              </p>
+            </details>
           </div>
         ) : (
           <p className="mt-3 rounded-lg bg-muted p-3 text-sm text-muted-foreground">
-            Sem custo cadastrado para este produto: não dá para calcular a margem do desconto.
+            Sem custo cadastrado para este produto: não dá para calcular se o desconto cabe na
+            margem.
           </p>
         ))}
-      <p className="mt-3 text-sm">
-        <strong>Motivo:</strong> {r.reason}
-      </p>
-      {!!payload["observations"] && (
-        <p className="mt-1 text-sm">Observações: {String(payload["observations"])}</p>
-      )}
       {r.clarification && (
         <p className="mt-3 rounded bg-warning/10 p-2 text-sm">
           Esclarecimento solicitado: {r.clarification}
@@ -313,37 +319,46 @@ function RequestCard({
       {active && allowed && (
         <fieldset disabled={decision.isPending} className="mt-4 space-y-3">
           {r.action === "adjustment" && (
-            <>
-              <Label htmlFor={`request-mode-${r.id}`}>Valor autorizado</Label>
-              <select
-                id={`request-mode-${r.id}`}
-                className="h-10 w-full rounded-md border bg-background px-3"
-                value={mode}
-                onChange={(e) => {
-                  setMode(e.target.value);
-                  setValue("");
-                }}
-              >
-                <option value="requested">Aprovar valor solicitado</option>
-                <option value="manual">Definir valor final (R$)</option>
-                <option value="percent">Aplicar percentual (%)</option>
-                <option value="fixed">Aplicar desconto fixo (R$)</option>
-              </select>
-              {mode !== "requested" && (
-                <>
-                  <Input
-                    aria-label={`Valor autorizado ${r.id}`}
-                    type="number"
-                    min="0"
-                    max={mode === "percent" ? 100 : original}
-                    step="0.01"
-                    value={value}
-                    onChange={(e) => setValue(e.target.value)}
-                  />
-                  <p className="text-sm">Valor final: {final !== null ? brl(final) : "—"}</p>
-                </>
-              )}
-            </>
+            <div className="rounded-lg border p-3">
+              <Label htmlFor={`request-discount-${r.id}`}>Desconto que você vai aprovar (R$)</Label>
+              <div className="mt-2 flex items-center gap-2">
+                <Input
+                  id={`request-discount-${r.id}`}
+                  type="number"
+                  min="0"
+                  max={lineOriginal || original}
+                  step="0.01"
+                  className="w-36 text-base font-semibold"
+                  value={customDiscount ?? requestedDiscount.toFixed(2)}
+                  onChange={(e) => setCustomDiscount(e.target.value)}
+                />
+                <div className="flex flex-wrap gap-1">
+                  <Button type="button" size="sm" variant="outline" onClick={() => setCustomDiscount(requestedDiscount.toFixed(2))}>
+                    Pedido {brl(requestedDiscount)}
+                  </Button>
+                  {analysis && (
+                    <Button type="button" size="sm" variant="outline" onClick={() => setCustomDiscount(analysis.maxDiscount.toFixed(2))}>
+                      Máximo sem prejuízo {brl(analysis.maxDiscount)}
+                    </Button>
+                  )}
+                  <Button type="button" size="sm" variant="outline" onClick={() => setCustomDiscount((requestedDiscount / 2).toFixed(2))}>
+                    Metade {brl(requestedDiscount / 2)}
+                  </Button>
+                </div>
+              </div>
+              <p className="mt-2 text-sm">
+                Cliente paga <strong>{brl((lineOriginal || original) - approvedDiscount)}</strong>
+                {approvedAnalysis &&
+                  (approvedAnalysis.profitAfter >= 0 ? (
+                    <> · sobra <strong>{brl(approvedAnalysis.profitAfter)}</strong> de lucro</>
+                  ) : (
+                    <span className="font-semibold text-destructive">
+                      {" "}· prejuízo de {brl(Math.abs(approvedAnalysis.profitAfter))}
+                    </span>
+                  ))}
+                {discountChanged && <> · (pedido era {brl(requestedDiscount)})</>}
+              </p>
+            </div>
           )}
           <Label htmlFor={`request-note-${r.id}`}>Justificativa / pedido de esclarecimento</Label>
           <Input
@@ -351,18 +366,17 @@ function RequestCard({
             maxLength={2000}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Obrigatório para recusar, alterar valor ou esclarecer"
+            placeholder="Obrigatório para recusar ou esclarecer"
           />
           <div className="flex flex-wrap gap-2">
             <Button
               variant="success"
-              disabled={
-                decision.isPending ||
-                (mode !== "requested" && (final === null || note.trim().length < 3))
-              }
+              disabled={decision.isPending}
               onClick={() => decision.mutate("approve")}
             >
-              Aprovar
+              {r.action === "adjustment"
+                ? `Aprovar desconto de ${brl(approvedDiscount)}`
+                : "Aprovar"}
             </Button>
             <Button
               variant="destructive"
