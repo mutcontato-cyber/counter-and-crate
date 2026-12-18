@@ -28,7 +28,7 @@ export const MODULES: ModuleDef[] = [
   { label: "Precificação", icon: Tags, slug: "precificacao", stage: 3 },
   { label: "Promoções", icon: BadgePercent, slug: "promocoes", stage: 3 },
   { label: "Inteligência comercial", icon: LineChart, slug: "inteligencia", stage: 3 },
-  { label: "Clientes", icon: Contact, to: "/pdv", cap:"operate_pos" },
+  { label: "Cadastros / Clientes", icon: Contact, to: "/pdv", cap: "approve" },
   { label: "Metas", icon: Target, slug: "metas", stage: 3 },
   { label: "Relatórios", icon: FileBarChart, slug: "relatorios", stage: 3 },
   { label: "Assistente de IA", icon: Bot, slug: "assistente-ia", stage: 5 },
@@ -39,11 +39,11 @@ export const MODULES: ModuleDef[] = [
 
 export type NavigationGroup = { label: string; icon: LucideIcon; labels: string[]; to?: string };
 export const NAV_GROUPS: NavigationGroup[] = [
-  { label: "Operação", icon: ScanBarcode, labels: ["Frente de caixa", "Monitorar caixas", "Autorizações"] },
+  { label: "Operação", icon: ScanBarcode, labels: ["Frente de caixa", "Monitorar caixas", "Autorizações", "Cadastros / Clientes"] },
   { label: "Produtos e estoque", icon: Package, labels: ["Produtos", "Estoque", "Inventários", "Prevenção de perdas"] },
   { label: "Compras", icon: ShoppingCart, labels: ["Compras", "Notas fiscais de entrada", "Fornecedores"] },
   { label: "Financeiro", icon: Wallet, to: "/financeiro", labels: ["Análise financeira", "Custos mensais", "Fiado e valores a receber", "Central de Pagamentos", "Auditoria de taxas"] },
-  { label: "Comercial", icon: Tags, labels: ["Precificação", "Promoções", "Clientes"] },
+  { label: "Comercial", icon: Tags, labels: ["Precificação", "Promoções"] },
   { label: "Análises", icon: LineChart, labels: ["Inteligência comercial", "Metas", "Relatórios", "Assistente de IA"] },
   { label: "Administração", icon: Settings, labels: ["Funcionários", "Lojas", "Configurações", "Auditoria e segurança"] },
 ];

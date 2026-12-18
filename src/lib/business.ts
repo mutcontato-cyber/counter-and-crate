@@ -31,7 +31,7 @@ export type Business = {
   labels: BusinessLabels;
 };
 const baseFeatures = Object.fromEntries(
-  Object.keys(FEATURES).map((k) => [k, ["products", "barcode", "weight"].includes(k)]),
+  Object.keys(FEATURES).map((k) => [k, ["products", "barcode", "weight", "customers"].includes(k)]),
 ) as Record<Feature, boolean>;
 export const DEFAULT_BUSINESS: Business = {
   segment: "Mercadinho",
