@@ -62,6 +62,8 @@ export function resolveBusiness(
   for (const input of [record(segment?.labels), record(profile?.label_overrides)])
     for (const key of Object.keys(LABELS) as (keyof BusinessLabels)[])
       if (typeof input[key] === "string" && input[key].trim()) labels[key] = input[key];
+  // Clientes é obrigatório: fiado e cadastro de cliente dependem dele.
+  f.customers = true;
   return {
     segment:
       profile?.segment_id === "personalizado"
