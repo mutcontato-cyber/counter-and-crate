@@ -199,7 +199,7 @@ function RequestCard({
   const decision = useMutation({
     mutationFn: async (decision: string) => {
       const custom =
-        discountChanged && decision === "approve"
+        discountChanged && decision === "approve" && r.action === "adjustment"
           ? { adjustment_type: "fixed", value: approvedDiscount }
           : {};
       const res = await supabase.rpc("pdv_review", {
@@ -213,6 +213,11 @@ function RequestCard({
         p_payload: custom,
       });
       if (res.error) throw res.error;
+      if (discountChanged && decision === "approve" && r.action === "discount") {
+        await revertDiscountFn({
+          data: { companyId: company, requestId: r.id, discount: approvedDiscount },
+        });
+      }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["pdv", company] });
@@ -292,11 +297,22 @@ function RequestCard({
       <div className="mt-4 rounded-lg bg-muted p-3 text-sm">
         <strong>{item ? String(item["description"]) : "Atendimento inteiro"}</strong>
         {(r.action === "adjustment" || r.action === "discount") && lineOriginal > 0 ? (
-          <p className="mt-1">
-            Vale <strong>{brl(lineOriginal)}</strong>
-            {quantity > 0 ? ` (${qty(quantity)} × ${brl(unitPrice)})` : ""} · desconto pedido:{" "}
-            <strong>{brl(requestedDiscount)}</strong> · pagaria {brl(lineOriginal - requestedDiscount)}
-          </p>
+          <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-md bg-background/70 p-2">
+              <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                Valor do produto{quantity > 0 ? ` (${qty(quantity)} × ${brl(unitPrice)})` : ""}
+              </p>
+              <p className="mt-1 text-lg font-bold tabular">{brl(lineOriginal)}</p>
+            </div>
+            <div className="rounded-md border border-warning/60 bg-warning/15 p-2">
+              <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Desconto pedido</p>
+              <p className="mt-1 text-lg font-bold tabular">{brl(requestedDiscount)}</p>
+            </div>
+            <div className="rounded-md bg-background/70 p-2">
+              <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Cliente pagaria</p>
+              <p className="mt-1 text-lg font-bold tabular">{brl(lineOriginal - requestedDiscount)}</p>
+            </div>
+          </div>
         ) : r.action === "adjustment" ? (
           <p className="mt-1">
             Valor original: {brl(original)} · desejado: {brl(Number(payload["desired_total"]))}
@@ -479,7 +495,7 @@ function RequestCard({
       )}
       {active && allowed && (
         <fieldset disabled={decision.isPending} className="mt-4 space-y-3">
-          {r.action === "adjustment" && (
+          {(r.action === "adjustment" || r.action === "discount") && (
             <div className="rounded-lg border p-3">
               <Label htmlFor={`request-discount-${r.id}`}>Desconto que você vai aprovar (R$)</Label>
               <div className="mt-2 flex items-center gap-2">
@@ -561,7 +577,7 @@ function RequestCard({
               disabled={decision.isPending}
               onClick={() => decision.mutate("approve")}
             >
-              {r.action === "adjustment"
+              {r.action === "adjustment" || r.action === "discount"
                 ? `Aprovar desconto de ${brl(approvedDiscount)}`
                 : "Aprovar"}
             </Button>

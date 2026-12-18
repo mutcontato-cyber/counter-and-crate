@@ -32,7 +32,7 @@ export async function revertDiscountOperation({
     .eq("company_id", data.companyId)
     .maybeSingle();
   if (!request) throw new Error("Solicitação não encontrada");
-  if (request.action !== "adjustment" || !["aprovada", "utilizada"].includes(request.status))
+  if (!["adjustment", "discount"].includes(request.action) || !["aprovada", "utilizada"].includes(request.status))
     throw new Error("Só desconto aprovado pode ser anulado");
 
   const { data: cart } = await supabaseAdmin
