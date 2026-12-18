@@ -11,6 +11,7 @@ import {
 import { brl, dt, errMsg, qty } from "@/lib/format";
 import { analyzeDiscount } from "@/lib/discount-analysis";
 import { RegisterBadge } from "./RegisterBadge";
+import { StandbyCustomers } from "./StandbyCustomers";
 import { revertDiscount as revertDiscountFn } from "@/lib/discount-revert.functions";
 import {
   AlertDialog,
@@ -86,6 +87,16 @@ export function RequestsCenter({
         Descontos, preços, quantidades e cancelamentos, vinculados ao caixa e à versão exata da
         operação.
       </p>
+      <div className="mt-5">
+        <StandbyCustomers
+          company={company}
+          operatorName={operatorName}
+          registerName={(sessionId) => {
+            const session = data.sessions.find((x) => x.id === sessionId);
+            return data.registers.find((x) => x.id === session?.register_id)?.name ?? "Caixa";
+          }}
+        />
+      </div>
       <div className="my-5 flex gap-2">
         <Button
           variant={search.status === "decididas" ? "outline" : "default"}

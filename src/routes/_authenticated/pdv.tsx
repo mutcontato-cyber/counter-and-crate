@@ -55,6 +55,8 @@ import {
 import { BrandLogo } from "@/components/app/BrandLogo";
 import { hasPanelAccess } from "@/lib/roles";
 import { CartTable } from "@/components/pdv/CartTable";
+import { ParkedSalesBar } from "@/components/pdv/ParkedSalesBar";
+import { parkSale } from "@/lib/customer-standby.functions";
 import { Receipt } from "@/components/pdv/Receipt";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -213,6 +215,7 @@ function PdvPage() {
   const [selectedOperator, setSelectedOperator] = useState(user.id);
   const [method, setMethod] = useState<SalePayMethod>("dinheiro");
   const [creditCustomer, setCreditCustomer] = useState("");
+  const [standbyName, setStandbyName] = useState("");
   const [creditDue, setCreditDue] = useState("");
   const [paymentAmount, setPaymentAmount] = useState("");
   const [receiptId, setReceiptId] = useState("");
@@ -617,7 +620,7 @@ function PdvPage() {
       </div>
       <main className="mx-auto max-w-[1920px] p-4 lg:p-6">
         {view === "cadastros" ? (
-          <CommercialModules company={ctx.company_id} business={business} readOnly={fiscalOnly} />
+          <CommercialModules company={ctx.company_id} business={business} readOnly={fiscalOnly} supervisor={supervisor} />
         ) : view !== "venda" ? (
           <PdvSupervision
             data={data}
@@ -832,6 +835,17 @@ function PdvPage() {
                         </Button>
                       )}
                     </div>
+                  )}
+                  {session && !observing && (
+                    <ParkedSalesBar
+                      company={ctx.company_id}
+                      sessionId={session.id}
+                      hasItems={!!cart?.items.length}
+                      disabled={blocked}
+                      onRestored={(customerId) => {
+                        if (customerId) setCreditCustomer(customerId);
+                      }}
+                    />
                   )}
                   <CartTable
                     items={cart?.items ?? []}
@@ -1433,6 +1447,47 @@ function PdvPage() {
                 <div><Label htmlFor="credit-customer">Cliente do fiado</Label><select id="credit-customer" required value={creditCustomer} onChange={e=>setCreditCustomer(e.target.value)} className="h-10 w-full rounded-md border bg-background px-3"><option value="">Selecione o cliente</option>{commercialRecords.filter(r=>r.kind==="customer"&&!['cancelado','inativo'].includes(r.status)).map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></div>
                 <div><Label htmlFor="credit-due">Vencimento do fiado</Label><Input id="credit-due" type="date" required value={creditDue} onChange={e=>setCreditDue(e.target.value)}/></div>
                 <p className="text-xs text-muted-foreground sm:col-span-2">Escolha cliente e vencimento antes de adicionar. Fiado não é dinheiro recebido; juros e tolerância seguem a configuração desta loja.</p>
+                {!supervisor && session && (
+                  <div className="rounded-lg border border-warning/60 bg-warning/10 p-3 sm:col-span-2">
+                    <p className="text-sm font-semibold">Cliente ainda não tem cadastro?</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Operador não cria cadastro. Deixe a venda em espera: o administrador cadastra
+                      o cliente e você retoma esta venda para concluir no fiado.
+                    </p>
+                    <Input
+                      className="mt-2"
+                      placeholder="Nome do cliente (para o administrador identificar)"
+                      value={standbyName}
+                      onChange={(e) => setStandbyName(e.target.value)}
+                    />
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      className="mt-2"
+                      onClick={async () => {
+                        const name = standbyName;
+                        try {
+                          await parkSale({
+                            data: {
+                              companyId: ctx.company_id,
+                              sessionId: session.id,
+                              needsCustomer: true,
+                              customerName: name.trim() || undefined,
+                            },
+                          });
+                          qc.invalidateQueries({ queryKey: ["parked-sales", ctx.company_id] });
+                          qc.invalidateQueries({ queryKey: ["pdv", ctx.company_id] });
+                          setModal("");
+                          toast.success("Venda em espera. O administrador foi avisado na Central de autorizações");
+                        } catch (e) {
+                          toast.error(errMsg(e));
+                        }
+                      }}
+                    >
+                      Deixar em espera e avisar o administrador
+                    </Button>
+                  </div>
+                )}
               </div>}
 
               {(cart?.payments ?? []).length > 0 && (

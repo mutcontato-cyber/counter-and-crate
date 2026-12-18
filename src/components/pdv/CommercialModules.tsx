@@ -44,11 +44,13 @@ const fields: Record<RecordKind, [string, string][]> = {
 export function CommercialModules({
   company,
   business,
-  readOnly,
+  readOnly: readOnlyProp,
+  supervisor = false,
 }: {
   company: string;
   business: Business;
   readOnly: boolean;
+  supervisor?: boolean;
 }) {
   const { data } = useSuspenseQuery(commercialQuery(company));
   const search = route.useSearch();
@@ -58,6 +60,8 @@ export function CommercialModules({
     (k) => business.features[RECORD_KINDS[k].feature],
   );
   const kind = kinds.find((k) => k === search.resource) ?? kinds[0];
+  // Cliente só o administrador cadastra (fiado exige cadastro completo).
+  const readOnly = readOnlyProp || (kind === "customer" && !supervisor);
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
   const [inviteLink,setInviteLink]=useState("");
