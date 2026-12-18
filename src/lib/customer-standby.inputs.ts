@@ -16,6 +16,7 @@ export const createCustomerAccountInput = (input: unknown) =>
       state: z.string().trim().max(2).optional(),
       zip: z.string().trim().max(12).optional(),
       notes: z.string().trim().max(500).optional(),
+      birthdate: z.string().trim().max(10).optional(),
       standbyId: z.string().trim().max(80).optional(),
     })
     .parse(input);

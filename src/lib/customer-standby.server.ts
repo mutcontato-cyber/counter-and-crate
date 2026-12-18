@@ -273,6 +273,7 @@ export async function createCustomerAccountOperation({
     state: data.state ?? "",
     zip: data.zip ?? "",
     notes: data.notes ?? "",
+    birthdate: data.birthdate ?? "",
   };
   const { data: customer, error: customerError } = await db
     .from("commercial_records")

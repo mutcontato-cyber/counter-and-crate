@@ -41,6 +41,7 @@ export function StandbyCustomers({
     state: "",
     zip: "",
     notes: "",
+    birthdate: "",
   });
   const standby = useQuery({
     queryKey: ["parked-sales", company, "admin"],
@@ -63,6 +64,7 @@ export function StandbyCustomers({
           state: form.state || undefined,
           zip: form.zip || undefined,
           notes: form.notes || undefined,
+          birthdate: form.birthdate || undefined,
           standbyId,
         },
       }),
@@ -161,6 +163,15 @@ export function StandbyCustomers({
                     {field("phone", "Telefone / WhatsApp", true)}
                     {field("email", "E-mail", true)}
                     {field("document", "CPF")}
+                    <div>
+                      <Label htmlFor="customer-birthdate">Data de nascimento</Label>
+                      <Input
+                        id="customer-birthdate"
+                        type="date"
+                        value={form.birthdate}
+                        onChange={(e) => setForm((f) => ({ ...f, birthdate: e.target.value }))}
+                      />
+                    </div>
                     {field("address", "Endereço")}
                     {field("district", "Bairro")}
                     {field("city", "Cidade")}

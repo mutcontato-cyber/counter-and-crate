@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { CustomerHistory } from "./CustomerHistory";
 const route = getRouteApi("/_authenticated/pdv");
 const selectClass = "mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm";
 const fields: Record<RecordKind, [string, string][]> = {
@@ -20,6 +21,12 @@ const fields: Record<RecordKind, [string, string][]> = {
     ["document", "CPF"],
     ["phone", "Telefone"],
     ["email", "E-mail"],
+    ["birthdate", "Data de nascimento"],
+    ["address", "Endereço"],
+    ["district", "Bairro"],
+    ["city", "Cidade"],
+    ["state", "UF"],
+    ["zip", "CEP"],
   ],
   professional: [["specialty", "Especialidade / função"]],
   vehicle: [
@@ -65,6 +72,7 @@ export function CommercialModules({
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
   const [inviteLink,setInviteLink]=useState("");
+  const [historyId,setHistoryId]=useState<string|null>(null);
   const invite=useMutation({mutationFn:async(id:string)=>{const r=await supabase.rpc("credit_invite",{p_customer:id});if(r.error)throw r.error;return r.data;},onSuccess:token=>{setInviteLink(PUBLIC_SITE_URL+"/acesso-cliente?convite="+encodeURIComponent(token));toast.success("Convite criado. Compartilhe somente com este cliente");},onError:e=>toast.error(errMsg(e))});
   const save = useMutation({
     mutationFn: async () => {
@@ -114,7 +122,7 @@ export function CommercialModules({
       ends_at: row?.ends_at ? localDate(row.ends_at) : "",
     });
   }
-  const input = (key: string, label: string, type = "text") => (
+  const input = (key: string, label: string, type = key === "birthdate" ? "date" : "text") => (
     <div key={key}>
       <Label htmlFor={`record-${key}`}>{label}</Label>
       <Input
@@ -268,6 +276,16 @@ export function CommercialModules({
           </fieldset>
         </form>
       )}
+      {kind === "customer" && historyId && (() => {
+        const row = data.find((r) => r.id === historyId);
+        return row ? (
+          <CustomerHistory
+            company={company}
+            customer={{ id: row.id, name: row.name, created_at: row.created_at, details: row.details as Record<string, unknown> }}
+            onClose={() => setHistoryId(null)}
+          />
+        ) : null;
+      })()}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {inviteLink&&<div className="rounded-xl border bg-card p-4 md:col-span-2 xl:col-span-3"><Label htmlFor="customer-invitation">Convite privado do cliente · válido por 7 dias</Label><Input id="customer-invitation" readOnly value={inviteLink}/><p className="mt-2 text-xs text-muted-foreground">Somente o e-mail cadastrado para este cliente pode aceitar. Compartilhe por um canal privado; gerar outro convite invalida o anterior.</p><Button type="button" variant="outline" className="mt-2" onClick={()=>setInviteLink("")}>Ocultar convite</Button></div>}
         {data
@@ -281,7 +299,7 @@ export function CommercialModules({
                   {r.status.replace("_", " ")}
                 </span>
               </div>
-              {kind==="customer"&&!readOnly&&<Button variant="outline" className="mt-3" disabled={invite.isPending} onClick={()=>invite.mutate(r.id)}>Gerar acesso do cliente</Button>}
+              {kind==="customer"&&<div className="mt-3 flex flex-wrap gap-2"><Button variant="default" size="sm" onClick={()=>setHistoryId(r.id)}>Histórico do cliente</Button>{!readOnly&&<Button variant="outline" size="sm" disabled={invite.isPending} onClick={()=>invite.mutate(r.id)}>Gerar acesso do cliente</Button>}</div>}
               {r.customer_id && (
                 <p className="mt-2 text-sm">
                   Cliente: {data.find((c) => c.id === r.customer_id)?.name}
