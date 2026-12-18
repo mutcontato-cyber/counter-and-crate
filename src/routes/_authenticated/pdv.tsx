@@ -26,6 +26,12 @@ import {
   Plus,
   Settings,
   History,
+  Banknote,
+  QrCode,
+  Wallet,
+  UtensilsCrossed,
+  NotebookText,
+  CircleEllipsis,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -1300,116 +1306,183 @@ function PdvPage() {
           )}
           {modal === "payment" && (
             <div className="space-y-4">
-              <div className="rounded-xl bg-sidebar p-5 text-sidebar-foreground">
-                <p className="text-xs uppercase">Total a pagar</p>
-                <p className="mt-2 text-3xl font-bold tabular">{brl(totals.total)}</p>
+              <div className="grid grid-cols-3 gap-3 text-center">
+                <div className="rounded-xl bg-sidebar p-4 text-sidebar-foreground">
+                  <p className="text-[11px] uppercase tracking-wide opacity-70">Total</p>
+                  <p className="mt-1 text-2xl font-bold tabular">{brl(totals.total)}</p>
+                </div>
+                <div className={`rounded-xl border p-4 ${paySummary.missing > 0 ? "border-warning/60 bg-warning/15" : "border-success/50 bg-success/15"}`}>
+                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Falta receber</p>
+                  <p className="mt-1 text-2xl font-bold tabular" data-testid="payment-missing">
+                    {brl(paySummary.missing)}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-success/50 bg-success/15 p-4">
+                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Troco</p>
+                  <p className="mt-1 text-2xl font-bold text-success tabular">{brl(paySummary.change)}</p>
+                </div>
               </div>
+              <div className="h-2 overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full bg-success transition-all"
+                  style={{ width: `${totals.total > 0 ? Math.min(100, ((totals.total - paySummary.missing) / totals.total) * 100) : 100}%` }}
+                />
+              </div>
+
+              <div>
+                <p className="mb-2 text-sm font-semibold">1. Como o cliente vai pagar?</p>
+                <div className="grid grid-cols-4 gap-2">
+                  {(
+                    [
+                      ["dinheiro", "Dinheiro", Banknote],
+                      ["pix_manual", "Pix", QrCode],
+                      ["debito_manual", "Débito", CreditCard],
+                      ["credito_manual", "Crédito", CreditCard],
+                      ["vale_alimentacao", "Vale-alim.", Wallet],
+                      ["vale_refeicao", "Vale-ref.", UtensilsCrossed],
+                      ["fiado", "Fiado", NotebookText],
+                      ["outros", "Outros", CircleEllipsis],
+                    ] as const
+                  ).map(([key, label, Icon]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setMethod(key)}
+                      className={`flex flex-col items-center gap-1 rounded-xl border-2 px-2 py-3 text-sm font-semibold transition ${
+                        method === key
+                          ? "border-primary bg-primary/10 text-primary"
+                          : "border-border bg-background text-muted-foreground hover:bg-muted"
+                      }`}
+                    >
+                      <Icon className="size-6" />
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
                   const n = Number(paymentAmount);
                   if (!Number.isFinite(n) || n <= 0) return;
+                  if (method === "fiado" && (!creditCustomer || !creditDue)) {
+                    toast.error("Escolha o cliente e o vencimento do fiado");
+                    return;
+                  }
                   command.mutate({
                     action: "payments",
                     payload: { payments: [...(cart?.payments ?? []), { method, amount: n, ...(method === "fiado" ? { customer_id: creditCustomer, due_date: creditDue } : {}) }] },
                   });
                   setPaymentAmount("");
                 }}
-                className="grid grid-cols-[minmax(0,1fr)_120px_auto] gap-2"
+                className="space-y-3"
               >
                 <div>
-                  <Label htmlFor="pay-method">Forma de pagamento</Label>
-                  <select
-                    id="pay-method"
-                    className="h-10 w-full rounded-md border bg-background px-2"
-                    value={method}
-                    onChange={(e) => setMethod(e.target.value as SalePayMethod)}
-                  >
-                    {Object.entries(PAY_LABELS).map(([key, label]) => (
-                      <option key={key} value={key}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <Label htmlFor="pay-amount">{method === "fiado" ? "Valor fiado" : "Valor recebido"}</Label>
+                  <p className="mb-2 text-sm font-semibold">
+                    2. {method === "fiado" ? "Quanto vai ficar fiado?" : "Quanto recebeu?"}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {paySummary.missing > 0 && (
+                      <Button type="button" variant="outline" onClick={() => setPaymentAmount(paySummary.missing.toFixed(2))}>
+                        Valor exato {brl(paySummary.missing)}
+                      </Button>
+                    )}
+                    {method === "dinheiro" &&
+                      [10, 20, 50, 100, 200]
+                        .filter((v) => v > paySummary.missing)
+                        .slice(0, 3)
+                        .map((v) => (
+                          <Button key={v} type="button" variant="outline" onClick={() => setPaymentAmount(String(v))}>
+                            {brl(v)}
+                          </Button>
+                        ))}
+                    {paySummary.missing > 0 && (
+                      <Button type="button" variant="outline" onClick={() => setPaymentAmount((paySummary.missing / 2).toFixed(2))}>
+                        Metade {brl(paySummary.missing / 2)}
+                      </Button>
+                    )}
+                  </div>
                   <Input
                     id="pay-amount"
+                    aria-label={method === "fiado" ? "Valor fiado" : "Valor recebido"}
                     type="number"
                     min="0.01"
                     step="0.01"
                     required
+                    autoFocus
+                    className="mt-2 h-14 text-center text-2xl font-bold tabular"
+                    placeholder="0,00"
                     value={paymentAmount}
                     onChange={(e) => setPaymentAmount(e.target.value)}
                   />
+                  {method === "dinheiro" && Number(paymentAmount) > paySummary.missing && paySummary.missing > 0 && (
+                    <p className="mt-2 text-center text-sm font-semibold text-success">
+                      Troco: {brl(Number(paymentAmount) - paySummary.missing)}
+                    </p>
+                  )}
                 </div>
-                <Button
-                  type="submit"
-                  disabled={blocked}
-                  className="self-end"
-                  aria-label="Adicionar pagamento"
-                >
-                  <Plus />
+                <Button type="submit" size="pos" className="w-full" disabled={blocked || !(Number(paymentAmount) > 0)}>
+                  <Plus /> Adicionar {Number(paymentAmount) > 0 ? brl(Number(paymentAmount)) : ""} em {PAY_LABELS[method]}
                 </Button>
               </form>
+
               {(method === "debito_manual" || method === "credito_manual") && session && cart && <CieloCharge company={ctx.company_id} sessionId={session.id} saleToken={cart.sale_token} modality={method === "debito_manual" ? "debito" : "credito"} amount={Number(paymentAmount) > 0 ? Number(paymentAmount) : paySummary.missing} payments={cart.payments} userId={user.id} supervisor={supervisor} disabled={blocked || observing} onConfirmed={(payments) => command.mutate({ action: "payments", payload: { payments } })} />}
               {["pix_manual","debito_manual","credito_manual"].includes(method) && <PaymentInstitutions company={ctx.company_id} modality={method === "pix_manual" ? "pix" : method === "debito_manual" ? "debito" : "credito"} userId={user.id} supervisor={supervisor} />}
               {method === "fiado" && <div className="grid gap-3 sm:grid-cols-2">
                 <div><Label htmlFor="credit-customer">Cliente do fiado</Label><select id="credit-customer" required value={creditCustomer} onChange={e=>setCreditCustomer(e.target.value)} className="h-10 w-full rounded-md border bg-background px-3"><option value="">Selecione o cliente</option>{commercialRecords.filter(r=>r.kind==="customer"&&!['cancelado','inativo'].includes(r.status)).map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></div>
                 <div><Label htmlFor="credit-due">Vencimento do fiado</Label><Input id="credit-due" type="date" required value={creditDue} onChange={e=>setCreditDue(e.target.value)}/></div>
-                <p className="text-xs text-muted-foreground sm:col-span-2">Escolha cliente e vencimento antes de adicionar o pagamento. Fiado não é dinheiro recebido; juros e tolerância seguem a configuração desta loja.</p>
+                <p className="text-xs text-muted-foreground sm:col-span-2">Escolha cliente e vencimento antes de adicionar. Fiado não é dinheiro recebido; juros e tolerância seguem a configuração desta loja.</p>
               </div>}
-              {(cart?.payments ?? []).map((p, i) => (
-                <div
-                  key={i}
-                  className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm"
-                >
-                  <span>{PAY_LABELS[p.method]}{p.transaction_id ? " · confirmado pela Cielo" : ""}</span>
-                  <span className="ml-auto mr-3 tabular">{brl(p.amount)}</span>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    disabled={blocked}
-                    aria-label={`Remover pagamento ${i + 1}`}
-                    onClick={() =>
-                      command.mutate({
-                        action: "payments",
-                        payload: { payments: cart?.payments.filter((_, index) => index !== i) },
-                      })
-                    }
-                  >
-                    <X />
-                  </Button>
+
+              {(cart?.payments ?? []).length > 0 && (
+                <div>
+                  <p className="mb-2 text-sm font-semibold">Já recebido nesta venda</p>
+                  <div className="space-y-2">
+                    {(cart?.payments ?? []).map((p, i) => (
+                      <div key={i} className="flex items-center justify-between rounded-lg border border-success/40 bg-success/5 px-3 py-2 text-sm">
+                        <span className="font-medium">{PAY_LABELS[p.method]}{p.transaction_id ? " · confirmado pela Cielo" : ""}</span>
+                        <span className="ml-auto mr-3 font-bold tabular">{brl(p.amount)}</span>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          disabled={blocked}
+                          aria-label={`Remover pagamento ${i + 1}`}
+                          onClick={() =>
+                            command.mutate({
+                              action: "payments",
+                              payload: { payments: cart?.payments.filter((_, index) => index !== i) },
+                            })
+                          }
+                        >
+                          <X />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              ))}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-xl bg-muted p-4">
-                  <p className="text-xs text-muted-foreground">Valor restante</p>
-                  <p className="mt-1 text-xl font-bold tabular" data-testid="payment-missing">
-                    {brl(paySummary.missing)}
-                  </p>
-                </div>
-                <div className="rounded-xl bg-success/10 p-4">
-                  <p className="text-xs text-muted-foreground">Troco em dinheiro</p>
-                  <p className="mt-1 text-xl font-bold text-success tabular">
-                    {brl(paySummary.change)}
-                  </p>
-                </div>
-              </div>
+              )}
+
               {paySummary.missing === 0 && !paySummary.valid && (
                 <p className="text-sm text-destructive">
-                  Troco permitido somente sobre o valor recebido em dinheiro.
+                  Troco permitido somente sobre o valor recebido em dinheiro. Ajuste os pagamentos.
                 </p>
               )}
               <Button
                 size="pos"
-                className="w-full"
+                variant="success"
+                className="w-full text-lg"
                 disabled={!paySummary.valid || blocked || !cart?.items.length}
                 onClick={() => command.mutate({ action: "finalize" })}
               >
                 <Check />
-                {busy ? "Registrando…" : "Confirmar e finalizar venda"}
+                {busy
+                  ? "Registrando…"
+                  : paySummary.missing > 0
+                    ? `Falta ${brl(paySummary.missing)} para finalizar`
+                    : paySummary.change > 0
+                      ? `Finalizar venda · troco ${brl(paySummary.change)}`
+                      : "Finalizar venda"}
               </Button>
             </div>
           )}
