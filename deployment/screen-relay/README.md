@@ -7,7 +7,11 @@ como `role=viewer&operator=<id>` (ou `role=presence` para saber quais
 aplicativos estão conectados). Autenticação pela primeira mensagem
 `{type:"auth", token}`; o relay confirma usuário/empresa no serviço de
 contas e só aceita espectador proprietário/gerente/fiscal da mesma
-empresa. Quadros JPEG só passam em tempo real, nada é gravado.
+empresa. O administrador pode gravar a tela de um operador por tempo
+indeterminado (até parar ou o aplicativo fechar): os quadros viram MP4
+(via ffmpeg) em `/var/lib/mutpdv/recordings/<empresa>/`, listados/baixados
+por `GET /screen-recordings` (nginx → relay `/recordings`, só admin da
+empresa) e apagados automaticamente após 5 dias.
 
 ## Instalação na VPS
 
@@ -31,6 +35,7 @@ NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
+ReadWritePaths=/var/lib/mutpdv/recordings
 
 [Install]
 WantedBy=multi-user.target
@@ -42,6 +47,8 @@ Nginx (bloco HTTPS do mutpdv.com.br), antes do `location /`:
 
 ```nginx
 location = /screen-relay { proxy_pass http://127.0.0.1:3300; proxy_http_version 1.1; proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade"; proxy_set_header Host $host; proxy_read_timeout 3600s; proxy_send_timeout 3600s; access_log off; }
+location = /screen-recordings { proxy_pass http://127.0.0.1:3300/recordings; proxy_set_header Host $host; proxy_read_timeout 300s; access_log off; }
+location ^~ /screen-recordings/ { proxy_pass http://127.0.0.1:3300/recordings/; proxy_set_header Host $host; proxy_read_timeout 300s; access_log off; }
 ```
 
 Depois `nginx -t && systemctl reload nginx`.

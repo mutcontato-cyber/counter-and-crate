@@ -51,9 +51,19 @@ async function relaySocket(query: string): Promise<WebSocket | null> {
   return ws;
 }
 
-/** Aplicativos de caixa conectados agora (ids dos operadores). */
+export type ScreenRecording = {
+  id: string;
+  operatorId: string;
+  startedAt: string;
+  endedAt: string | null;
+  sizeBytes: number;
+};
+
+/** Aplicativos conectados e gravações em andamento; controla gravar/parar. */
 export function useAppPresence() {
   const [online, setOnline] = useState<Set<string>>(new Set());
+  const [recording, setRecording] = useState<Set<string>>(new Set());
+  const socketRef = useRef<WebSocket | null>(null);
   useEffect(() => {
     let ws: WebSocket | null = null;
     let cancelled = false;
@@ -61,11 +71,18 @@ export function useAppPresence() {
     const connect = async () => {
       ws = await relaySocket("role=presence");
       if (!ws || cancelled) return;
+      socketRef.current = ws;
       ws.addEventListener("message", (event) => {
         try {
-          const msg = JSON.parse(String(event.data)) as { type?: string; online?: string[] };
-          if (msg.type === "presence" && Array.isArray(msg.online))
-            setOnline(new Set(msg.online));
+          const msg = JSON.parse(String(event.data)) as {
+            type?: string;
+            online?: string[];
+            recording?: string[];
+          };
+          if (msg.type === "presence") {
+            if (Array.isArray(msg.online)) setOnline(new Set(msg.online));
+            if (Array.isArray(msg.recording)) setRecording(new Set(msg.recording));
+          }
         } catch {
           // Ignora mensagens inesperadas.
         }
@@ -81,7 +98,39 @@ export function useAppPresence() {
       ws?.close();
     };
   }, []);
-  return online;
+  const controlRecording = (operatorId: string, start: boolean) => {
+    socketRef.current?.send(
+      JSON.stringify({ type: start ? "record-start" : "record-stop", operator: operatorId }),
+    );
+  };
+  return { online, recording, controlRecording };
+}
+
+async function recordingsFetch(path: string, init?: RequestInit) {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new Error("sessão não encontrada");
+  const response = await fetch(`/screen-recordings${path}`, {
+    ...init,
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) throw new Error("não foi possível acessar as gravações");
+  return response;
+}
+
+export async function listRecordings(): Promise<ScreenRecording[]> {
+  const response = await recordingsFetch("");
+  const body = (await response.json()) as { recordings: ScreenRecording[] };
+  return body.recordings;
+}
+
+export async function recordingVideoUrl(id: string): Promise<string> {
+  const response = await recordingsFetch(`/${id}`);
+  return URL.createObjectURL(await response.blob());
+}
+
+export async function deleteRecording(id: string): Promise<void> {
+  await recordingsFetch(`/${id}`, { method: "DELETE" });
 }
 
 /** Admin: recebe os quadros da tela de um operador pelo túnel. */

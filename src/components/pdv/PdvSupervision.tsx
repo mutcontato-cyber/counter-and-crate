@@ -5,7 +5,7 @@ import { ACTIVE_REQUEST_STATUSES, canAuthorize } from "@/lib/business";
 import { useCompany } from "@/hooks/use-company";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
-import { Check, X, Monitor, ShieldCheck, History, ReceiptText } from "lucide-react";
+import { Check, X, Monitor, ShieldCheck, History, ReceiptText, Circle, Square, Play, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,7 +14,14 @@ import { cartTotals, ACTION_LABELS, STAGE_LABELS } from "@/lib/pdv-model";
 import { pdvHistoryQuery, type PdvData } from "@/lib/pdv-queries";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useAppPresence, useScreenViewer } from "@/lib/screen-share";
+import {
+  deleteRecording,
+  listRecordings,
+  recordingVideoUrl,
+  useAppPresence,
+  useScreenViewer,
+  type ScreenRecording,
+} from "@/lib/screen-share";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 const route = getRouteApi("/_authenticated/pdv");
@@ -42,7 +49,14 @@ export function PdvSupervision({
   const [cancel, setCancel] = useState("");
   const [viewing, setViewing] = useState<{ sessionId: string; label: string } | null>(null);
   const viewer = useScreenViewer(viewing?.sessionId ?? null);
-  const appOnline = useAppPresence();
+  const { online: appOnline, recording: appRecording, controlRecording } = useAppPresence();
+  const recordings = useQuery({
+    queryKey: ["screen-recordings"],
+    queryFn: listRecordings,
+    refetchInterval: 30000,
+    enabled: search.view === "monitoramento",
+  });
+  const [playing, setPlaying] = useState<{ recording: ScreenRecording; url: string } | null>(null);
   const [reason, setReason] = useState("");
   const decision = useMutation({
     mutationFn: async ({ id, approve }: { id: string; approve: boolean }) => {
@@ -184,6 +198,31 @@ export function PdvSupervision({
                       <Monitor /> Ver tela do computador
                       {appOnline.has(session.operator_id) ? " · aplicativo conectado" : ""}
                     </Button>
+                    {appRecording.has(session.operator_id) ? (
+                      <Button
+                        variant="destructive"
+                        className="w-full"
+                        onClick={() => {
+                          controlRecording(session.operator_id, false);
+                          toast.success("Gravação encerrada; o vídeo aparece abaixo em instantes.");
+                          setTimeout(() => recordings.refetch(), 4000);
+                        }}
+                      >
+                        <Square /> Parar gravação da tela
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        className="w-full"
+                        disabled={!appOnline.has(session.operator_id)}
+                        onClick={() => {
+                          controlRecording(session.operator_id, true);
+                          toast.success("Gravando a tela do operador até você parar ou o aplicativo fechar.");
+                        }}
+                      >
+                        <Circle className="text-destructive" /> Gravar tela do computador
+                      </Button>
+                    )}
                     <Button variant="outline" className="w-full" asChild>
                       <Link
                         from="/pdv"
@@ -208,6 +247,75 @@ export function PdvSupervision({
             Nenhum caixa cadastrado nesta empresa.
           </p>
         )}
+        <div className="mt-8">
+          <h3 className="text-base font-semibold">Gravações de tela</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Somente administradores veem. Cada gravação é apagada automaticamente após 5 dias.
+          </p>
+          <div className="mt-4 grid gap-3">
+            {(recordings.data ?? []).map((recording) => (
+              <article
+                key={recording.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4 shadow-card"
+              >
+                <div>
+                  <p className="text-sm font-medium">{operatorName(recording.operatorId)}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {dt(recording.startedAt)} até {dt(recording.endedAt)} ·{" "}
+                    {(recording.sizeBytes / 1048576).toFixed(1)} MB
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={async () => {
+                      try {
+                        setPlaying({ recording, url: await recordingVideoUrl(recording.id) });
+                      } catch {
+                        toast.error("Não foi possível abrir a gravação.");
+                      }
+                    }}
+                  >
+                    <Play /> Assistir
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    onClick={async () => {
+                      await deleteRecording(recording.id).catch(() => {});
+                      recordings.refetch();
+                    }}
+                  >
+                    <Trash2 /> Apagar
+                  </Button>
+                </div>
+              </article>
+            ))}
+            {recordings.isSuccess && !recordings.data.length && (
+              <p className="py-6 text-center text-sm text-muted-foreground">
+                Nenhuma gravação guardada.
+              </p>
+            )}
+          </div>
+        </div>
+        <Dialog
+          open={!!playing}
+          onOpenChange={(open) => {
+            if (!open && playing) {
+              URL.revokeObjectURL(playing.url);
+              setPlaying(null);
+            }
+          }}
+        >
+          <DialogContent className="max-w-5xl">
+            <DialogHeader>
+              <DialogTitle>
+                Gravação — {playing ? operatorName(playing.recording.operatorId) : ""} ·{" "}
+                {playing ? dt(playing.recording.startedAt) : ""}
+              </DialogTitle>
+            </DialogHeader>
+            {playing && <video src={playing.url} controls autoPlay className="w-full rounded-lg bg-black" />}
+          </DialogContent>
+        </Dialog>
         <Dialog open={!!viewing} onOpenChange={(open) => !open && setViewing(null)}>
           <DialogContent className="max-w-5xl">
             <DialogHeader>
