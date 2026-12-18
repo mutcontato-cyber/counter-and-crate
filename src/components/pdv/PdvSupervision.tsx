@@ -1,4 +1,5 @@
 import { RequestsCenter } from "./RequestsCenter";
+import { RegisterBadge, registerColorClass } from "./RegisterBadge";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { businessQuery } from "@/lib/business-queries";
 import { ACTIVE_REQUEST_STATUSES, canAuthorize } from "@/lib/business";
@@ -115,6 +116,11 @@ export function PdvSupervision({
     const session = data.sessions.find((s) => s.id === sessionId);
     return data.registers.find((r) => r.id === session?.register_id)?.name ?? "Caixa";
   };
+  const registerBadge = (sessionId: string) => {
+    const session = data.sessions.find((s) => s.id === sessionId);
+    const reg = data.registers.find((r) => r.id === session?.register_id);
+    return <RegisterBadge name={reg?.name ?? "Caixa"} id={reg?.id} />;
+  };
   const dateMatches = (date: string) => {
     const day = new Date(date).toLocaleDateString("sv-SE");
     return (!search.from || day >= search.from) && (!search.to || day <= search.to);
@@ -144,10 +150,10 @@ export function PdvSupervision({
               (r) => r.session_id === session?.id && ACTIVE_REQUEST_STATUSES.includes(r.status),
             );
             return (
-              <article key={reg.id} className="rounded-2xl border bg-card p-5 shadow-card">
+              <article key={reg.id} className={`rounded-2xl border-2 bg-card p-5 shadow-card ${registerColorClass(reg.name, reg.id).split(" ").pop()}`}>
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="font-semibold">{reg.name}</h3>
+                    <h3><RegisterBadge name={reg.name} id={reg.id} /></h3>
                     <p className="mt-1 text-xs text-muted-foreground">{reg.stores?.name}</p>
                   </div>
                   <Monitor
@@ -457,8 +463,8 @@ export function PdvSupervision({
                   <p className="mt-1 text-xs text-muted-foreground">{dt(s.created_at)}</p>
                 </td>
                 <td className="p-3">
-                  {registerName(s.session_id)}
-                  <p className="text-xs text-muted-foreground">{operatorName(s.operator_id)}</p>
+                  {registerBadge(s.session_id)}
+                  <p className="mt-1 text-xs text-muted-foreground">{operatorName(s.operator_id)}</p>
                 </td>
                 <td className="p-3">
                   <span className={s.status === "cancelada" ? "text-destructive" : "text-success"}>
@@ -553,7 +559,7 @@ export function PdvSupervision({
               <tr key={e.id} className="border-t">
                 <td className="p-3 text-xs">{dt(e.created_at)}</td>
                 <td className="p-3">{ACTION_LABELS[e.action] ?? e.action}</td>
-                <td className="p-3">{registerName(e.session_id)}</td>
+                <td className="p-3">{registerBadge(e.session_id)}</td>
                 <td className="p-3">{operatorName(e.user_id)}</td>
               </tr>
             ))}
@@ -576,7 +582,7 @@ export function PdvSupervision({
           )
           .map((m) => (
             <p key={m.id} className="border-b py-2 text-sm">
-              {dt(m.created_at)} · {registerName(m.session_id)} · {m.type} ·{" "}
+              {dt(m.created_at)} · {registerBadge(m.session_id)} · {m.type} ·{" "}
               <strong>{brl(m.amount)}</strong> · {m.reason}
             </p>
           ))}

@@ -353,7 +353,7 @@ function PdvPage() {
         setProductSearch("");
         setModal("search");
       }
-      if (e.key === "F2") navigate({ search: (p) => ({ ...p, view: "historico" }) });
+      if (e.key === "F2" && supervisor) navigate({ search: (p) => ({ ...p, view: "historico" }) });
       if (e.key === "F3") {
         scannerRef.current?.focus();
         setModal("quantity");
@@ -457,11 +457,11 @@ function PdvPage() {
           toast.info("Nova solicitação de autorização recebida");
       });
   }, [data.requests, supervisor]);
-  const view = ["venda", "monitoramento", "solicitacoes", "historico", "cadastros"].includes(
-    search.view,
-  )
-    ? search.view
-    : "venda";
+  const view =
+    ["venda", "monitoramento", "solicitacoes", "historico", "cadastros"].includes(search.view) &&
+    (supervisor || search.view === "venda" || search.view === "cadastros")
+      ? search.view
+      : "venda";
   return (
     <div className="min-h-screen bg-muted/40" data-testid="pdv-ready">
       <header className="border-b bg-sidebar text-sidebar-foreground">
@@ -546,7 +546,7 @@ function PdvPage() {
                   },
                 ]
               : []),
-            { id: "historico", label: "Histórico", icon: History },
+            ...(supervisor ? [{ id: "historico", label: "Histórico", icon: History }] : []),
             ...(business.features.customers ||
             business.features.professionals ||
             business.features.vehicles ||
@@ -851,7 +851,7 @@ function PdvPage() {
                     )}
                   </div>
                   <p className="mt-5 text-xs text-muted-foreground">
-                    F1 Pesquisa · F2 Histórico · F3 Quantidade · F4 Desconto · F5 Pagamento · ESC
+                    {supervisor ? "F1 Pesquisa · F2 Histórico · F3 Quantidade · F4 Desconto · F5 Pagamento · ESC" : "F1 Pesquisa · F3 Quantidade · F4 Desconto · F5 Pagamento · ESC"}{" "}
                     Voltar
                   </p>
                   {observing && (

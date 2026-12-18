@@ -10,6 +10,7 @@ import {
 } from "@/lib/business";
 import { brl, dt, errMsg, qty } from "@/lib/format";
 import { analyzeDiscount } from "@/lib/discount-analysis";
+import { RegisterBadge } from "./RegisterBadge";
 import { ACTION_LABELS } from "@/lib/pdv-model";
 import type { PdvData } from "@/lib/pdv-queries";
 import type { Tables } from "@/integrations/supabase/types";
@@ -132,6 +133,7 @@ function RequestCard({
 }) {
   const qc = useQueryClient();
   const [note, setNote] = useState("");
+  const [notePreset, setNotePreset] = useState("");
   const [customDiscount, setCustomDiscount] = useState<string | null>(null);
   const payload = r.payload as Record<string, unknown>;
   const item = payload["item_snapshot"] as Record<string, unknown> | null;
@@ -219,8 +221,8 @@ function RequestCard({
           {r.status === "utilizada" ? "Aprovada e aplicada" : r.status.replace("_", " ")}
         </span>
       </div>
-      <p className="mt-2 text-sm">
-        {register} · {operatorName(r.requested_by)}
+      <p className="mt-2 flex items-center gap-2 text-sm">
+        <RegisterBadge name={register} id={session?.register_id} /> {operatorName(r.requested_by)}
       </p>
       <p className="mt-1 text-xs text-muted-foreground">
         {dt(r.requested_at)} · Venda #{r.sale_token.slice(0, 8)} · Revisão {r.revision}
@@ -360,14 +362,48 @@ function RequestCard({
               </p>
             </div>
           )}
-          <Label htmlFor={`request-note-${r.id}`}>Justificativa / pedido de esclarecimento</Label>
-          <Input
-            id={`request-note-${r.id}`}
-            maxLength={2000}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="Obrigatório para recusar ou esclarecer"
-          />
+          <Label htmlFor={`request-note-preset-${r.id}`}>Justificativa / pedido de esclarecimento</Label>
+          <select
+            id={`request-note-preset-${r.id}`}
+            className="h-10 w-full rounded-md border bg-background px-3"
+            value={notePreset}
+            onChange={(e) => {
+              setNotePreset(e.target.value);
+              if (e.target.value !== "__custom") setNote(e.target.value);
+            }}
+          >
+            <option value="">Escolha uma justificativa pronta (opcional)</option>
+            <optgroup label="Para aprovar">
+              <option>Cliente fiel / compra frequente</option>
+              <option>Compra em quantidade</option>
+              <option>Produto em promoção / queima de estoque</option>
+              <option>Preço anunciado ou combinado antes</option>
+              <option>Compensação por problema no atendimento</option>
+              <option>Autorizado pela gerência</option>
+            </optgroup>
+            <optgroup label="Para recusar">
+              <option>Desconto acima da margem do produto</option>
+              <option>Produto já está em promoção</option>
+              <option>Política da loja não permite este desconto</option>
+              <option>Valor não confere com o produto</option>
+            </optgroup>
+            <optgroup label="Pedir esclarecimento">
+              <option>Qual o motivo do desconto?</option>
+              <option>Confirme o produto e o valor com o cliente</option>
+              <option>Envie mais detalhes da operação</option>
+            </optgroup>
+            <option value="__custom">Outra (escrever)</option>
+          </select>
+          {notePreset === "__custom" && (
+            <Input
+              id={`request-note-${r.id}`}
+              maxLength={2000}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Escreva a justificativa"
+              autoFocus
+            />
+          )}
           <div className="flex flex-wrap gap-2">
             <Button
               variant="success"
