@@ -1,4 +1,4 @@
-import { getRouteApi } from "@tanstack/react-router";
+import { getRouteApi, Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -356,7 +356,7 @@ export function CommercialModules({
                   {r.status.replace("_", " ")}
                 </span>
               </div>
-              {kind==="customer"&&<div className="mt-3 flex flex-wrap gap-2"><Button variant="default" size="sm" onClick={()=>setHistoryId(r.id)}>Histórico do cliente</Button>{!readOnly&&<Button variant="outline" size="sm" disabled={invite.isPending} onClick={()=>invite.mutate(r.id)}>Gerar acesso do cliente</Button>}</div>}
+              {kind==="customer"&&<div className="mt-3 flex flex-wrap gap-2"><Button variant="default" size="sm" asChild><Link to="/clientes/$id" params={{ id: r.id }}>Histórico do cliente</Link></Button>{!readOnly&&<Button variant="outline" size="sm" disabled={invite.isPending} onClick={()=>invite.mutate(r.id)}>Gerar acesso do cliente</Button>}</div>}
               {r.customer_id && (
                 <p className="mt-2 text-sm">
                   Cliente: {data.find((c) => c.id === r.customer_id)?.name}

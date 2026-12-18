@@ -35,6 +35,7 @@ import { Route as AuthenticatedAppPagamentosRouteImport } from './routes/_authen
 import { Route as AuthenticatedAppPainelRouteImport } from './routes/_authenticated/_app/painel'
 import { Route as ApiPublicCloudOperationsRouteImport } from './routes/api/public/cloud-operations'
 import { Route as ApiPublicRecoveryMailRouteImport } from './routes/api/public/recovery-mail'
+import { Route as AuthenticatedAppClientesIdRouteImport } from './routes/_authenticated/_app/clientes.$id'
 import { Route as AuthenticatedAppModuloSlugRouteImport } from './routes/_authenticated/_app/modulo.$slug'
 import { Route as AuthenticatedAppNotasEntradaIndexRouteImport } from './routes/_authenticated/_app/notas-entrada.index'
 import { Route as AuthenticatedAppNotasEntradaIdRouteImport } from './routes/_authenticated/_app/notas-entrada.$id'
@@ -184,6 +185,12 @@ const ApiPublicRecoveryMailRoute = ApiPublicRecoveryMailRouteImport.update({
   path: '/api/public/recovery-mail',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAppClientesIdRoute =
+  AuthenticatedAppClientesIdRouteImport.update({
+    id: '/clientes/$id',
+    path: '/clientes/$id',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppModuloSlugRoute =
   AuthenticatedAppModuloSlugRouteImport.update({
     id: '/modulo/$slug',
@@ -268,6 +275,7 @@ export interface FileRoutesByFullPath {
   '/painel': typeof AuthenticatedAppPainelRoute
   '/api/public/cloud-operations': typeof ApiPublicCloudOperationsRoute
   '/api/public/recovery-mail': typeof ApiPublicRecoveryMailRoute
+  '/clientes/$id': typeof AuthenticatedAppClientesIdRoute
   '/modulo/$slug': typeof AuthenticatedAppModuloSlugRoute
   '/notas-entrada/$id': typeof AuthenticatedAppNotasEntradaIdRoute
   '/pagamentos/cielo': typeof AuthenticatedAppPagamentosCieloRoute
@@ -303,6 +311,7 @@ export interface FileRoutesByTo {
   '/painel': typeof AuthenticatedAppPainelRoute
   '/api/public/cloud-operations': typeof ApiPublicCloudOperationsRoute
   '/api/public/recovery-mail': typeof ApiPublicRecoveryMailRoute
+  '/clientes/$id': typeof AuthenticatedAppClientesIdRoute
   '/modulo/$slug': typeof AuthenticatedAppModuloSlugRoute
   '/notas-entrada/$id': typeof AuthenticatedAppNotasEntradaIdRoute
   '/pagamentos/cielo': typeof AuthenticatedAppPagamentosCieloRoute
@@ -342,6 +351,7 @@ export interface FileRoutesById {
   '/_authenticated/_app/painel': typeof AuthenticatedAppPainelRoute
   '/api/public/cloud-operations': typeof ApiPublicCloudOperationsRoute
   '/api/public/recovery-mail': typeof ApiPublicRecoveryMailRoute
+  '/_authenticated/_app/clientes/$id': typeof AuthenticatedAppClientesIdRoute
   '/_authenticated/_app/modulo/$slug': typeof AuthenticatedAppModuloSlugRoute
   '/_authenticated/_app/notas-entrada/$id': typeof AuthenticatedAppNotasEntradaIdRoute
   '/_authenticated/_app/pagamentos_/cielo': typeof AuthenticatedAppPagamentosCieloRoute
@@ -380,6 +390,7 @@ export interface FileRouteTypes {
     | '/painel'
     | '/api/public/cloud-operations'
     | '/api/public/recovery-mail'
+    | '/clientes/$id'
     | '/modulo/$slug'
     | '/notas-entrada/$id'
     | '/pagamentos/cielo'
@@ -415,6 +426,7 @@ export interface FileRouteTypes {
     | '/painel'
     | '/api/public/cloud-operations'
     | '/api/public/recovery-mail'
+    | '/clientes/$id'
     | '/modulo/$slug'
     | '/notas-entrada/$id'
     | '/pagamentos/cielo'
@@ -453,6 +465,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/painel'
     | '/api/public/cloud-operations'
     | '/api/public/recovery-mail'
+    | '/_authenticated/_app/clientes/$id'
     | '/_authenticated/_app/modulo/$slug'
     | '/_authenticated/_app/notas-entrada/$id'
     | '/_authenticated/_app/pagamentos_/cielo'
@@ -662,6 +675,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicRecoveryMailRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/_app/clientes/$id': {
+      id: '/_authenticated/_app/clientes/$id'
+      path: '/clientes/$id'
+      fullPath: '/clientes/$id'
+      preLoaderRoute: typeof AuthenticatedAppClientesIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/_app/modulo/$slug': {
       id: '/_authenticated/_app/modulo/$slug'
       path: '/modulo/$slug'
@@ -766,6 +786,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppNotasEntradaRoute: typeof AuthenticatedAppNotasEntradaRouteWithChildren
   AuthenticatedAppPagamentosRoute: typeof AuthenticatedAppPagamentosRoute
   AuthenticatedAppPainelRoute: typeof AuthenticatedAppPainelRoute
+  AuthenticatedAppClientesIdRoute: typeof AuthenticatedAppClientesIdRoute
   AuthenticatedAppModuloSlugRoute: typeof AuthenticatedAppModuloSlugRoute
   AuthenticatedAppPagamentosCieloRoute: typeof AuthenticatedAppPagamentosCieloRoute
   AuthenticatedAppProdutosIdRoute: typeof AuthenticatedAppProdutosIdRoute
@@ -789,6 +810,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
     AuthenticatedAppNotasEntradaRouteWithChildren,
   AuthenticatedAppPagamentosRoute: AuthenticatedAppPagamentosRoute,
   AuthenticatedAppPainelRoute: AuthenticatedAppPainelRoute,
+  AuthenticatedAppClientesIdRoute: AuthenticatedAppClientesIdRoute,
   AuthenticatedAppModuloSlugRoute: AuthenticatedAppModuloSlugRoute,
   AuthenticatedAppPagamentosCieloRoute: AuthenticatedAppPagamentosCieloRoute,
   AuthenticatedAppProdutosIdRoute: AuthenticatedAppProdutosIdRoute,

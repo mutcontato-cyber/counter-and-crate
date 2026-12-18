@@ -16,10 +16,12 @@ export function CustomerHistory({
   company,
   customer,
   onClose,
+  full = false,
 }: {
   company: string;
   customer: CustomerRow;
-  onClose: () => void;
+  onClose?: () => void;
+  full?: boolean;
 }) {
   const data = useQuery({
     queryKey: ["customer-history", company, customer.id],
@@ -140,10 +142,45 @@ export function CustomerHistory({
             )}
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={onClose}>
-          Fechar
-        </Button>
+        {onClose && (
+          <Button variant="outline" size="sm" onClick={onClose}>
+            Fechar
+          </Button>
+        )}
       </div>
+      {full && (
+        <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
+          {[
+            ["Telefone / WhatsApp", details["phone"]],
+            ["E-mail", details["email"]],
+            ["CPF", details["document"]],
+            [
+              "Endereço",
+              [details["address"], details["number"], details["district"], details["city"], details["state"], details["zip"] ? `CEP ${details["zip"]}` : ""]
+                .filter(Boolean)
+                .join(" · "),
+            ],
+            ["Observações", details["notes"]],
+          ]
+            .filter(([, v]) => v)
+            .map(([label, value]) => (
+              <p key={String(label)} className="rounded-lg bg-muted p-3">
+                <span className="text-muted-foreground">{String(label)}: </span>
+                <strong>{String(value)}</strong>
+              </p>
+            ))}
+          {!!details["phone"] && (
+            <a
+              className="rounded-lg bg-success/15 p-3 font-semibold text-success"
+              href={`https://wa.me/55${String(details["phone"]).replace(/\D/g, "")}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Chamar no WhatsApp
+            </a>
+          )}
+        </div>
+      )}
       {data.isPending ? (
         <p className="mt-4 text-sm text-muted-foreground">Carregando histórico…</p>
       ) : (
@@ -177,11 +214,34 @@ export function CustomerHistory({
                 : " — pelo volume de compras e lucro que já trouxe."}
             </p>
           )}
+          {full && debts.length > 0 && (
+            <div className="mt-4">
+              <h4 className="font-semibold">Fiados</h4>
+              <ul className="mt-2 divide-y text-sm">
+                {debts.map((x) => (
+                  <li key={x.id} className="flex flex-wrap justify-between gap-2 py-2">
+                    <span>
+                      {dt(x.created_at)} · vence {new Date(`${x.due_date}T12:00:00`).toLocaleDateString("pt-BR")}
+                      {x.paid_at ? ` · pago em ${dt(x.paid_at)}` : ""}
+                    </span>
+                    <span className="tabular">
+                      <strong>{brl(x.principal)}</strong>{" "}
+                      <span className={x.status === "aberto" ? "text-warning" : "text-success"}>
+                        {x.status}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {(d?.sales.length ?? 0) > 0 && (
-            <details className="mt-3 text-sm">
-              <summary className="cursor-pointer font-medium">Últimas compras</summary>
+            <details className="mt-3 text-sm" open={full}>
+              <summary className="cursor-pointer font-medium">
+                {full ? "Todas as compras" : "Últimas compras"}
+              </summary>
               <ul className="mt-2 divide-y">
-                {(d?.sales ?? []).slice(0, 10).map((s) => (
+                {(d?.sales ?? []).slice(0, full ? 100 : 10).map((s) => (
                   <li key={s.id} className="flex justify-between py-2">
                     <span>
                       {dt(s.finalized_at ?? s.created_at)} ·{" "}
