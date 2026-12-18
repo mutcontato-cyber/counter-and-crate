@@ -49,16 +49,22 @@ export async function revertDiscountOperation({
   const itemId = String(snapshot["id"] ?? payload["item_id"] ?? "");
   const items = (Array.isArray(cart.items) ? cart.items : []) as Record<string, unknown>[];
   let changed = false;
+  const target = Math.round((data.discount ?? 0) * 100) / 100;
   const nextItems = items.map((item) => {
-    if (itemId && String(item["id"]) === itemId && Number(item["discount"] ?? 0) !== 0) {
+    if (itemId && String(item["id"]) === itemId && Number(item["discount"] ?? 0) !== target) {
       changed = true;
-      return { ...item, discount: 0 };
+      return { ...item, discount: target };
     }
     return item;
   });
-  const nextCartDiscount = itemId ? Number(cart.discount ?? 0) : 0;
-  if (!itemId && Number(cart.discount ?? 0) !== 0) changed = true;
-  if (!changed) throw new Error("Este desconto já não está aplicado no caixa");
+  const nextCartDiscount = itemId ? Number(cart.discount ?? 0) : target;
+  if (!itemId && Number(cart.discount ?? 0) !== target) changed = true;
+  if (!changed)
+    throw new Error(
+      target === 0
+        ? "Este desconto já não está aplicado no caixa"
+        : "Este já é o desconto aplicado no caixa",
+    );
 
   const { error } = await supabaseAdmin
     .from("pdv_carts")
@@ -72,15 +78,20 @@ export async function revertDiscountOperation({
     .eq("revision", cart.revision);
   if (error) throw new Error(error.message);
 
-  // A solicitação volta a constar como recusada: some o botão de anular no
-  // admin e o operador é avisado de que o desconto não foi concedido.
+  // Anular (zero): a solicitação volta a constar como recusada, some o botão
+  // de anular no admin e o operador é avisado. Outro valor: segue aprovada,
+  // com a justificativa registrada.
   await supabaseAdmin
     .from("pdv_requests")
     .update({
-      status: "recusada",
+      status: target === 0 ? "recusada" : "aprovada",
       decided_by: context.userId,
       decided_at: new Date().toISOString(),
-      decision_note: "Desconto anulado pelo administrador — desconto não concedido.",
+      decision_note:
+        data.note?.trim() ||
+        (target === 0
+          ? "Desconto anulado pelo administrador — desconto não concedido."
+          : `Desconto alterado pelo administrador para R$ ${target.toFixed(2).replace(".", ",")}.`),
     })
     .eq("id", request.id);
 
@@ -90,7 +101,7 @@ export async function revertDiscountOperation({
     action: "revert_discount",
     entity: "pdv_requests",
     entity_id: request.id,
-    details: { session_id: request.session_id, item_id: itemId || null },
+    details: { session_id: request.session_id, item_id: itemId || null, discount: target, note: data.note ?? null },
   });
   return { ok: true };
 }

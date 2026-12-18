@@ -146,6 +146,8 @@ function RequestCard({
   const [note, setNote] = useState("");
   const [notePreset, setNotePreset] = useState("");
   const [confirming, setConfirming] = useState<"discount" | "sale" | null>(null);
+  const [editDiscount, setEditDiscount] = useState<string | null>(null);
+  const [editNote, setEditNote] = useState("");
   const [customDiscount, setCustomDiscount] = useState<string | null>(null);
   const payload = r.payload as Record<string, unknown>;
   const item = payload["item_snapshot"] as Record<string, unknown> | null;
@@ -234,6 +236,22 @@ function RequestCard({
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["pdv", company] });
       toast.success("Desconto anulado: o caixa voltou ao valor original");
+    },
+    onError: (e) => toast.error(errMsg(e)),
+  });
+  const applyDiscount = useMutation({
+    mutationFn: async () =>
+      revertDiscountFn({
+        data: {
+          companyId: company,
+          requestId: r.id,
+          discount: Math.max(0, Number(editDiscount) || 0),
+          note: editNote || undefined,
+        },
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["pdv", company] });
+      toast.success("Desconto alterado no caixa em tempo real");
     },
     onError: (e) => toast.error(errMsg(e)),
   });
@@ -359,6 +377,63 @@ function RequestCard({
             Responsável: {operatorName(r.decided_by ?? "")} · {dt(r.decided_at)}
           </p>
           <p>Justificativa: {r.decision_note ?? "—"}</p>
+          {allowed && r.action === "adjustment" && ["aprovada", "utilizada"].includes(r.status) && cartStillOpen && (
+            <div className="mt-3 rounded-lg border p-3">
+              <Label htmlFor={`edit-discount-${r.id}`}>Alterar o desconto aplicado (R$)</Label>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <Input
+                  id={`edit-discount-${r.id}`}
+                  type="number"
+                  min="0"
+                  max={lineOriginal || original}
+                  step="0.01"
+                  className="w-36 text-base font-semibold"
+                  value={editDiscount ?? Number(cartItem?.discount ?? requestedDiscount).toFixed(2)}
+                  onChange={(e) => setEditDiscount(e.target.value)}
+                />
+                {analysis && (
+                  <Button type="button" size="sm" variant="outline" onClick={() => setEditDiscount(analysis.maxDiscount.toFixed(2))}>
+                    Máximo sem prejuízo {brl(analysis.maxDiscount)}
+                  </Button>
+                )}
+                <select
+                  aria-label="Justificativa da alteração"
+                  className="h-10 rounded-md border bg-background px-3"
+                  value={editNote}
+                  onChange={(e) => setEditNote(e.target.value)}
+                >
+                  <option value="">Justificativa (opcional)</option>
+                  <option>Desconto ajustado para caber na margem</option>
+                  <option>Cliente fiel / compra frequente</option>
+                  <option>Compra em quantidade</option>
+                  <option>Produto em promoção / queima de estoque</option>
+                  <option>Preço anunciado ou combinado antes</option>
+                  <option>Compensação por problema no atendimento</option>
+                  <option>Autorizado pela gerência</option>
+                </select>
+                <Button
+                  size="sm"
+                  disabled={applyDiscount.isPending || editDiscount === null}
+                  onClick={() => applyDiscount.mutate()}
+                >
+                  Aplicar novo desconto
+                </Button>
+              </div>
+              {analysis && editDiscount !== null && (
+                <p className="mt-2 text-sm">
+                  Cliente paga <strong>{brl((lineOriginal || original) - (Number(editDiscount) || 0))}</strong>
+                  {(() => {
+                    const profit = analysis.profit - (Number(editDiscount) || 0) * (1 - analysis.taxPercent / 100);
+                    return profit >= 0 ? (
+                      <> · sobra <strong className="text-success">{brl(profit)}</strong> de lucro</>
+                    ) : (
+                      <span className="font-semibold text-destructive"> · prejuízo de {brl(Math.abs(profit))}</span>
+                    );
+                  })()}
+                </p>
+              )}
+            </div>
+          )}
           {allowed && r.action === "adjustment" && ["aprovada", "utilizada"].includes(r.status) && (
             <div className="mt-3 flex flex-wrap gap-2">
               {cartStillOpen && (
