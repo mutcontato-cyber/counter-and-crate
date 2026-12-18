@@ -57,6 +57,7 @@ import { hasPanelAccess } from "@/lib/roles";
 import { CartTable } from "@/components/pdv/CartTable";
 import { ParkedSalesBar } from "@/components/pdv/ParkedSalesBar";
 import { parkSale } from "@/lib/customer-standby.functions";
+import { registerFiadoTerms } from "@/lib/credit-terms.functions";
 import { Receipt } from "@/components/pdv/Receipt";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -188,6 +189,11 @@ function PdvPage() {
       r.id !== dismissedRefusal,
   );
   const totals = cartTotals(cart?.items ?? [], cart?.discount ?? 0, cart?.surcharge ?? 0);
+  const punctualityPercent = Number(
+    (businessData.profile?.feature_overrides as Record<string, unknown> | undefined)?.[
+      "credit_punctuality_percent"
+    ] ?? 0,
+  );
   const paySummary = paymentSummary(totals.total, cart?.payments ?? []);
   useEffect(() => {
     if (!ownSession) return;
@@ -254,6 +260,15 @@ function PdvPage() {
       await refresh();
       if (res["request_id"]) toast.info("Solicitação enviada à supervisão");
       if (res["sale_id"]) {
+        if (punctualityPercent > 0 && (cart?.payments ?? []).some((p) => p.method === "fiado")) {
+          registerFiadoTerms({
+            data: {
+              companyId: ctx.company_id,
+              saleId: String(res["sale_id"]),
+              punctualityPercent,
+            },
+          }).catch(() => undefined);
+        }
         setReceiptId(String(res["sale_id"]));
         setModal("receipt");
         toast.success("Venda finalizada. Caixa pronto para a próxima compra.");
@@ -1447,6 +1462,23 @@ function PdvPage() {
                 <div><Label htmlFor="credit-customer">Cliente do fiado</Label><select id="credit-customer" required value={creditCustomer} onChange={e=>setCreditCustomer(e.target.value)} className="h-10 w-full rounded-md border bg-background px-3"><option value="">Selecione o cliente</option>{commercialRecords.filter(r=>r.kind==="customer"&&!['cancelado','inativo'].includes(r.status)).map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></div>
                 <div><Label htmlFor="credit-due">Vencimento do fiado</Label><Input id="credit-due" type="date" required value={creditDue} onChange={e=>setCreditDue(e.target.value)}/></div>
                 <p className="text-xs text-muted-foreground sm:col-span-2">Escolha cliente e vencimento antes de adicionar. Fiado não é dinheiro recebido; juros e tolerância seguem a configuração desta loja.</p>
+                {punctualityPercent > 0 && Number(paymentAmount) > 0 && (
+                  <div className="rounded-lg border border-warning/60 bg-warning/10 p-3 text-sm sm:col-span-2">
+                    <p>
+                      Preço a prazo:{" "}
+                      <strong>{brl(Number(paymentAmount) * (1 + punctualityPercent / 100))}</strong>
+                    </p>
+                    <p className="mt-1">
+                      Pagando até o vencimento: <strong>{brl(Number(paymentAmount))}</strong>{" "}
+                      (desconto de pontualidade de{" "}
+                      {brl(Number(paymentAmount) * (punctualityPercent / 100))}).
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Atrasado: preço a prazo + multa de até 2% + juros de até 1% ao mês. Avise o
+                      cliente dessas condições.
+                    </p>
+                  </div>
+                )}
                 {!supervisor && session && (
                   <div className="rounded-lg border border-warning/60 bg-warning/10 p-3 sm:col-span-2">
                     <p className="text-sm font-semibold">Cliente ainda não tem cadastro?</p>

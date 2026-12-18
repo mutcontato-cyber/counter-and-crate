@@ -9,7 +9,7 @@ import { toPtBr } from './error-pt';
 import { recoveryEmailInput } from './recovery-mail.inputs';
 import { RECOVERY_PUBLIC_KEY, verifyRecoveryRequest } from './recovery-signature';
 
-const actions = ['recoveryToken', 'signedProductImport', 'signInWithPhone', 'setMyLoginPhone', 'createEmployee', 'changeEmployeeRole', 'resetEmployeeAccess', 'connectCielo', 'cieloCredentialInfo', 'cieloCharge', 'cieloChargeStatus', 'cieloChargeCancel', 'revertDiscount', 'createCustomerAccount', 'parkSale', 'restoreParkedSale', 'listParkedSales'] as const;
+const actions = ['recoveryToken', 'signedProductImport', 'signInWithPhone', 'setMyLoginPhone', 'createEmployee', 'changeEmployeeRole', 'resetEmployeeAccess', 'connectCielo', 'cieloCredentialInfo', 'cieloCharge', 'cieloChargeStatus', 'cieloChargeCancel', 'revertDiscount', 'createCustomerAccount', 'parkSale', 'restoreParkedSale', 'listParkedSales', 'registerFiadoTerms', 'settleFiado'] as const;
 const envelope = z.object({ action: z.enum(actions), data: z.unknown() }).strict();
 const headers = { 'Cache-Control': 'no-store', 'Content-Type': 'application/json', 'X-Content-Type-Options': 'nosniff' };
 
@@ -82,6 +82,8 @@ export async function handleCloudOperations(request: Request): Promise<Response>
         case 'parkSale': { const op = await import('./customer-standby.server'); const inputs = await import('./customer-standby.inputs'); result = await op.parkSaleOperation({ data: inputs.parkSaleInput(input.data), context }); break; }
         case 'restoreParkedSale': { const op = await import('./customer-standby.server'); const inputs = await import('./customer-standby.inputs'); result = await op.restoreParkedSaleOperation({ data: inputs.restoreParkedSaleInput(input.data), context }); break; }
         case 'listParkedSales': { const op = await import('./customer-standby.server'); const inputs = await import('./customer-standby.inputs'); result = await op.listParkedSalesOperation({ data: inputs.listParkedSalesInput(input.data), context }); break; }
+        case 'registerFiadoTerms': { const op = await import('./credit-terms.server'); const inputs = await import('./credit-terms.inputs'); result = await op.registerFiadoTermsOperation({ data: inputs.registerFiadoTermsInput(input.data), context }); break; }
+        case 'settleFiado': { const op = await import('./credit-terms.server'); const inputs = await import('./credit-terms.inputs'); result = await op.settleFiadoOperation({ data: inputs.settleFiadoInput(input.data), context }); break; }
       }
     }
     return Response.json({ result }, { headers });
