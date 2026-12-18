@@ -38,7 +38,7 @@ export function isDesktopApp() {
   return typeof window !== "undefined" && "mutpdvDesktop" in window;
 }
 
-/** Lado do operador: responde pedidos de visualização da própria sessão. */
+/** Lado do operador: fica de prontidão no aplicativo e responde pedidos de visualização dirigidos ao próprio usuário, sem aceite e sem depender de caixa aberto. */
 export function useOperatorScreenShare(company: string, sessionId: string | null) {
   const [sharing, setSharing] = useState(false);
   const peers = useRef(new Map<string, RTCPeerConnection>());
@@ -131,10 +131,15 @@ export function useOperatorScreenShare(company: string, sessionId: string | null
         const { sessionId: target, viewerId } = payload as Signal;
         if (target === sessionId && viewerId) stopPeer(viewerId);
       });
-    pdv.subscribe();
+    const announce = () => void send("screen-presence", { sessionId });
+    pdv.subscribe((state) => {
+      if (state === "SUBSCRIBED") announce();
+    });
+    const heartbeat = setInterval(announce, 15000);
 
     return () => {
       cancelled = true;
+      clearInterval(heartbeat);
       [...peers.current.keys()].forEach(stopPeer);
       pdv.release();
     };

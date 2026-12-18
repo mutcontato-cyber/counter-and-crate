@@ -156,8 +156,10 @@ function PdvPage() {
   const owner = ctx.roles.includes("proprietario");
   const connected = usePdvLive(ctx.company_id);
   const ownSession = data.sessions.find((s) => s.operator_id === user.id && s.status === "aberto");
-  // Tela ao vivo para o administrador (funcionários cientes em contrato).
-  useOperatorScreenShare(ctx.company_id, ownSession?.id ?? null);
+  // Tela ao vivo para o administrador (funcionários cientes em contrato):
+  // o aplicativo fica de prontidão assim que o operador faz login, sem
+  // depender de caixa aberto nem de aceite.
+  useOperatorScreenShare(ctx.company_id, user.id);
   const occupied = (id: string) => registerIsOccupied(data.availability, id);
   const freeRegisters = data.registers.filter((r) => !occupied(r.id));
   const session =

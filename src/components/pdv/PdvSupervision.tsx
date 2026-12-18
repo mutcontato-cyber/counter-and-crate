@@ -15,6 +15,7 @@ import { pdvHistoryQuery, type PdvData } from "@/lib/pdv-queries";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useScreenViewer } from "@/lib/screen-share";
+import { acquirePdvChannel } from "@/lib/pdv-channel";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 const route = getRouteApi("/_authenticated/pdv");
@@ -42,6 +43,17 @@ export function PdvSupervision({
   const [cancel, setCancel] = useState("");
   const [viewing, setViewing] = useState<{ sessionId: string; label: string } | null>(null);
   const viewer = useScreenViewer(company, viewing?.sessionId ?? null);
+  // Aplicativos de caixa conectados agora (presença a cada 15s).
+  const [appOnline, setAppOnline] = useState<Record<string, number>>({});
+  useEffect(() => {
+    const pdv = acquirePdvChannel(company);
+    pdv.channel.on("broadcast", { event: "screen-presence" }, ({ payload }) => {
+      const operatorId = (payload as { sessionId?: string }).sessionId;
+      if (operatorId) setAppOnline((current) => ({ ...current, [operatorId]: Date.now() }));
+    });
+    pdv.subscribe();
+    return () => pdv.release();
+  }, [company]);
   const videoRef = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     if (videoRef.current && viewer.stream) videoRef.current.srcObject = viewer.stream;
@@ -179,12 +191,15 @@ export function PdvSupervision({
                       className="w-full"
                       onClick={() =>
                         setViewing({
-                          sessionId: session.id,
+                          sessionId: session.operator_id,
                           label: `${reg.name} · ${operatorName(session.operator_id)}`,
                         })
                       }
                     >
                       <Monitor /> Ver tela do computador
+                      {Date.now() - (appOnline[session.operator_id] ?? 0) < 40000
+                        ? " · aplicativo conectado"
+                        : ""}
                     </Button>
                     <Button variant="outline" className="w-full" asChild>
                       <Link
