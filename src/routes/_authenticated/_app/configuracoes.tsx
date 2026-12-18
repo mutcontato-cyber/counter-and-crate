@@ -8,7 +8,8 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/hooks/use-company";
-import { maskCnpj } from "@/lib/input-masks";
+import { maskCnpj, maskPhone } from "@/lib/input-masks";
+import { parseCompanyInfo, type CompanyInfo } from "@/lib/company-info";
 import { errMsg } from "@/lib/format";
 import { PageHeader, Panel } from "@/components/app/AppShell";
 import { Button } from "@/components/ui/button";
@@ -43,10 +44,25 @@ function Config() {
     queryFn: async () =>
       (await supabase.from("companies").select("*").eq("id", ctx.company_id).single()).data,
   });
+  const profile = useQuery({
+    queryKey: ["company-profile", ctx.company_id],
+    queryFn: async () =>
+      (
+        await supabase
+          .from("company_business_profiles")
+          .select("feature_overrides")
+          .eq("company_id", ctx.company_id)
+          .maybeSingle()
+      ).data,
+  });
   const [f, setF] = useState({ name: "", cnpj: "" });
+  const [info, setInfo] = useState<CompanyInfo>({});
   useEffect(() => {
     if (company.data) setF({ name: company.data.name, cnpj: company.data.cnpj ?? "" });
   }, [company.data]);
+  useEffect(() => {
+    if (profile.data) setInfo(parseCompanyInfo(profile.data.feature_overrides));
+  }, [profile.data]);
   async function save(e: React.FormEvent) {
     e.preventDefault();
     const { error } = await supabase
@@ -55,6 +71,18 @@ function Config() {
       .eq("id", ctx.company_id);
     if (error) {
       toast.error(errMsg(error));
+      return;
+    }
+    const overrides =
+      profile.data?.feature_overrides && typeof profile.data.feature_overrides === "object"
+        ? (profile.data.feature_overrides as Record<string, unknown>)
+        : {};
+    const { error: profileError } = await supabase
+      .from("company_business_profiles")
+      .update({ feature_overrides: { ...overrides, company_info: info } as never })
+      .eq("company_id", ctx.company_id);
+    if (profileError) {
+      toast.error(errMsg(profileError));
       return;
     }
     toast.success("Dados atualizados");
@@ -88,6 +116,34 @@ function Config() {
               onChange={(e) => setF({ ...f, cnpj: maskCnpj(e.target.value) })}
             />
           </div>
+          <p className="pt-2 text-sm font-semibold">Dados que saem no cupom</p>
+          {(
+            [
+              ["tradeName", "Nome fantasia"],
+              ["address", "Endereço (rua/avenida)"],
+              ["number", "Número"],
+              ["district", "Bairro"],
+              ["city", "Cidade"],
+              ["state", "UF"],
+              ["zip", "CEP"],
+              ["phone", "Telefone / WhatsApp"],
+              ["email", "E-mail"],
+              ["stateRegistration", "Inscrição estadual (IE)"],
+            ] as const
+          ).map(([key, label]) => (
+            <div key={key} className="space-y-1.5">
+              <Label>{label}</Label>
+              <Input
+                value={info[key] ?? ""}
+                onChange={(e) =>
+                  setInfo((prev) => ({
+                    ...prev,
+                    [key]: key === "phone" ? maskPhone(e.target.value) : e.target.value,
+                  }))
+                }
+              />
+            </div>
+          ))}
           <Button type="submit">Salvar</Button>
         </form>
         <p className="mt-6 text-xs text-muted-foreground">
