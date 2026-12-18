@@ -264,6 +264,9 @@ wss.on("connection", (ws, req) => {
           type: "ready",
           watching: operatorEntry.viewers.size > 0 || Boolean(operatorEntry.recording),
         });
+        // Gravação automática: começa assim que o aplicativo conecta e
+        // termina quando ele fecha (sem botão para o admin nem operador).
+        if (!operatorEntry.recording) startRecording(identity.userId, "automatico");
         broadcastPresence(identity.companyId);
       } else if (role === "viewer") {
         if (!isSupervisor(identity)) {

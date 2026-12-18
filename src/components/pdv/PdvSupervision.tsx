@@ -5,7 +5,7 @@ import { ACTIVE_REQUEST_STATUSES, canAuthorize } from "@/lib/business";
 import { useCompany } from "@/hooks/use-company";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
-import { Check, X, Monitor, ShieldCheck, History, ReceiptText, Circle, Square, Play, Trash2 } from "lucide-react";
+import { Check, X, Monitor, ShieldCheck, History, ReceiptText, Circle, Play, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -49,7 +49,7 @@ export function PdvSupervision({
   const [cancel, setCancel] = useState("");
   const [viewing, setViewing] = useState<{ sessionId: string; label: string } | null>(null);
   const viewer = useScreenViewer(viewing?.sessionId ?? null);
-  const { online: appOnline, recording: appRecording, controlRecording } = useAppPresence();
+  const { online: appOnline, recording: appRecording } = useAppPresence();
   const recordings = useQuery({
     queryKey: ["screen-recordings"],
     queryFn: listRecordings,
@@ -198,30 +198,10 @@ export function PdvSupervision({
                       <Monitor /> Ver tela do computador
                       {appOnline.has(session.operator_id) ? " · aplicativo conectado" : ""}
                     </Button>
-                    {appRecording.has(session.operator_id) ? (
-                      <Button
-                        variant="destructive"
-                        className="w-full"
-                        onClick={() => {
-                          controlRecording(session.operator_id, false);
-                          toast.success("Gravação encerrada; o vídeo aparece abaixo em instantes.");
-                          setTimeout(() => recordings.refetch(), 4000);
-                        }}
-                      >
-                        <Square /> Parar gravação da tela
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="outline"
-                        className="w-full"
-                        disabled={!appOnline.has(session.operator_id)}
-                        onClick={() => {
-                          controlRecording(session.operator_id, true);
-                          toast.success("Gravando a tela do operador até você parar ou o aplicativo fechar.");
-                        }}
-                      >
-                        <Circle className="text-destructive" /> Gravar tela do computador
-                      </Button>
+                    {appRecording.has(session.operator_id) && (
+                      <p className="flex items-center justify-center gap-2 rounded-lg bg-destructive/10 py-2 text-xs font-semibold text-destructive">
+                        <Circle className="size-3 fill-current" /> Gravando a tela automaticamente
+                      </p>
                     )}
                     <Button variant="outline" className="w-full" asChild>
                       <Link
@@ -250,7 +230,7 @@ export function PdvSupervision({
         <div className="mt-8">
           <h3 className="text-base font-semibold">Gravações de tela</h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            Somente administradores veem. Cada gravação é apagada automaticamente após 5 dias.
+            A gravação começa sozinha quando o aplicativo do operador abre e termina quando ele fecha. Somente administradores veem, e cada gravação é apagada automaticamente após 5 dias.
           </p>
           <div className="mt-4 grid gap-3">
             {(recordings.data ?? []).map((recording) => (
