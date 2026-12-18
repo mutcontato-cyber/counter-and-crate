@@ -9,7 +9,7 @@ import { toPtBr } from './error-pt';
 import { recoveryEmailInput } from './recovery-mail.inputs';
 import { RECOVERY_PUBLIC_KEY, verifyRecoveryRequest } from './recovery-signature';
 
-const actions = ['recoveryToken', 'signedProductImport', 'signInWithPhone', 'setMyLoginPhone', 'createEmployee', 'changeEmployeeRole', 'resetEmployeeAccess', 'connectCielo', 'cieloCredentialInfo', 'cieloCharge', 'cieloChargeStatus', 'cieloChargeCancel'] as const;
+const actions = ['recoveryToken', 'signedProductImport', 'signInWithPhone', 'setMyLoginPhone', 'createEmployee', 'changeEmployeeRole', 'resetEmployeeAccess', 'connectCielo', 'cieloCredentialInfo', 'cieloCharge', 'cieloChargeStatus', 'cieloChargeCancel', 'revertDiscount'] as const;
 const envelope = z.object({ action: z.enum(actions), data: z.unknown() }).strict();
 const headers = { 'Cache-Control': 'no-store', 'Content-Type': 'application/json', 'X-Content-Type-Options': 'nosniff' };
 
@@ -77,6 +77,7 @@ export async function handleCloudOperations(request: Request): Promise<Response>
         case 'cieloCharge': { const op = await import('./cielo.server'); result = await op.cieloChargeOperation({ data: cieloInputs.cieloChargeInput(input.data), context }); break; }
         case 'cieloChargeStatus': { const op = await import('./cielo.server'); result = await op.cieloChargeStatusOperation({ data: cieloInputs.cieloChargeStatusInput(input.data), context }); break; }
         case 'cieloChargeCancel': { const op = await import('./cielo.server'); result = await op.cieloChargeCancelOperation({ data: cieloInputs.cieloChargeCancelInput(input.data), context }); break; }
+        case 'revertDiscount': { const op = await import('./discount-revert.server'); const inputs = await import('./discount-revert.inputs'); result = await op.revertDiscountOperation({ data: inputs.revertDiscountInput(input.data), context }); break; }
       }
     }
     return Response.json({ result }, { headers });

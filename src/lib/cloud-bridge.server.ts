@@ -5,8 +5,8 @@ import { getRequestHeader } from '@tanstack/react-start/server';
 export type BridgeContext = { supabase: SupabaseClient<Database>; userId: string };
 
 /** VPS forwards only administrative work; the Cloud handler independently verifies the user. */
-export async function forwardCloudOperation<T>(action: string, data: unknown, local: () => Promise<T>): Promise<T> {
-  const base = process.env['CLOUD_OPERATIONS_URL'];
+export async function forwardCloudOperation<T>(action: string, data: unknown, local: () => Promise<T>, envName = 'CLOUD_OPERATIONS_URL'): Promise<T> {
+  const base = process.env[envName] ?? process.env['CLOUD_OPERATIONS_URL'];
   if (!base) return local();
   const url = new URL(base);
   if (url.protocol !== 'https:' || !url.hostname.endsWith('.lovable.app') || url.pathname !== '/api/public/cloud-operations' || url.username || url.password || url.search || url.hash) {

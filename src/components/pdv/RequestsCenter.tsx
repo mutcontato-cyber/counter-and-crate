@@ -11,6 +11,17 @@ import {
 import { brl, dt, errMsg, qty } from "@/lib/format";
 import { analyzeDiscount } from "@/lib/discount-analysis";
 import { RegisterBadge } from "./RegisterBadge";
+import { revertDiscount as revertDiscountFn } from "@/lib/discount-revert.functions";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { ACTION_LABELS } from "@/lib/pdv-model";
 import type { PdvData } from "@/lib/pdv-queries";
 import type { Tables } from "@/integrations/supabase/types";
@@ -134,6 +145,7 @@ function RequestCard({
   const qc = useQueryClient();
   const [note, setNote] = useState("");
   const [notePreset, setNotePreset] = useState("");
+  const [confirming, setConfirming] = useState<"discount" | "sale" | null>(null);
   const [customDiscount, setCustomDiscount] = useState<string | null>(null);
   const payload = r.payload as Record<string, unknown>;
   const item = payload["item_snapshot"] as Record<string, unknown> | null;
@@ -218,24 +230,7 @@ function RequestCard({
   );
   const cartStillOpen = cart && cart.sale_token === r.sale_token;
   const revertDiscount = useMutation({
-    mutationFn: async () => {
-      if (!cart) throw new Error("O caixa desta solicitação não está mais aberto.");
-      const res = await supabase.rpc("pdv_command", {
-        p_session: r.session_id,
-        p_action: "adjustment",
-        p_payload: {
-          item_id: String(item?.["id"] ?? payload["item_id"] ?? ""),
-          adjustment_type: "fixed",
-          value: 0,
-          reason: "Desconto anulado pelo administrador",
-        } as never,
-        p_revision: cart.revision,
-      });
-      if (res.error) throw res.error;
-      const out = res.data as Record<string, unknown> | null;
-      if (out?.["request_id"])
-        throw new Error("O servidor não aplicou a anulação direta neste caixa.");
-    },
+    mutationFn: async () => revertDiscountFn({ data: { companyId: company, requestId: r.id } }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["pdv", company] });
       toast.success("Desconto anulado: o caixa voltou ao valor original");
@@ -360,10 +355,7 @@ function RequestCard({
                   variant="outline"
                   size="sm"
                   disabled={revertDiscount.isPending}
-                  onClick={() => {
-                    if (window.confirm("Anular o desconto? O produto volta ao valor original no caixa."))
-                      revertDiscount.mutate();
-                  }}
+                  onClick={() => setConfirming("discount")}
                 >
                   Anular desconto (volta ao valor original)
                 </Button>
@@ -373,14 +365,7 @@ function RequestCard({
                   variant="destructive"
                   size="sm"
                   disabled={cancelSale.isPending}
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        `Anular a venda de ${brl(relatedSale.total)}? Os produtos voltam ao estoque.`,
-                      )
-                    )
-                      cancelSale.mutate();
-                  }}
+                  onClick={() => setConfirming("sale")}
                 >
                   Anular venda (volta ao estoque)
                 </Button>
@@ -519,6 +504,32 @@ function RequestCard({
           Seu perfil não pode autorizar esta operação.
         </p>
       )}
+      <AlertDialog open={confirming !== null} onOpenChange={(open) => !open && setConfirming(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {confirming === "discount" ? "Anular o desconto?" : "Anular a venda?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirming === "discount"
+                ? "O produto volta ao valor original, sem desconto, na tela do operador agora mesmo."
+                : `A venda${relatedSale ? ` de ${brl(relatedSale.total)}` : ""} será cancelada e os produtos voltam ao estoque. Isso não estorna pagamentos bancários.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Voltar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (confirming === "discount") revertDiscount.mutate();
+                else cancelSale.mutate();
+                setConfirming(null);
+              }}
+            >
+              {confirming === "discount" ? "Anular desconto" : "Anular venda"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <Button variant="outline" className="mt-4" asChild>
         <Link from="/pdv" to="/pdv" search={(p) => ({ ...p, view: "venda", caixa: r.session_id })}>
           Visualizar caixa
