@@ -1,6 +1,6 @@
 import type { BridgeContext } from "./cloud-bridge.server";
 import { fiadoDue } from "./credit-terms";
-import { registerFiadoTermsInput, settleFiadoInput } from "./credit-terms.inputs";
+import { applyFiadoPricesInput, registerFiadoTermsInput, settleFiadoInput } from "./credit-terms.inputs";
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -111,4 +111,66 @@ export async function settleFiadoOperation({
     .eq("id", debt.id);
   if (error) throw new Error(error.message);
   return { ok: true, total: due.total, overdue: due.overdue };
+}
+
+/** Dilui o acréscimo do fiado no preço de cada item do carrinho aberto. */
+export async function applyFiadoPricesOperation({
+  data,
+  context,
+}: {
+  data: ReturnType<typeof applyFiadoPricesInput>;
+  context: BridgeContext;
+}) {
+  const db = await admin();
+  const { data: session } = await db
+    .from("cash_sessions")
+    .select("*")
+    .eq("id", data.sessionId)
+    .eq("company_id", data.companyId)
+    .maybeSingle();
+  if (!session) throw new Error("Caixa não encontrado");
+  const { data: roles } = await db
+    .from("user_roles")
+    .select("role")
+    .eq("company_id", data.companyId)
+    .eq("user_id", context.userId);
+  const supervisor = (roles ?? []).some((r) =>
+    ["proprietario", "gerente_geral", "fiscal"].includes(r.role),
+  );
+  if (session.operator_id !== context.userId && !supervisor)
+    throw new Error("Sem permissão neste caixa");
+  const { data: cart } = await db
+    .from("pdv_carts")
+    .select("*")
+    .eq("session_id", data.sessionId)
+    .maybeSingle();
+  if (!cart) throw new Error("Atendimento não encontrado");
+  const contextData =
+    cart.commercial_context && typeof cart.commercial_context === "object"
+      ? (cart.commercial_context as Record<string, unknown>)
+      : {};
+  if (contextData["fiado_percent"]) throw new Error("Preço a prazo já aplicado neste atendimento");
+  const items = Array.isArray(cart.items) ? (cart.items as Record<string, unknown>[]) : [];
+  if (!items.length) throw new Error("Adicione os produtos antes de aplicar o preço a prazo");
+  const factor = 1 + data.percent / 100;
+  const round = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+  const nextItems = items.map((item) => {
+    const original = Number(item["unit_price"] ?? 0);
+    return {
+      ...item,
+      original_unit_price: original,
+      unit_price: round(original * factor),
+    };
+  });
+  const { error } = await db
+    .from("pdv_carts")
+    .update({
+      items: nextItems as never,
+      commercial_context: { ...contextData, fiado_percent: data.percent } as never,
+      revision: Number(cart.revision ?? 0) + 1,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("session_id", data.sessionId);
+  if (error) throw new Error(error.message);
+  return { ok: true, percent: data.percent };
 }

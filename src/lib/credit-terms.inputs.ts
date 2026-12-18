@@ -18,3 +18,12 @@ export const settleFiadoInput = (input: unknown) =>
       note: z.string().trim().min(3).max(500),
     })
     .parse(input);
+
+export const applyFiadoPricesInput = (input: unknown) =>
+  z
+    .object({
+      companyId: z.string().uuid(),
+      sessionId: z.string().uuid(),
+      percent: z.number().min(0.01).max(100),
+    })
+    .parse(input);

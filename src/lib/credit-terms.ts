@@ -1,6 +1,7 @@
 // Preço a prazo do fiado com desconto de pontualidade:
-// compra de R$ 100 com acréscimo de 25% = preço a prazo R$ 125; pagando até o
-// vencimento, o cliente paga R$ 100. Atrasado, paga o preço a prazo +
+// compra de R$ 100 com acréscimo de 25% diluído nos itens = preço a prazo
+// R$ 125 registrado no fiado; pagando até o vencimento, volta a R$ 100.
+// Atrasado, paga o preço a prazo +
 // multa de até 2% (CDC art. 52, §1º) + juros de mora de até 1% ao mês.
 export const MAX_LATE_FEE_PERCENT = 2;
 export const MAX_MONTHLY_INTEREST_PERCENT = 1;
@@ -27,8 +28,8 @@ export function fiadoDue(input: {
   dailyInterestPercent: number;
   asOf?: Date;
 }): FiadoDue {
-  const cashValue = round(input.principal);
-  const termPrice = round(cashValue * (1 + input.punctualityPercent / 100));
+  const termPrice = round(input.principal);
+  const cashValue = round(termPrice / (1 + input.punctualityPercent / 100));
   const due = new Date(`${input.dueDate}T23:59:59`);
   due.setDate(due.getDate() + input.graceDays);
   const now = input.asOf ?? new Date();

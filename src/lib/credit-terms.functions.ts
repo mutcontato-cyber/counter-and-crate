@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { registerFiadoTermsInput, settleFiadoInput } from "./credit-terms.inputs";
+import { applyFiadoPricesInput, registerFiadoTermsInput, settleFiadoInput } from "./credit-terms.inputs";
 
 export const registerFiadoTerms = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -26,6 +26,20 @@ export const settleFiado = createServerFn({ method: "POST" })
       "settleFiado",
       args.data,
       () => op.settleFiadoOperation(args),
+      "RECOVERY_BRIDGE_URL",
+    );
+  });
+
+export const applyFiadoPrices = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(applyFiadoPricesInput)
+  .handler(async (args) => {
+    const op = await import("./credit-terms.server");
+    const { forwardCloudOperation } = await import("./cloud-bridge.server");
+    return forwardCloudOperation(
+      "applyFiadoPrices",
+      args.data,
+      () => op.applyFiadoPricesOperation(args),
       "RECOVERY_BRIDGE_URL",
     );
   });
