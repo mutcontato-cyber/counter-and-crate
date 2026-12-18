@@ -72,6 +72,18 @@ export async function revertDiscountOperation({
     .eq("revision", cart.revision);
   if (error) throw new Error(error.message);
 
+  // A solicitação volta a constar como recusada: some o botão de anular no
+  // admin e o operador é avisado de que o desconto não foi concedido.
+  await supabaseAdmin
+    .from("pdv_requests")
+    .update({
+      status: "recusada",
+      decided_by: context.userId,
+      decided_at: new Date().toISOString(),
+      decision_note: "Desconto anulado pelo administrador — desconto não concedido.",
+    })
+    .eq("id", request.id);
+
   await supabaseAdmin.from("audit_log").insert({
     company_id: data.companyId,
     user_id: context.userId,

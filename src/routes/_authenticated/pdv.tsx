@@ -169,6 +169,16 @@ function PdvPage() {
   const pending = data.requests.find(
     (r) => r.session_id === session?.id && ACTIVE_REQUEST_STATUSES.includes(r.status),
   );
+  const [dismissedRefusal, setDismissedRefusal] = useState("");
+  const refusedDiscount = data.requests.find(
+    (r) =>
+      r.session_id === session?.id &&
+      r.action === "adjustment" &&
+      r.status === "recusada" &&
+      cart &&
+      r.sale_token === cart.sale_token &&
+      r.id !== dismissedRefusal,
+  );
   const totals = cartTotals(cart?.items ?? [], cart?.discount ?? 0, cart?.surcharge ?? 0);
   const paySummary = paymentSummary(totals.total, cart?.payments ?? []);
   useEffect(() => {
@@ -309,15 +319,21 @@ function PdvPage() {
     data.requests
       .filter((r) => r.requested_by === user.id && !ACTIVE_REQUEST_STATUSES.includes(r.status))
       .forEach((r) => {
-        if (seenDecisions.current.has(r.id)) return;
-        seenDecisions.current.add(r.id);
+        const key = `${r.id}:${r.status}:${r.decided_at ?? ""}`;
+        if (seenDecisions.current.has(key)) return;
+        seenDecisions.current.add(key);
         if (r.decided_at && Date.now() - new Date(r.decided_at).getTime() < 10000) {
           if (r.status === "utilizada" || r.status === "aprovada")
             toast.success(
               `Solicitação aprovada por ${data.employees.find((e) => e.user_id === r.decided_by)?.name ?? "Supervisão"}: ${r.decision_note ?? "valor aplicado"}`,
             );
           else if (r.status === "recusada")
-            toast.error(`Solicitação recusada: ${r.decision_note ?? "Consulte a supervisão"}`);
+            toast.error(
+              r.action === "adjustment"
+                ? `Desconto não concedido: ${r.decision_note ?? "consulte a supervisão"}`
+                : `Solicitação recusada: ${r.decision_note ?? "Consulte a supervisão"}`,
+              { duration: 10000 },
+            );
         }
       });
   }, [data.requests, user.id]);
@@ -747,6 +763,26 @@ function PdvPage() {
                     disabled={blocked || observing || fiscalOnly}
                     onSave={(payload) => command.mutate({ action: "context", payload })}
                   />
+                  {refusedDiscount && !observing && (
+                    <div className="mb-4 flex items-start justify-between gap-3 rounded-xl border border-destructive bg-destructive/10 p-4">
+                      <div>
+                        <p className="text-sm font-semibold text-destructive">
+                          Desconto não concedido
+                        </p>
+                        <p className="mt-1 text-xs">
+                          {refusedDiscount.decision_note ??
+                            "A supervisão não autorizou o desconto. O produto segue no valor original."}
+                        </p>
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setDismissedRefusal(refusedDiscount.id)}
+                      >
+                        Entendi
+                      </Button>
+                    </div>
+                  )}
                   {pending && (
                     <div className="mb-4 rounded-xl border border-warning bg-warning/10 p-4">
                       <p className="text-sm font-semibold">
