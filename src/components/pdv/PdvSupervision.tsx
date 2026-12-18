@@ -221,8 +221,8 @@ export function PdvSupervision({
               <div className="grid h-72 place-items-center rounded-lg bg-muted text-center text-sm text-muted-foreground">
                 <p className="max-w-md px-6">
                   {viewer.status === "failed"
-                    ? "Não foi possível conectar à tela. Confirme que o operador está no aplicativo MutPDV Caixa atualizado (v1.1.0 ou mais novo), com o caixa aberto e internet na loja."
-                    : "Conectando à tela do computador do operador…"}
+                    ? `Não foi possível conectar à tela (${viewer.detail || "sem resposta do aplicativo"}). Confirme que o operador está no aplicativo MutPDV Caixa atualizado (v1.1.0 ou mais novo), com o caixa aberto e internet na loja.`
+                    : `Conectando à tela do computador do operador… ${viewer.detail ? `(${viewer.detail})` : ""}`}
                 </p>
               </div>
             )}
