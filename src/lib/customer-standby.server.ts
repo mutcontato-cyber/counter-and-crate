@@ -263,6 +263,15 @@ export async function createCustomerAccountOperation({
   });
   if (duplicate) throw new Error("Já existe cliente com este e-mail ou telefone nesta empresa");
 
+  // Garante o recurso Clientes ligado no perfil (o banco recusa sem ele).
+  {
+    const { parked: _p, overrides } = await loadParked(data.companyId);
+    if (overrides["customers"] !== true)
+      await db
+        .from("company_business_profiles")
+        .update({ feature_overrides: { ...overrides, customers: true } as never })
+        .eq("company_id", data.companyId);
+  }
   const details = {
     document: data.document ?? "",
     phone: data.phone,

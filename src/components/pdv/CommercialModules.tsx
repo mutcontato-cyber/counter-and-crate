@@ -77,6 +77,25 @@ export function CommercialModules({
   const save = useMutation({
     mutationFn: async () => {
       if (!kind) throw new Error("Recurso desativado");
+      if (kind === "customer") {
+        // Fiado exige clientes: liga o recurso no perfil antes de gravar,
+        // senão o banco recusa o cadastro.
+        const { data: profile } = await supabase
+          .from("company_business_profiles")
+          .select("feature_overrides")
+          .eq("company_id", company)
+          .maybeSingle();
+        const overrides =
+          profile?.feature_overrides && typeof profile.feature_overrides === "object"
+            ? (profile.feature_overrides as Record<string, unknown>)
+            : {};
+        if (overrides["customers"] !== true) {
+          await supabase
+            .from("company_business_profiles")
+            .update({ feature_overrides: { ...overrides, customers: true } as never })
+            .eq("company_id", company);
+        }
+      }
       const details = Object.fromEntries([
         ...fields[kind].map(([k]) => [k, form[k] ?? ""]),
         ["notes", form["notes"] ?? ""],
